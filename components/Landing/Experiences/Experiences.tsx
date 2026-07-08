@@ -39,7 +39,7 @@ const Experiences = () => {
                 </p>
             </div>
 
-            <div id="SuperlativeSS" className="experience-card order-1 sm:order-4">
+            <div id="SuperlativeSS" className="experience-card order-1 sm:order-5">
                 {renderCard({
                     hook: "Partnership & Development Lead",
                     position: "Superlative Secret Society",
@@ -60,7 +60,7 @@ const Experiences = () => {
                 })}
             </div>
 
-            <div className="experience-card order-2 sm:order-3">
+            <div className="experience-card order-2 sm:order-4">
                 {renderCard({
                     hook: "Founding Engineer",
                     position: "Elavize",
@@ -77,7 +77,7 @@ const Experiences = () => {
                 })}
             </div>
 
-            <div className="experience-card order-3 sm:order-2">
+            <div className="experience-card order-3 sm:order-3">
                 {renderCard({
                     hook: "Backend Engineer",
                     position: "Metaverse HQ",
@@ -95,7 +95,7 @@ const Experiences = () => {
                 })}
             </div>
 
-            <div id="Ataraxis" className="experience-card order-4 sm:order-1">
+            <div id="Ataraxis" className="experience-card order-4 sm:order-2">
                 {renderCard({
                     hook: "Founding Platform Engineer",
                     position: "Ataraxis AI",
@@ -108,8 +108,26 @@ const Experiences = () => {
                     ),
                     textLeft: false,
                     image: "/AtaraxisBackground.JPG",
-                    year: "2025 - Present",
+                    year: "2025 - 2026",
                     link: "https://www.ataraxis.ai/"
+                })}
+            </div>
+
+            <div id="Cursor" className="experience-card order-5 sm:order-1">
+                {renderCard({
+                    hook: "Field Engineer",
+                    position: "Cursor",
+                    children: (
+                        <div className="space-y-6 text-xs opacity-60">
+                            <p>
+                            Enabling engineering teams to build fast and reliably with Cursor.
+                            </p>
+                        </div>
+                    ),
+                    textLeft: true,
+                    image: "/Cursor.png",
+                    year: "2026 - Present",
+                    link: "https://cursor.com"
                 })}
             </div>
         </div>
