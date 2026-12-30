@@ -1,7 +1,7 @@
 "use client"
 import Image from "next/image"
 import Link from "next/link"
-import Links from "./Links"
+import LinksMenu from "./LinksMenu"
 import AudioPlayer from "./AudioPlayer"
 import FloatingAudioPlayer from "./FloatingAudioPlayer"
 import { useAudioPlayer } from "./useAudioPlayer"
@@ -95,7 +95,7 @@ const Navbar = () => {
             >
               <Link href="/background">About Me</Link>
             </li>
-            <Links pillStyle={pill} />
+            <LinksMenu pill={pill} />
           </ul>
         </div>
       </nav>
