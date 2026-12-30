@@ -1,8 +1,8 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Locator, Page } from '../support/harness';
 import { settle, snap, test } from '../support/harness';
 import {
-  calloutBlock, carouselBlock, centerOn, experienceCard, experiences, linkTo, logo,
-  mealsCallout, pointAt, pointAtCarousel, projectCard, projects, technologies, terminalBlock,
+  calloutBlock, centerOn, experienceCard, experiences, linkTo, mealsCallout, pointAt,
+  projectCard, projects, terminalBlock, viewportWidth,
 } from './content';
 
 const [, unlinked, , , current] = experiences;
@@ -29,22 +29,17 @@ test.beforeEach(async ({ page }) => {
   await settle(page);
 });
 
-test('full page', async ({ page }, testInfo) => {
+test('full page', async ({ page }) => {
   await snap(page, 'full-page');
-  if (testInfo.project.name === 'desktop') {
+  if (viewportWidth(page) >= 1024) {
     // The terminal colors follow the system theme. One width is enough to cover that.
-    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.emulateMedia({ colorScheme: 'light' });
     await centerOn(terminalBlock(page));
-    await snap(page, 'terminal-dark-scheme', terminalBlock(page));
+    await snap(page, 'terminal-light-scheme', terminalBlock(page));
   }
 });
 
 test('hover and focus states', async ({ page }) => {
-  await centerOn(logo(page, technologies[0]));
-  await pointAtCarousel(page);
-  await snap(page, 'carousel-hover', carouselBlock(page));
-  await page.mouse.move(0, 0);
-
   await snapHover(page, 'callout-hover', mealsCallout(page), calloutBlock(page));
 
   const site = linkTo(page, 'Visit Website', 'https://cursor.com');

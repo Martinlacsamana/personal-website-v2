@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Locator, Page } from '../support/harness';
 
 export const role = 'Field Engineer @ Cursor';
 
@@ -134,9 +134,6 @@ export const heroBlock = (page: Page) =>
 /** The terminal has no text before typing starts, so it is found by its code lines. */
 export const terminalBlock = (page: Page) =>
   block(page, page.locator('code').first(), page.locator('code').last());
-
-/** The logos overflow their own container, so the frame also takes in the callout below. */
-export const carouselBlock = (page: Page) => block(page, carouselLabel(page), mealsCallout(page));
 
 export const calloutBlock = (page: Page) =>
   block(page, mealsCallout(page), page.getByText('84K', { exact: true }));

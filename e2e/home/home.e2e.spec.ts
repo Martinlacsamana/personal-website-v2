@@ -105,10 +105,7 @@ test('clicking the meals callout scrolls to the role behind it', async ({ page }
   await expect(page).toHaveURL('/');
 });
 
-test('experience and project links open in a new tab by mouse or keyboard', async ({ page, context }) => {
-  await context.route(/^https:\/\/(cursor|github)\.com\//, (route) =>
-    route.fulfill({ contentType: 'text/html', body: 'External site' }));
-
+test('experience and project links open in a new tab by mouse or keyboard', async ({ page }) => {
   const linked = experiences.flatMap(({ url }) => (url ? [url] : []));
   await expect(page.getByRole('link', { name: 'Visit Website' })).toHaveCount(linked.length);
   for (const url of linked) {
