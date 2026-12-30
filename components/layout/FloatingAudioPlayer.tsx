@@ -1,11 +1,11 @@
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 import AudioPlayerContent, { playerButtonClass, type AudioPlayerProps } from "./AudioPlayerContent";
 
 export default function FloatingAudioPlayer({ isPlaying, onToggle, shown }: AudioPlayerProps) {
   return (
     <button
       onClick={onToggle}
-      className={cn(
+      className={clsx(
         playerButtonClass,
         "fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 gap-3 bg-background/70 px-3 py-2 shadow-lg shadow-background/30 backdrop-blur-xl",
         "transition-fade-move duration-500 ease-out",

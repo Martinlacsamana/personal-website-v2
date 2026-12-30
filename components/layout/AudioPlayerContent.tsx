@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { Pause, Play } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 import { TRACK } from "./content";
 
 export type AudioPlayerProps = {
@@ -42,28 +42,28 @@ type AudioPlayerContentProps = {
 /** Cover, track details, and play or pause icon inside a player button. */
 export default function AudioPlayerContent({ variant, isPlaying }: AudioPlayerContentProps) {
   const styles = variants[variant];
-  const iconClass = cn("fill-foreground text-foreground", styles.icon);
+  const iconClass = clsx("fill-foreground text-foreground", styles.icon);
 
   return (
     <>
-      <div className={cn("relative shrink-0 overflow-hidden rounded-full", styles.cover)}>
+      <div className={clsx("relative shrink-0 overflow-hidden rounded-full", styles.cover)}>
         <Image src={TRACK.cover} alt={TRACK.coverAlt} fill className="object-cover" sizes={styles.coverSizes} />
       </div>
 
-      <div className={cn("overflow-hidden", styles.text)}>
-        <span className={cn("truncate text-xs font-medium tracking-tight text-foreground/90", styles.leading)}>
+      <div className={clsx("overflow-hidden", styles.text)}>
+        <span className={clsx("truncate text-xs font-medium tracking-tight text-foreground/90", styles.leading)}>
           {TRACK.title}
         </span>
-        <span className={cn("truncate text-2xs font-light text-foreground/40", styles.leading)}>{TRACK.artist}</span>
+        <span className={clsx("truncate text-2xs font-light text-foreground/40", styles.leading)}>{TRACK.artist}</span>
       </div>
 
       <div
-        className={cn(
+        className={clsx(
           "flex shrink-0 items-center justify-center rounded-full bg-foreground/10",
           styles.iconFrame,
         )}
       >
-        {isPlaying ? <Pause className={iconClass} /> : <Play className={cn(iconClass, styles.playNudge)} />}
+        {isPlaying ? <Pause className={iconClass} /> : <Play className={clsx(iconClass, styles.playNudge)} />}
       </div>
     </>
   );

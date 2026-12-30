@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { motion, type MotionProps } from "framer-motion";
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 
 type SectionHeadingProps = MotionProps & {
   children: ReactNode;
@@ -21,7 +21,7 @@ export default function SectionHeading({
     <motion.h2 {...motionProps} className="text-2xl font-light tracking-tight md:text-4xl">
       <span className="text-foreground">{children}</span>
       <span
-        className={cn(
+        className={clsx(
           "bg-gradient-to-r bg-clip-text font-semibold text-transparent",
           accentClassName,
         )}

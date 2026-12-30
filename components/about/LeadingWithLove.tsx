@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 import { loveCards, type LoveCard } from "./content";
 import { reveal } from "./reveal";
 import Section from "./Section";
@@ -21,13 +21,13 @@ function Card({ card, index }: { card: LoveCard; index: number }) {
         y: CARD_HOVER_LIFT,
         boxShadow: `0 20px 40px -12px rgba(${card.glowRgb}, 0.25)`,
       }}
-      className={cn(
+      className={clsx(
         "group relative overflow-hidden rounded-2xl border bg-foreground/4 p-5 backdrop-blur-md",
         card.borderClassName,
       )}
     >
       <div
-        className={cn(
+        className={clsx(
           "pointer-events-none absolute inset-0 bg-gradient-to-br to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100",
           card.tintClassName,
         )}
@@ -35,7 +35,7 @@ function Card({ card, index }: { card: LoveCard; index: number }) {
       <div className="relative z-10">
         <span className="mb-4 block text-2xl">{card.emoji}</span>
         <p className="text-copy-sm leading-relaxed text-copy">
-          <span className={cn("font-medium", card.highlightClassName)}>{card.highlight}</span>{" "}
+          <span className={clsx("font-medium", card.highlightClassName)}>{card.highlight}</span>{" "}
           {card.text}
         </p>
       </div>
@@ -74,7 +74,7 @@ export default function LeadingWithLove() {
           is how we weave color into our daily lives through the work we do, the attitude we
           manifest, and the smiles we share.
         </p>
-        <p className={cn(copyClassName, "mt-4")}>
+        <p className={clsx(copyClassName, "mt-4")}>
           Love fuels everything I do. My goal is simple: to leave the world better than I found it —
           for those I love, and for the family I hope to raise. And I believe{" "}
           <span className="font-semibold text-foreground">

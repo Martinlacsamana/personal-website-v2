@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 import AudioPlayerContent, { playerButtonClass, type AudioPlayerProps } from "./AudioPlayerContent";
 
 export default function AudioPlayer({ isPlaying, onToggle, shown }: AudioPlayerProps) {
@@ -7,7 +7,7 @@ export default function AudioPlayer({ isPlaying, onToggle, shown }: AudioPlayerP
   return (
     <button
       onClick={onToggle}
-      className={cn(
+      className={clsx(
         playerButtonClass,
         "group relative hidden gap-2 bg-foreground/6 px-2.5 py-1.5 backdrop-blur-md transition-all duration-200 hover:bg-foreground/11 sm:flex",
       )}

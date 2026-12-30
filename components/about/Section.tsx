@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 
 type SectionProps = {
   id?: string;
@@ -13,12 +13,12 @@ export default function Section({ id, className, contentClassName, children }: S
   return (
     <div
       id={id}
-      className={cn(
+      className={clsx(
         "flex w-full flex-col items-center justify-center bg-background px-4",
         className,
       )}
     >
-      <div className={cn("mx-auto w-full max-w-4xl", contentClassName)}>{children}</div>
+      <div className={clsx("mx-auto w-full max-w-4xl", contentClassName)}>{children}</div>
     </div>
   );
 }

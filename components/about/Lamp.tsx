@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { motion, type MotionProps, type Transition } from "framer-motion";
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 import styles from "./Lamp.module.css";
 
 const entrance: Transition = { delay: 0.3, duration: 0.8, ease: "easeInOut" };
@@ -22,12 +22,12 @@ function widen({ from, to }: { from: string; to: string }): MotionProps {
 
 const cones = {
   left: {
-    className: cn("right-1/2", styles.coneLeft),
+    className: clsx("right-1/2", styles.coneLeft),
     edge: "left-0",
     fade: styles.fadeRight,
   },
   right: {
-    className: cn("left-1/2", styles.coneRight),
+    className: clsx("left-1/2", styles.coneRight),
     edge: "right-0",
     fade: styles.fadeLeft,
   },
@@ -35,17 +35,17 @@ const cones = {
 
 function LampCone({ side }: { side: keyof typeof cones }) {
   const cone = cones[side];
-  const mask = cn("absolute bottom-0 z-20 bg-background", cone.edge);
+  const mask = clsx("absolute bottom-0 z-20 bg-background", cone.edge);
 
   return (
     <motion.div
       initial={{ opacity: DIMMED, width: BEAM_WIDTH.from }}
       whileInView={{ opacity: 1, width: BEAM_WIDTH.to }}
       transition={entrance}
-      className={cn("absolute h-56", cone.className)}
+      className={clsx("absolute h-56", cone.className)}
     >
-      <div className={cn(mask, "h-40 w-full", styles.fadeUp)} />
-      <div className={cn(mask, "h-full w-40", cone.fade)} />
+      <div className={clsx(mask, "h-40 w-full", styles.fadeUp)} />
+      <div className={clsx(mask, "h-full w-40", cone.fade)} />
     </motion.div>
   );
 }

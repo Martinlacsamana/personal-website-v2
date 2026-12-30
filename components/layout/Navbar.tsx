@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 import AudioPlayer from "./AudioPlayer";
 import FloatingAudioPlayer from "./FloatingAudioPlayer";
 import LinksMenu from "./LinksMenu";
@@ -20,7 +20,7 @@ function HomeLink({ pill }: { pill: boolean }) {
   return (
     <Link
       href="/"
-      className={cn(
+      className={clsx(
         "btn btn-ghost transition-opacity",
         pill ? "h-auto min-h-0 px-2 py-0.5 hover:opacity-80" : "whitespace-nowrap text-xl/6 font-light",
       )}
@@ -42,11 +42,11 @@ export default function Navbar() {
     <>
       <audio ref={audioRef} src={TRACK.src} onEnded={restart} preload="metadata" />
       <div
-        className={cn("pointer-events-none sticky top-0 z-50 flex w-full justify-center", pill && "px-3 pt-2 sm:px-4")}
+        className={clsx("pointer-events-none sticky top-0 z-50 flex w-full justify-center", pill && "px-3 pt-2 sm:px-4")}
       >
         <nav
           aria-label="Main"
-          className={cn(
+          className={clsx(
             "pointer-events-auto flex min-h-0 w-full items-center justify-between gap-4 border text-foreground",
             !reduceMotion && "transition-nav duration-300 ease-out",
             pill
@@ -61,7 +61,7 @@ export default function Navbar() {
           <AudioPlayer isPlaying={isPlaying} onToggle={toggle} shown={!pill} />
 
           <div className="flex flex-1 justify-end whitespace-nowrap font-extralight">
-            <ul className={cn("menu menu-horizontal px-1", pill && "menu-sm py-0")}>
+            <ul className={clsx("menu menu-horizontal px-1", pill && "menu-sm py-0")}>
               <li tabIndex={0} className="rounded-lg hover:bg-foreground/10">
                 <Link href="/background">About Me</Link>
               </li>
