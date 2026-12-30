@@ -62,7 +62,7 @@ export default function Navbar() {
 
           <div className="flex flex-1 justify-end whitespace-nowrap font-extralight">
             <ul className={cn("menu menu-horizontal px-1", pill && "menu-sm py-0")}>
-              <li tabIndex={0} className="rounded-lg hover:bg-foreground/10 hover:text-foreground">
+              <li tabIndex={0} className="rounded-lg hover:bg-foreground/10">
                 <Link href="/background">About Me</Link>
               </li>
               <LinksMenu pill={pill} />

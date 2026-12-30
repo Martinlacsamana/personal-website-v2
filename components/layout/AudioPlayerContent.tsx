@@ -19,7 +19,7 @@ const variants = {
     coverSizes: "28px",
     text: "flex max-w-40 items-center gap-1.5",
     leading: "leading-none",
-    iconFrame: "h-6 w-6 transition-colors duration-150 group-hover:bg-foreground/20",
+    iconFrame: "h-6 w-6 transition-colors group-hover:bg-foreground/20",
     icon: "h-3 w-3",
     playNudge: "translate-x-px",
   },

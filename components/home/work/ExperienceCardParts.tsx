@@ -5,7 +5,7 @@ import type { Experience } from "./content";
 type PartProps = { experience: Experience };
 
 export function ExperienceTitle({ experience, className }: PartProps & { className: string }) {
-  return <h2 className={cn("text-4xl font-normal text-foreground", className)}>{experience.title}</h2>;
+  return <h2 className={cn("text-4xl text-foreground", className)}>{experience.title}</h2>;
 }
 
 export function CompanyLine({ experience }: PartProps) {
@@ -18,7 +18,7 @@ export function CompanyLine({ experience }: PartProps) {
 
 export function ExperienceDescription({ experience, className }: PartProps & { className: string }) {
   return (
-    <div className={cn("text-foreground text-sm", className)}>
+    <div className={cn("text-foreground", className)}>
       <div className="space-y-6 text-xs opacity-60">
         {experience.paragraphs.map((paragraph) => (
           <p key={paragraph}>{paragraph}</p>

@@ -63,7 +63,7 @@ export default function Lamp({ children, footer }: LampProps) {
         <LampCone side="left" />
         <LampCone side="right" />
         <div className="absolute top-1/2 h-48 w-full translate-y-12 scale-x-150 bg-background blur-2xl" />
-        <div className="absolute top-1/2 z-50 h-48 w-full bg-transparent opacity-10 backdrop-blur-md" />
+        <div className="absolute top-1/2 z-50 h-48 w-full opacity-10 backdrop-blur-md" />
         <div className="absolute z-50 h-36 w-112 -translate-y-1/2 rounded-full bg-cyan-500 opacity-50 blur-3xl" />
         <motion.div
           {...widen(GLOW_WIDTH)}

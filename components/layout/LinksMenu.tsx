@@ -13,7 +13,7 @@ export default function LinksMenu({ pill }: LinksMenuProps) {
       <li
         tabIndex={0}
         className={cn(
-          "rounded-lg hover:text-foreground",
+          "rounded-lg",
           pill ? "hover:bg-foreground/10" : "hover:bg-surface",
         )}
       >
@@ -30,7 +30,7 @@ export default function LinksMenu({ pill }: LinksMenuProps) {
       >
         {menuLinks.map(({ label, href, icon, iconAlt }) => (
           <li key={label}>
-            <a className="flex cursor-pointer items-center" href={href} {...linkTarget(href)}>
+            <a className="flex items-center" href={href} {...linkTarget(href)}>
               <Image src={icon} alt={iconAlt} width={20} height={20} />
               <p>{label}</p>
             </a>

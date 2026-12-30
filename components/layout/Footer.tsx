@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 import { LOGO, footerLinks, linkTarget } from "./content";
 
 function Divider() {
-  return <hr className="w-1/6 border-t border-muted" />;
+  return <hr className="w-1/6 border-muted" />;
 }
 
 export default function Footer() {
