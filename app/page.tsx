@@ -1,7 +1,7 @@
 import Carousel from "@/components/home/intro/Carousel";
 import Terminal from "@/components/home/intro/Terminal";
 import GlowBackdrop from "@/components/home/intro/GlowBackdrop";
-import Graphic from "@/components/home/intro/Graphic";
+import MealsCallout from "@/components/home/intro/MealsCallout";
 import Hero from "@/components/home/intro/Hero";
 import Experiences from "@/components/home/work/Experiences";
 import Projects from "@/components/home/work/Projects";
@@ -23,7 +23,7 @@ export default function Home() {
         <div className="-mt-4 pb-16">
           <Carousel />
         </div>
-        <Graphic />
+        <MealsCallout />
       </div>
 
       <Experiences />
