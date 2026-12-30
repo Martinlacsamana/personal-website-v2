@@ -1,121 +1,155 @@
 export type CardSize = "large" | "medium" | "small";
 
-/** How much of the mosaic each size asks for. */
-export const WEIGHT: Record<CardSize, number> = { large: 6, medium: 3.5, small: 2 };
-
 /** Cards shown in a single column before "Show more". */
 export const FOLDED = 3;
 
-type Leaf = { card: number; weight: number };
-/** Two parts side by side (`row`) or one above the other (`col`). */
-type Split = { dir: "row" | "col"; weight: number; a: Part; b: Part };
-type Part = Leaf | Split;
-
 /** A card's place on the grid, in tracks. */
 export type Cell = { col: number; row: number; cols: number; rows: number };
-export type Mosaic = { cells: Cell[]; cols: number[]; rows: number[] };
+/** `order` lists card indexes in reading order: top to bottom, then left to right. */
+export type Mosaic = { cells: Cell[]; cols: number[]; rows: number[]; order: number[] };
 
-type Box = { w: number; h: number };
-type Rect = Box & { x: number; y: number };
-type Fit = { cost: number; part: Part };
+export type Piece = {
+  size: CardSize;
+  /** Rough height in pixels at a given width. */
+  height: (width: number) => number;
+  /** Narrowest comfortable width in pixels. */
+  min: number;
+};
 
-/** Preferred width over height, and the narrowest a card should get, as a share of the mosaic. */
-const SHAPE: Record<CardSize, [number, number]> = { large: [1.2, 0.34], medium: [0.95, 0.27], small: [1.4, 0.24] };
-/** Area per unit of weight when the mosaic is 1 wide. */
-const AREA = 0.036;
+type Rect = { i: number; x: number; y: number; w: number; h: number };
+type Plan = { rects: Rect[]; h: number; cost: number };
 
+/** Reference width the plan is worked out at. */
+const W = 1300;
+const GAP = 16;
+const SPLITS: Record<number, number[][]> = {
+  1: [[1]],
+  2: [[0.5, 0.5], [0.55, 0.45], [0.45, 0.55]],
+  3: [[0.37, 0.32, 0.31], [0.31, 0.37, 0.32], [0.32, 0.31, 0.37], [1 / 3, 1 / 3, 1 / 3]],
+};
+const RANK: Record<CardSize, number> = { large: 2, medium: 1, small: 0 };
 const sum = (xs: number[]) => xs.reduce((n, x) => n + x, 0);
 
-function strain({ w, h }: Box, size: CardSize) {
-  const [ideal, min] = SHAPE[size];
-  const r = Math.log(w / h / ideal);
-  return r * r * (r < 0 ? 2 : 1) + Math.max(0, min - w) * 40;
-}
+/**
+ * Plans a staggered mosaic from the cards' estimated heights. A large card heads the left column
+ * while the next large card spans the right, and smaller cards fill in to even the columns out.
+ */
+export function mosaic(pieces: Piece[]): Mosaic {
+  if (!pieces.length) return { cells: [], cols: [], rows: [], order: [] };
+  const H = (i: number, w: number) => pieces[i].height(w) + GAP;
+  const byRank = (a: number, b: number) => RANK[pieces[b].size] - RANK[pieces[a].size] || a - b;
 
-function divide(sizes: CardSize[], weights: number[], from: number, to: number, box: Box, memo: Map<string, Fit>): Fit {
-  const key = `${from} ${to} ${box.w.toFixed(3)} ${box.h.toFixed(3)}`;
-  const hit = memo.get(key);
-  if (hit) return hit;
-  let best: Fit;
-  if (to - from === 1) best = { cost: strain(box, sizes[from]), part: { card: from, weight: weights[from] } };
-  else {
-    best = { cost: Infinity, part: { card: from, weight: 0 } };
-    const total = sum(weights.slice(from, to));
-    let cuts = Array.from({ length: to - from - 1 }, (_, i) => from + i + 1);
-    const off = (c: number) => Math.abs(sum(weights.slice(from, c)) / total - 0.5);
-    if (cuts.length > 8) cuts = cuts.sort((x, y) => off(x) - off(y)).slice(0, 2);
-    for (const c of cuts) {
-      const s = sum(weights.slice(from, c)) / total;
-      for (const dir of ["row", "col"] as const) {
-        const part = (k: number) => (dir === "row" ? { w: box.w * k, h: box.h } : { w: box.w, h: box.h * k });
-        const a = divide(sizes, weights, from, c, part(s), memo);
-        if (a.cost >= best.cost) continue;
-        const b = divide(sizes, weights, c, to, part(1 - s), memo);
-        // Halving reads as a plain grid, so lean a little away from it.
-        // Keep bigger cards above smaller ones in a stack.
-        const upside = dir === "col" && weights[from] + 1 < Math.max(...weights.slice(c, to)) ? 1 : 0;
-        const cost = a.cost + b.cost + upside + (off(c) < 0.03 ? 0.25 : 0);
-        if (cost >= best.cost) continue;
-        best = { cost, part: { dir, weight: total, a: a.part, b: b.part } };
+  /** Stacks cards in side-by-side columns, trying a few width splits and dealing cards to balance them. */
+  function columns(ids: number[], x: number, y: number, w: number, k: number): Plan | null {
+    if (k < 1 || ids.length < k) return null;
+    let best: Plan | null = null;
+    const splits = SPLITS[k];
+    for (const split of splits) {
+      const ws = split.map((s) => s * w);
+      const cols: number[][] = ws.map(() => []);
+      const load = ws.map(() => 0);
+      // Bigger cards first, each into the shortest column it fits.
+      const deal = [...ids].sort(byRank);
+      let ok = true;
+      for (const i of deal) {
+        const open = ws.map((_, c) => c).filter((c) => ws[c] >= pieces[i].min);
+        if (!open.length) { ok = false; break; }
+        const c = open.reduce((a, b) => (load[b] < load[a] - 1 ? b : a));
+        cols[c].push(i);
+        load[c] += H(i, ws[c]);
+      }
+      if (!ok || cols.some((c) => !c.length)) continue;
+      const h = Math.max(...load);
+      const slack = sum(load.map((l) => h - l));
+      // Seams that line up across columns read as a grid.
+      const seams = cols.map((c, n) => { let at = 0; return c.slice(0, -1).map((i) => (at += H(i, ws[n]))); });
+      let aligned = 0;
+      for (let n = 1; n < k; n++) for (const s of seams[n]) if (seams[n - 1].some((t) => Math.abs(s - t) < 60)) aligned++;
+      const cost = slack * 1.2 + h * 0.6 + aligned * 150;
+      if (best && cost >= best.cost) continue;
+      const rects: Rect[] = [];
+      let cx = x;
+      cols.forEach((c, n) => {
+        let cy = y;
+        const stretch = h / load[n];
+        for (const i of c) { const ch = H(i, ws[n]) * stretch; rects.push({ i, x: cx, y: cy, w: ws[n], h: ch }); cy += ch; }
+        cx += ws[n];
+      });
+      best = { rects, h, cost };
+    }
+    return best;
+  }
+
+  function fill(ids: number[], x: number, y: number, w: number): Plan | null {
+    let best: Plan | null = null;
+    for (let k = 1; k <= 3; k++) {
+      const p = columns(ids, x, y, w, k);
+      if (p && (!best || p.cost < best.cost)) best = p;
+    }
+    return best;
+  }
+
+  const all = pieces.map((_, i) => i);
+  const plans: Plan[] = [];
+  const flat = fill(all, 0, 0, W);
+  if (flat) plans.push(flat);
+
+  const big = all.filter((i) => pieces[i].size === "large").slice(0, 2);
+  const rest = all.filter((i) => !big.includes(i));
+  if (big.length && rest.length) {
+    // One large card heads the left column; the right side holds the other large card above the rest.
+    const [L, R] = big;
+    for (const share of [0.36, 0.4, 0.44]) {
+      const lw = W * share, rw = W - lw;
+      if (lw < pieces[L].min || (R !== undefined && rw < pieces[R].min)) continue;
+      const top = R === undefined ? 0 : H(R, rw);
+      // Try each small subset of the remaining cards under the left card.
+      const pool = rest.slice(0, 7);
+      const tail = rest.slice(7);
+      for (let mask = 0; mask < 1 << pool.length; mask++) {
+        const left = pool.filter((_, n) => mask & (1 << n));
+        if (left.length > 3 || left.some((i) => lw < pieces[i].min)) continue;
+        const right = [...pool.filter((_, n) => !(mask & (1 << n))), ...tail];
+        if (!right.length && R === undefined) continue;
+        const below = right.length ? fill(right, lw, top, rw) : { rects: [], h: 0, cost: 0 };
+        if (!below) continue;
+        left.sort(byRank);
+        const stack = [L, ...left];
+        const lh = sum(stack.map((i) => H(i, lw)));
+        const rh = top + below.h;
+        const h = Math.max(lh, rh);
+        const cost = below.cost - below.h * 0.6 + Math.abs(lh - rh) * 1.2 + h * 0.6;
+        const rects: Rect[] = [];
+        let cy = 0;
+        for (const i of stack) { const ch = (H(i, lw) * h) / lh; rects.push({ i, x: 0, y: cy, w: lw, h: ch }); cy += ch; }
+        const s = h / rh;
+        if (R !== undefined) rects.push({ i: R, x: lw, y: 0, w: rw, h: top * s });
+        for (const r of below.rects) rects.push({ ...r, y: r.y * s, h: r.h * s });
+        plans.push({ rects, h, cost });
       }
     }
   }
-  memo.set(key, best);
-  return best;
-}
-
-/** Weight that fills one band across the mosaic. */
-const BAND = 14;
-
-function place(part: Part, box: Rect, out: Rect[]) {
-  if ("card" in part) { out[part.card] = box; return; }
-  const k = part.a.weight / part.weight;
-  const { x, y, w, h } = box;
-  if (part.dir === "row") { place(part.a, { x, y, w: w * k, h }, out); place(part.b, { x: x + w * k, y, w: w * (1 - k), h }, out); }
-  else { place(part.a, { x, y, w, h: h * k }, out); place(part.b, { x, y: y + h * k, w, h: h * (1 - k) }, out); }
-}
-
-const tracks = (edges: number[]) => [...new Set(edges.map((e) => Math.round(e * 1000)))].sort((a, b) => a - b);
-
-/**
- * Divides the mosaic among cards in order, each getting an area in proportion to its weight.
- * Cards are taken a band at a time, top to bottom, choosing the band breaks that shape cards best.
- * `fill` adds weight for cards with a lot to say.
- */
-export function mosaic(cards: { size: CardSize; fill?: number }[]): Mosaic {
-  if (!cards.length) return { cells: [], cols: [], rows: [] };
-  const n = cards.length;
-  const sizes = cards.map((c) => c.size);
-  const weights = cards.map((c) => WEIGHT[c.size] + (c.fill ?? 0));
-  const memo = new Map<string, Fit>();
-  const best: { cost: number; from: number; part?: Part; h: number }[] = [{ cost: 0, from: 0, h: 0 }];
-  for (let to = 1; to <= n; to++) {
-    best[to] = { cost: Infinity, from: to - 1, h: 0 };
-    for (let from = to - 1; from >= 0 && to - from <= 6; from--) {
-      const w = sum(weights.slice(from, to));
-      if (w > BAND * 1.6 && to - from > 1) break;
-      const h = Math.max(0.22, w * AREA);
-      const fit = divide(sizes, weights, from, to, { w: 1, h }, memo);
-      // Each band adds a seam across the page, and a lone card in a band looks stranded.
-      const cost = best[from].cost + fit.cost + 0.5 + (to - from === 1 && n > 1 ? 1.5 : 0);
-      if (cost < best[to].cost) best[to] = { cost, from, part: fit.part, h };
-    }
+  if (!plans.length) {
+    let y = 0;
+    plans.push({ rects: all.map((i) => { const h = H(i, W); y += h; return { i, x: 0, y: y - h, w: W, h }; }), h: y, cost: 0 });
   }
-  const bands = [];
-  for (let to = n; to > 0; to = best[to].from) bands.unshift(best[to]);
-  const placed: Rect[] = [];
-  let y = 0;
-  for (const b of bands) { place(b.part!, { x: 0, y, w: 1, h: b.h }, placed); y += b.h; }
+  const reading = (p: Plan) => [...p.rects].sort((a, b) => Math.round(a.y) - Math.round(b.y) || a.x - b.x).map((r) => r.i);
+  // Prefer plans that keep close to the given order.
+  const drift = (p: Plan) => sum(reading(p).map((i, n) => Math.abs(i - n))) * 40;
+  const plan = plans.map((p) => ({ p, c: p.cost + drift(p) })).reduce((a, b) => (b.c < a.c ? b : a)).p;
 
-  const xs = tracks(placed.flatMap((b) => [b.x, b.x + b.w]));
-  const ys = tracks(placed.flatMap((b) => [b.y, b.y + b.h]));
-  const at = (t: number[], v: number) => t.indexOf(Math.round(v * 1000));
-  const cells = placed.map((b) => {
-    const col = at(xs, b.x), row = at(ys, b.y);
-    return { col, row, cols: at(xs, b.x + b.w) - col, rows: at(ys, b.y + b.h) - row };
-  });
+  const q = (v: number) => Math.round(v);
+  const tracks = (e: number[]) => [...new Set(e.map(q))].sort((a, b) => a - b);
+  const xs = tracks(plan.rects.flatMap((r) => [r.x, r.x + r.w]));
+  const ys = tracks(plan.rects.flatMap((r) => [r.y, r.y + r.h]));
+  const cells: Cell[] = [];
+  for (const r of plan.rects) {
+    const col = xs.indexOf(q(r.x)), row = ys.indexOf(q(r.y));
+    cells[r.i] = { col, row, cols: xs.indexOf(q(r.x + r.w)) - col, rows: ys.indexOf(q(r.y + r.h)) - row };
+  }
   const spans = (t: number[]) => t.slice(1).map((v, i) => v - t[i]);
-  return { cells, cols: spans(xs), rows: spans(ys) };
+  const order = reading(plan);
+  return { cells, cols: spans(xs), rows: spans(ys), order };
 }
 
 /**

@@ -80,7 +80,7 @@ roles: [
 },
 ```
 
-- Change `size` to give a card more or less room. The mosaic arranges itself around any number of cards and keeps their order. In a `large` card the other highlights are featured too.
+- Change `size` to give a card more or less room. The mosaic arranges itself around any number of cards, keeping close to their order and tucking small cards in where they even out the columns. In a `large` card the other highlights are featured too.
 - Move a highlight from one card's list to another's to regroup, or start a new card with it.
 - Leave `label` off a lead figure when the title finishes the phrase, as in "12 pieces played".
 - `kind: "photo"` and `"artwork"` fill the frame. `"screenshot"` sets a capture or clipping on a lit stage. `focus` keeps the subject in frame, `credit` is listed under the mosaic, `contain` keeps a wordmark whole, and `inset` pins a second, smaller picture to the corner.

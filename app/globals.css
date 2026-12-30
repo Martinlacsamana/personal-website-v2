@@ -187,7 +187,7 @@
 
   /* Pictures share one dusk grade and return to their own colors on hover. */
   .cover { position: relative; isolation: isolate; flex: 1 0 auto; min-height: var(--cover); overflow: hidden; background: #0a0d16; display: flex; }
-  .card[data-size="medium"] .cover { max-height: calc(var(--cover) + 5rem); }
+  .card[data-size="medium"] .cover { max-height: calc(var(--cover) + 6rem); }
   .card[data-size="medium"] .card-head { flex: 1 0 auto; }
   .card[data-size="medium"] .card-rest { flex: 1 0 auto; }
   .cover > .cover-art, .cover > .card-play, .card-play > .cover-art { position: absolute; inset: 0; display: block; }
@@ -331,16 +331,16 @@
     .card[data-size="small"] .card-lead { flex: 1; align-self: center; min-width: 0; }
   }
   @container mosaic (width < 60rem) {
-  @container (width >= 40rem) {
-    .card[data-size="large"]:not([data-featured]) .card-head { flex-direction: row; align-items: stretch; }
-    .card[data-size="large"]:not([data-featured]) .cover { flex: 0 0 58%; }
-    .card[data-size="large"]:not([data-featured]) .card-lead { flex: 1; align-self: center; min-width: 0; padding-left: 0.5rem; }
-    .card[data-size="large"]:not([data-featured]) .card-stats { flex-direction: column; align-items: flex-start; }
-    .card[data-size="large"]:not([data-featured]) .card-head .card-stats > :first-child > :is(dd, .card-figure) { font-size: 4.5rem; }
-    .card[data-size="large"]:not([data-featured]) .card-title { font-size: 1.375rem; }
+    @container (width >= 38rem) {
+      .card[data-size="large"]:not([data-featured]) .card-head { flex-direction: row; align-items: stretch; }
+      .card[data-size="large"]:not([data-featured]) .cover { flex: 0 0 58%; }
+      .card[data-size="large"]:not([data-featured]) .card-lead { flex: 1; align-self: center; min-width: 0; padding-left: 0.5rem; }
+      .card[data-size="large"]:not([data-featured]) .card-stats { flex-direction: column; align-items: flex-start; }
+      .card[data-size="large"]:not([data-featured]) .card-head .card-stats > :first-child > :is(dd, .card-figure) { font-size: 4.5rem; }
+      .card[data-size="large"]:not([data-featured]) .card-title { font-size: 1.375rem; }
+    }
   }
-  }
-  @container (width >= 42rem) {
+  @container (width >= 38rem) {
     [data-featured] .card-inner { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
     [data-featured] .card-rest { justify-content: center; padding: var(--pad) var(--pad) var(--pad) 0; }
     [data-featured] .card-foot { margin-top: 0; }
@@ -349,10 +349,9 @@
     .card[data-featured] .card-title { font-size: clamp(1.375rem, 3.2cqi, 1.75rem); }
     [data-featured] .card-sub { font-size: clamp(1.25rem, 2.8cqi, 1.5rem); }
     [data-featured] .entry .card-stats dd { font-size: clamp(1.875rem, 4.4cqi, 2.5rem); }
-    [data-featured] .entry .card-stats > :first-child dd { font-size: clamp(2.75rem, 7.4cqi, 4rem); }
+    [data-featured] .entry .card-stats > :first-child dd { font-size: clamp(2.25rem, 7.4cqi, 4rem); }
     [data-featured] .card-quote { font-size: 1.25rem; }
   }
-
   /* One shared viewer: a bottom sheet on phones, a centered panel above. */
   .viewer { position: fixed; inset: auto 0 0; width: 100%; max-width: none; max-height: 90dvh; margin: 0; padding: 0; border: 0; border-radius: 12px 12px 0 0; overflow: hidden; background: #0d111c; color: var(--color-ink); box-shadow: 0 0 0 1px var(--color-line), 0 30px 80px rgb(0 0 0 / 0.6); outline: none; }
   .viewer[open] { display: flex; flex-direction: column; }

@@ -8,7 +8,7 @@ import { Section } from "@/components/ui/Section";
 import { accomplishments, type Accomplishment, type CardImage, type Highlight, type Stat } from "@/content/accomplishments";
 import { sections } from "@/content/intro";
 import type { ExternalLink } from "@/content/types";
-import { featured, fullTitle, hasMore, hasTucked } from "@/lib/highlights";
+import { estimate, featured, fullTitle, hasMore, hasTucked } from "@/lib/highlights";
 import { FOLDED, mosaic, pairs, type Cell } from "@/lib/mosaic";
 import { youtubeId } from "@/lib/video";
 import { Figure, MoreButton, Mosaic, PlayButton } from "./Mosaic";
@@ -136,26 +136,24 @@ const sum = (xs: number[]) => xs.reduce((n, x) => n + x, 0);
 
 export function Accomplishments() {
   if (!accomplishments.length) return null;
-  const { cells, cols, rows } = mosaic(accomplishments.map((a) => ({
-    size: a.size,
-    fill: (a.highlights.length - 1) * (featured(a) ? 1.2 : 0.6) + (a.size === "small" && a.highlights[0]?.image ? 0.8 : 0),
-  })));
-  const halves = pairs(accomplishments.map((a) => a.size));
+  const { cells, cols, rows, order } = mosaic(accomplishments.map(estimate));
+  // Cards render in the order they appear, so focus follows the layout.
+  const halves = pairs(order.map((i) => accomplishments[i].size));
   const grid = {
     "--cols": cols.map((c) => `minmax(0, ${c}fr)`).join(" "),
-    "--rows": rows.map((r) => `minmax(${(r / 12).toFixed(1)}cqi, auto)`).join(" "),
+    "--rows": rows.map((r) => `minmax(${(r / 16).toFixed(1)}cqi, auto)`).join(" "),
   } as CSSProperties;
   const credits = [...new Set(accomplishments.flatMap((a) => a.highlights.map((h) => h.image?.credit)).filter(Boolean))];
   return (
     <Section id="accomplishments" wide {...sections.accomplishments} {...beat(PHASES.cutoff)}>
       <Mosaic count={accomplishments.length} style={grid}>
-        {accomplishments.map((a, i) => {
-          const c = cells[i];
+        {order.map((i, n) => {
+          const a = accomplishments[i], c = cells[i];
           const share = (sum(cols.slice(c.col, c.col + c.cols)) / sum(cols)) * (a.size === "small" ? 0.45 : 0.92);
-          const sizes = `(min-width: 1060px) ${Math.ceil(share * 100)}vw, (min-width: 700px) ${halves[i].cols === 2 ? 100 : 50}vw, 100vw`;
+          const sizes = `(min-width: 1060px) ${Math.ceil(share * 100)}vw, (min-width: 700px) ${halves[n].cols === 2 ? 100 : 50}vw, 100vw`;
           return (
-            <div key={a.id} id={a.id} tabIndex={-1} data-card={i} data-fold={i >= FOLDED || undefined}
-              style={{ "--area": area(c), "--half": area(halves[i]) } as CSSProperties}>
+            <div key={a.id} id={a.id} tabIndex={-1} data-card={n} data-fold={n >= FOLDED || undefined}
+              style={{ "--area": area(c), "--half": area(halves[n]) } as CSSProperties}>
               <Card card={a} sizes={sizes} />
             </div>
           );

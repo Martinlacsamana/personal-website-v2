@@ -221,7 +221,9 @@ test("the impact figure leads to its accomplishment", async ({ page }) => {
 
 test("a link to a folded card opens the list and scrolls there", async ({ page }) => {
   test.skip(!isMobile() || accomplishments.length <= FOLDED + 1);
-  const id = accomplishments.at(-1)!.id;
+  await page.goto("/");
+  const id = await page.locator("[data-fold]").last().getAttribute("id");
+  await page.goto("about:blank");
   await page.goto(`/#${id}`);
   await expect(page.locator(`#${id}`)).toBeInViewport();
 });
@@ -295,8 +297,13 @@ test("the mosaic fills its area for any number of cards", () => {
   test.skip(isMobile());
   const sizes: CardSize[] = ["large", "medium", "medium", "small", "large", "small", "medium"];
   for (const n of [1, 5, 7, 11, 16, 24]) {
-    const { cells, cols, rows } = mosaic(Array.from({ length: n }, (_, i) => ({ size: sizes[i % sizes.length] })));
+    const tall = { large: 600, medium: 500, small: 220 };
+    const { cells, cols, rows, order } = mosaic(Array.from({ length: n }, (_, i) => {
+      const size = sizes[i % sizes.length];
+      return { size, min: 340, height: () => tall[size] + (i % 3) * 40 };
+    }));
     expect(cells).toHaveLength(n);
+    expect([...order].sort((a, b) => a - b)).toEqual(cells.map((_, i) => i));
     const grid = rows.map(() => cols.map(() => 0));
     for (const c of cells) for (let r = c.row; r < c.row + c.rows; r++) for (let k = c.col; k < c.col + c.cols; k++) grid[r][k]++;
     expect(grid.flat().every((v) => v === 1)).toBe(true);
