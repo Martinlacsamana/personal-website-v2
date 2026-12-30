@@ -31,14 +31,12 @@ function trackWithoutRenderer() {
 export function Scene() {
   const host = useRef<HTMLDivElement>(null);
   const shot = shotFor(usePathname());
-  const quiet = !shot;
   const status = useScene((s) => s.status);
 
   useEffect(restoreMotionPreference, []);
   useEffect(() => sceneStore.set({ shot, homeward: false, departing: false }), [shot]);
 
   useEffect(() => {
-    if (quiet) return;
     const el = host.current!;
     const canvas = document.createElement("canvas");
     el.appendChild(canvas);
@@ -76,9 +74,8 @@ export function Scene() {
       canvas.remove();
       sceneStore.set({ status: "loading" });
     };
-  }, [quiet]);
+  }, []);
 
-  if (quiet) return null;
   return (
     <>
       <div className="scene-poster" data-shot={shot} aria-hidden="true" />

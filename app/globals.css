@@ -610,8 +610,6 @@
   .lost-copy:has([data-leaving]) { opacity: 0; translate: 0 1rem; }
   @media (aspect-ratio >= 23/20) { .lost { padding-top: var(--header); padding-bottom: max(4rem, 11svh); } }
 
-  .letter { background: radial-gradient(120% 50% at 50% 100%, rgb(110 140 210 / 0.08), transparent 70%), #07080c; color: #d8d3ca; }
-
   /* Media frames */
   .frame {
     position: relative;

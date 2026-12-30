@@ -28,7 +28,6 @@ Everything on the site comes from the typed files in `content/`. The build stops
 | `content/writing.ts` | Essays and talks, newest first |
 | `content/intro.ts` | Opening lines, impact figure, section headings, technologies |
 | `content/about.ts` | The About page |
-| `content/letter.ts` | The unlisted letter at `/for-sina` |
 
 ### Add a role
 

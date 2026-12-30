@@ -172,15 +172,6 @@ test("the stage follows the role in view", async ({ page }) => {
   await expect(roles.nth(1)).toHaveAttribute("aria-current", "location");
 });
 
-test("the letter is quiet and unindexed", async ({ page }) => {
-  await page.goto("/for-sina");
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
-  await expect(page.locator('meta[property="og:image"], meta[name="twitter:image"]')).toHaveCount(0);
-  await expect(page.locator("header, canvas, .telemetry")).toHaveCount(0);
-  await page.goto("/");
-  await expect(page.locator('a[href="/for-sina"]')).toHaveCount(0);
-});
-
 test("email can be copied", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/");
@@ -202,7 +193,7 @@ test("long descriptions expand on phones", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Show less" })).toHaveAttribute("aria-expanded", "true");
 });
 
-for (const path of ["/", "/background", "/for-sina", "/somewhere-else"]) {
+for (const path of ["/", "/background", "/somewhere-else"]) {
   test(`${path} is accessible and fits the screen`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(path);

@@ -16,9 +16,7 @@ export function Header({ name, sections, links, track }: Props) {
   const path = usePathname();
   const home = path === "/";
   const { scrolled, deep, away, active } = useScrollState(home ? sections.map((s) => s.id) : []);
-  const shot = shotFor(path);
-  if (!shot) return null;
-  const lost = shot === "lost";
+  const lost = shotFor(path) === "lost";
 
   const sectionHref = (id: string) => (home ? `#${id}` : `/#${id}`);
   const hideName = home && !deep;
