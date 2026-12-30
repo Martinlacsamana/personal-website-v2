@@ -64,6 +64,9 @@
   --leading-callout: 45px;
   --tracking-label: 0.2em;
 
+  /* A finite radius, so the navbar's radius transition keeps its timing. */
+  --radius-full: 9999px;
+
   --ease-standard: ease;
 
   --animate-blink: blink 0.75s steps(40) infinite;
