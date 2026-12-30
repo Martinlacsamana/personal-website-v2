@@ -2,7 +2,7 @@ import type { ShotName } from "../phases";
 import type { Renderer, TextureName } from "./renderer";
 
 /** Bump when files in public/scene change, since browsers cache them. */
-const ASSET_VERSION = 4;
+const ASSET_VERSION = 5;
 
 const NEEDS: Record<ShotName, TextureName[]> = {
   flight: ["dusk", "smoke", "clouds", "burst", "trail", "tower", "shore", "glints", "galaxy"],

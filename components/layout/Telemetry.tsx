@@ -12,11 +12,11 @@ function useReadoutHidden() {
     let raf = 0;
     const update = () => {
       raf = 0;
-      const max = document.documentElement.scrollHeight - innerHeight;
       const narrow = innerWidth < LANE_MIN_WIDTH;
       const stage = document.querySelector(".climb")?.getBoundingClientRect();
       const repeated = !!stage && stage.top < innerHeight * 0.6 && stage.bottom > innerHeight * 0.5;
-      setHidden(repeated || scrollY > max - innerHeight * 0.8 || (narrow && scrollY > innerHeight * 0.3));
+      const finale = document.getElementById("contact")?.getBoundingClientRect().top ?? Infinity;
+      setHidden(repeated || finale < innerHeight * 0.8 || (narrow && scrollY > innerHeight * 0.3));
     };
     const onScroll = () => { raf ||= requestAnimationFrame(update); };
     update();

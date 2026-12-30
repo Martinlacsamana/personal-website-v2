@@ -19,7 +19,7 @@ function Groups() {
 export function TechnologyList() {
   if (!technologies.length) return null;
   return (
-    <div id="technologies" {...beat(PHASES.coast)} className="mt-14 border-t border-line pt-8 md:mt-20">
+    <div id="technologies" {...beat(PHASES.coast - 0.06)} className="mt-14 border-t border-line pt-8 md:mt-20">
       <h3 className="mb-6 font-medium">{sections.technologies.title}</h3>
       <Groups />
     </div>
@@ -30,7 +30,7 @@ export function TechnologyList() {
 export function Technologies() {
   if (!technologies.length) return null;
   return (
-    <Section id="technologies" {...sections.technologies} {...beat(PHASES.coast)}>
+    <Section id="technologies" {...sections.technologies} {...beat(PHASES.coast - 0.06)}>
       <Groups />
     </Section>
   );

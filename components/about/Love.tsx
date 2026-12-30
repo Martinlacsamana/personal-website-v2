@@ -21,15 +21,15 @@ export function Love() {
         </ol>
       </section>
       <section aria-labelledby="why-title" className="shell">
+        <h2 id="why-title" className="sr-only">{why.heading}</h2>
         <div data-reveal className="spine">
-          <h2 id="why-title" className="mb-4 font-serif text-lead italic text-ink-2">{why.heading}</h2>
           <p className="serif-lead max-w-[32ch] text-ink">{why.lead}</p>
           <div className="prose-serif mt-10 max-w-[38rem] space-y-6">
             {why.body.map((p, i) => <p key={i}><Rich text={p} /></p>)}
           </div>
         </div>
       </section>
-      <div className="h-[50svh]" {...beat(NIGHT.window)} {...gap} aria-hidden="true" />
+      <div className="h-[100svh]" {...beat(NIGHT.window)} {...gap} aria-hidden="true" />
     </>
   );
 }

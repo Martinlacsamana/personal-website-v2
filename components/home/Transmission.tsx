@@ -9,7 +9,7 @@ export function Transmission() {
   return (
     <section id="intro" aria-label="Introduction" className="intro">
       <div className="pin-track" {...stretch(PHASES.ascent, 0.22)} aria-hidden="true" />
-      <ScrollCue to={0.85} />
+      <ScrollCue to={0.85} settle={4} />
       <span className="pin-fallback" {...beat(PHASES.ascent + 0.04)} aria-hidden="true" />
       <div className="intro-stage shell">
         <div className="column" data-column="">

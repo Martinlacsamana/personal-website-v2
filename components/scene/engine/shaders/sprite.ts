@@ -49,7 +49,7 @@ vec3 exhaust() {
   float fine = texture(uNoise, vec2(x * 4.0 + 0.3, t * 0.9 - uTime * 2.6)).g;
 
   // Dense-air flame: a tight core that widens and frays downstream.
-  float w = 0.036 + 0.05 * t * t + 0.02 * t + 0.05 * spread * t;
+  float w = 0.042 + 0.07 * t * t + 0.04 * t + 0.08 * spread * t;
   float wob = (flow - 0.5) * 0.16 * t + (fine - 0.5) * 0.05 * t;
   float r = abs(x + wob) / w;
   float body = exp(-r * r * 1.5) * (1.0 - smoothstep(0.3, 1.0, k + (flow - 0.5) * 0.5));

@@ -1,6 +1,6 @@
 import { PHASES } from "../phases";
 import { FIRE } from "./launch";
-import { clamp, mix, mix3, scale3, smooth, type Vec2 } from "./math";
+import { clamp, mix, mix3, random, scale3, smooth, type Vec2 } from "./math";
 import { BOOSTER_MID, SPLIT } from "./mesh";
 import { along, gas, glow, jet } from "./parts";
 import type { Sprite } from "./renderer";
@@ -22,6 +22,9 @@ export type Craft = {
   /** Where a lingering exhaust trail leads, if anywhere. */
   wake?: Vec2;
 };
+
+const rand = random(4);
+const WISPS = Array.from({ length: 48 }, () => [rand() - 0.5, rand()]);
 
 export const SEP_SPAN = 0.07;
 export const bloomAt = (f: number) => smooth(0.17, 0.3, f) * (1 - smooth(PHASES.separation - 0.03, PHASES.separation - 0.005, f));
@@ -45,16 +48,18 @@ export function craft(out: Sprite[], bodies: Body[], c: Craft, f: number, thrust
   const lit: Lighting = { ...light, under: scale3(mix3([1.3, 0.55, 0.18], [0.5, 0.6, 1.0], open), thrust) };
 
   if (c.wake && c.opened > 0.01) {
-    // Exhaust left behind, twisting in the high winds and catching the sun.
-    const from = along(nozzle, pitch, -len * 1.5);
-    const bend = along(from, pitch, -len * 2.5);
-    const n = 40;
+    // Exhaust left behind, widening and breaking up as it falls back toward the horizon.
+    const from = along(nozzle, pitch, -len * 1.2);
+    const bend = along(from, pitch, -Math.min(len * 2.5, Math.max(0, from[1] - c.wake[1])));
+    const n = 48;
     for (let i = 0; i < n; i++) {
       const k = i / (n - 1), m = 1 - k;
-      const twist = Math.sin(k * 9 + time * 0.25) * 0.012 * k + Math.sin(k * 23) * 0.004;
-      const p: Vec2 = [m * m * from[0] + 2 * m * k * bend[0] + k * k * c.wake[0] + twist, m * m * from[1] + 2 * m * k * bend[1] + k * k * c.wake[1]];
-      const fade = smooth(0, 0.25, k) * (1 - smooth(0.75, 1, k));
-      out.push({ ...glow(p, len * mix(0.3, 0.55, k), mix3([0.6, 0.72, 1], [1, 0.6, 0.35], k), 0.09 * c.opened * fade), scrim });
+      const [r1, r2] = WISPS[i];
+      const sway = (Math.sin(k * 6 + time * 0.2) * 0.02 + Math.sin(k * 13 + 1) * 0.008) * k + r1 * 0.05 * k;
+      const p: Vec2 = [m * m * from[0] + 2 * m * k * bend[0] + k * k * c.wake[0] + sway, m * m * from[1] + 2 * m * k * bend[1] + k * k * c.wake[1]];
+      const fade = smooth(0.05, 0.35, k) * (1 - smooth(0.7, 1, k)) * mix(1, 0.3 + r2 * 1.2, smooth(0.3, 0.8, k));
+      const s = Math.min(len * mix(0.35, 1.1, k), 0.04 + (p[1] - c.wake[1] + 0.06) * 1.6);
+      out.push({ ...glow(p, [s, s * 0.8], mix3([0.6, 0.72, 1], [1, 0.6, 0.35], smooth(0.3, 1, k)), 0.075 * c.opened * fade), scrim });
     }
   }
 
@@ -64,8 +69,8 @@ export function craft(out: Sprite[], bodies: Body[], c: Craft, f: number, thrust
     const room = Math.max(0.15, ((nozzle[1] - floor) / len) * 1.15);
     const flame = Math.min(1.7 * flick, room);
     const length = mix(flame, mix(1.1, c.bloom, bloom), open) * mix(0.4, 1, thrust);
-    const spread = mix(0.3, mix(0.28, 1, bloom), open);
-    if (open < 1) out.push({ ...glow(along(nozzle, pitch, -flame * len * 0.3), [len * 0.9, flame * len * 1.8], FIRE, 0.3 * thrust * (1 - open), pitch), scrim });
+    const spread = mix(0.5, mix(0.28, 1, bloom), open);
+    if (open < 1) out.push({ ...glow(along(nozzle, pitch, -flame * len * 0.3), [len * 1.2, flame * len * 1.9], FIRE, 0.35 * thrust * (1 - open), pitch), scrim });
     out.push(jet(nozzle, pitch, len, length, spread, open, { alpha: thrust * mix(1, mix(0.6, 1, bloom) * (c.gain ?? 1), open), scrim }));
     if (open > 0) out.push(glow(along(nozzle, pitch, -len * 0.02), len * 0.25, [0.8, 0.85, 1], 0.6 * thrust * open));
   }
@@ -84,15 +89,15 @@ export function craft(out: Sprite[], bodies: Body[], c: Craft, f: number, thrust
     bodies.push({ part: "booster", at: pos, pivot: BOOSTER_MID, len, pitch: turn, lean: lean + sep * 0.5, roll: roll + sep, light: { ...light, under: [0, 0, 0] } });
 
     const joint = along(at, pitch, (SPLIT - pivot) * len * fore);
-    const burst = smooth(0, 0.03, sep) * (1 - smooth(0.1, 0.55, sep));
+    const burst = smooth(0, 0.03, sep) * (1 - smooth(0.05, 0.28, sep));
     if (burst > 0.01) {
       // An uneven shell of vapor spreading from the joint.
-      const grow = 1 - Math.exp(-sep * 7);
+      const grow = 1 - Math.exp(-sep * 12);
       const r = len * (0.15 + grow * 0.6);
       const shell = along(joint, pitch, -back * 0.5);
-      out.push({ tex: "burst", at: shell, size: [r * 1.6, r * 0.8], angle: pitch + 0.2 + sep * 0.5, add: true, color: [0.85, 0.9, 1.1], alpha: burst * 0.45 });
-      out.push({ tex: "burst", at: along(shell, pitch, -r * 0.1, r * 0.15), size: [r * 1.1, r * 0.8], angle: pitch + 2.2, uv: [1, 0, 0, 1], add: true, color: [1.1, 0.85, 0.7], alpha: burst * 0.3 });
-      out.push(gas(shell, pitch + 1.9, r * 0.5, r * 0.9, burst * 0.5, sep * 3));
+      out.push({ tex: "burst", at: shell, size: [r * 1.6, r * 0.8], angle: pitch + 0.2 + sep * 0.5, add: true, color: [0.85, 0.9, 1.1], alpha: burst * 0.3 });
+      out.push({ tex: "burst", at: along(shell, pitch, -r * 0.1, r * 0.15), size: [r * 1.1, r * 0.8], angle: pitch + 2.2, uv: [1, 0, 0, 1], add: true, color: [1.1, 0.85, 0.7], alpha: burst * 0.2 });
+      out.push(gas(shell, pitch + 1.9, r * 0.5, r * 0.9, burst * 0.3, sep * 3));
       out.push(glow(joint, len * (0.4 + sep * 2.5), [1, 0.75, 0.5], Math.exp(-sep * 10) * 0.9));
     }
     // Cold-gas thrusters start the flip.

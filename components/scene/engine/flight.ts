@@ -10,22 +10,22 @@ import type { Body, Lighting } from "./vehicle";
 
 const K = {
   // The camera follows the climb until the ground is gone, then the horizon returns and stays low under the text.
-  limb: [[0, -0.22], [0.03, -0.27], [0.08, -0.55], [0.12, -0.88], [0.14, -0.88], [0.22, -0.42], [0.3, -0.38], [0.48, -0.38], [0.56, -0.42], [0.7, -0.44], [0.8, -0.44], [0.88, -0.46], [1, -0.2]],
+  limb: [[0, -0.22], [0.03, -0.27], [0.08, -0.55], [0.12, -0.88], [0.14, -0.88], [0.22, -0.42], [0.3, -0.38], [0.48, -0.38], [0.56, -0.42], [0.7, -0.44], [0.8, -0.45], [0.88, -0.36], [0.95, -0.24], [1, -0.2]],
   // Nearly flat through the bloom; curvature builds toward orbit.
   radius: [[0.15, 60], [0.3, 14], [0.48, 8], [0.7, 4.5], [1, 2.6]],
   pitch: [[0, 0], [0.03, 0.01], [0.12, 0.12], [0.22, 0.3], [0.3, 0.45], [0.42, 0.7], [0.55, 0.95], [0.75, 1.2], [1, 1.45]],
-  height: [[0.1, 0.14], [0.22, 0.2], [0.3, 0.24], [0.37, 0.27], [0.41, 0.08], [0.47, 0.16], [0.54, -0.1], [0.7, 0.2], [0.8, 0.0], [0.9, 0.12]],
-  drift: [[0.1, -0.05], [0.3, 0.08], [0.37, 0.16], [0.42, -0.05], [0.47, 0.12], [0.54, 0.0], [0.7, 0.2], [0.8, 0.0], [0.9, 0.05]],
+  height: [[0.1, 0.14], [0.22, 0.2], [0.3, 0.24], [0.36, 0.24], [0.42, 0.17], [0.47, 0.14], [0.55, -0.08], [0.7, 0.2], [0.8, 0.0], [0.9, 0.12]],
+  drift: [[0.1, -0.05], [0.3, 0.1], [0.36, 0.12], [0.42, 0.06], [0.47, 0.08], [0.55, 0.0], [0.7, 0.2], [0.8, 0.0], [0.9, 0.05]],
   // The camera pushes in for separation and again for the finale.
-  size: [[0, 1], [0.12, 0.95], [0.3, 0.85], [0.36, 0.95], [0.41, 1.7], [0.47, 1.6], [0.56, 1.45], [0.9, 1.5], [1, 2.5]],
+  size: [[0, 1], [0.12, 0.95], [0.26, 0.9], [0.3, 1.0], [0.35, 1.2], [0.42, 1.5], [0.47, 1.55], [0.56, 1.45], [0.86, 1.5], [1, 2.5]],
   roll: [[0, 2.0], [0.1, 2.0], [0.3, 2.6], [0.5, 3.4], [0.7, 5.2], [0.9, 7.0], [1, 8.6]],
   // Lighting of the Earth: afterglow, daylight, night, then sunrise.
-  reach: [[0.2, 1.0], [0.3, 1.1], [0.55, 1.8], [0.68, 1.4], [0.8, 0.8], [0.86, 0.8], [0.9, 0.6], [1, 0.85]],
-  depth: [[0.2, 0.12], [0.3, 0.16], [0.45, 0.3], [0.56, 0.9], [0.68, 0.8], [0.8, 0.3], [0.86, 0.3], [0.9, 0.06], [1, 0.16]],
+  reach: [[0.2, 1.0], [0.3, 1.1], [0.55, 1.8], [0.68, 1.4], [0.8, 0.8], [0.86, 0.6], [1, 0.85]],
+  depth: [[0.2, 0.12], [0.3, 0.16], [0.45, 0.3], [0.56, 0.9], [0.68, 0.8], [0.8, 0.3], [0.86, 0.06], [1, 0.16]],
   warm: [[0.2, 1], [0.35, 0.9], [0.56, 0.15], [0.68, 0.3], [0.78, 0.8], [1, 1]],
   sunAt: [[0.2, 0.3], [0.3, 0.15], [0.56, 0.5], [0.66, 0.2], [0.8, -1.4]],
-  // Over land through the night, out over open ocean for sunrise.
-  pan: [[0.15, 0.75], [0.8, 0.35], [1, -0.75]],
+  // Over land early on, drifting steadily out over open ocean for sunrise.
+  pan: [[0.15, 0.6], [0.5, 0.15], [0.75, -0.35], [1, -0.75]],
 } satisfies Record<string, Keys>;
 
 const NARROW_LIMB: Keys = [[0, -0.22], [0.2, -0.6], [0.27, -0.42], [0.48, -0.42], [0.54, -0.6], [0.66, -0.5], [0.7, -0.3], [0.76, -0.6], [0.92, -0.62], [1, -0.2]];
@@ -49,30 +49,28 @@ function lightAt(f: number): Lighting {
   let l = mixLight(LIGHT.dusk, LIGHT.high, smooth(0.08, 0.26, f));
   l = mixLight(l, LIGHT.day, smooth(0.42, 0.56, f));
   l = mixLight(l, LIGHT.night, smooth(0.68, 0.78, f));
-  return mixLight(l, LIGHT.dawn, smooth(0.9, 1, f));
+  return mixLight(l, LIGHT.dawn, smooth(0.88, 1, f));
 }
 
 /** [start, layer, scale, x, opacity, in front]. Nearer layers are larger and pass faster. */
 const DECKS: [number, number, number, number, number, boolean][] = [
-  [0.0, 0, 1.2, 0.2, 0.6, false],
-  [0.18, 2, 1.3, -0.1, 0.8, false],
-  [0.3, 2, 1.6, 0.3, 0.8, true],
-  [0.4, 1, 1.1, 0.3, 0.45, false],
-  [0.55, 2, 1.4, -0.1, 0.6, false],
+  [0.0, 0, 1.2, 0.2, 0.65, false],
+  [0.25, 1, 1.15, 0.25, 0.5, false],
+  [0.5, 2, 1.6, 0.2, 0.9, true],
 ];
 
 /** Cloud layers that sweep down past the camera during the climb. `t` runs 0..1 over the passage. */
 function decks(back: Sprite[], front: Sprite[], t: number, aspect: number, scrim: number) {
   if (t <= 0 || t >= 1) return;
   DECKS.forEach(([start, layer, scale, x, alpha, near], i) => {
-    const k = (t - start) / (near ? 0.3 : 0.45);
+    const k = (t - start) / 0.5;
     if (k <= 0 || k >= 1) return;
     const w = Math.max(aspect, 0.9) * scale, h = w * CLOUDS_ASPECT;
     const warm = 1 - i / (DECKS.length - 1);
     const color: Vec3 = [mix(0.4, 0.85, warm), mix(0.48, 0.6, warm), mix(0.75, 0.6, warm)];
     (near ? front : back).push({
       tex: "clouds", mode: Mode.cloud, at: [x * aspect, mix(0.5 + h / 2, -0.5 - h / 2, k)], size: [w, h * 0.8],
-      uv: cloudLayer(layer, i % 2 === 1), color, alpha: alpha * mix(1, 0.7, i / DECKS.length), scrim,
+      uv: cloudLayer(layer), color, alpha, scrim,
     });
   });
 }
@@ -105,10 +103,10 @@ export function flight({ progress: f, time, age, earth }: Input, st: Stage): Fra
   if (st.lane) limbY = track(K.limb, f) + (ground + 0.22) * (1 - smooth(0, 0.1, f));
   else if (f < 0.2) limbY = mix(ground, -0.95, follow) + (track(NARROW_LIMB, 0.2) + 0.95) * smooth(0.15, 0.2, f) * follow;
   else limbY = track(NARROW_LIMB, f);
-  // The Earth rises into the closing shot only behind the footer text.
-  if (f > 0.85) {
-    const clear = st.lane ? mix(0.16, 0.02, smooth(0.96, 1, f)) : 0.16;
-    limbY = Math.max(-0.75, Math.min(limbY, arrival ? arrival.top - clear : -0.75));
+  // On narrow screens the Earth rises into the closing shot only behind the footer text.
+  if (!st.lane && f > 0.8) {
+    const held = Math.max(-0.75, Math.min(limbY, arrival ? arrival.top - 0.16 : -0.75));
+    limbY = mix(limbY, held, smooth(0.8, 0.9, f));
   }
 
   const air = 1 - smooth(0.07, 0.28, sky);
@@ -118,18 +116,18 @@ export function flight({ progress: f, time, age, earth }: Input, st: Stage): Fra
   b.plate = fitDusk(half, ground, padX, time);
 
   // Sun and daylight. The old light dies away completely before dawn begins elsewhere.
-  const end = smooth(0.88, 1, f);
-  const dawn = f > 0.88;
+  const end = smooth(0.84, 0.98, f);
+  const dawn = f > 0.85;
   const laneW = Math.min(half - st.contentRight, 0.7);
   const laneX = st.contentRight + laneW * 0.5;
   const anchor = st.lane ? laneX - b.horizon[0] : 0;
   const sunS = dawn ? anchor + (st.lane ? -0.05 : half * 0.3) : anchor + track(K.sunAt, f) * (st.lane ? 1 : 0.6);
-  const rise = smooth(0.95, 1, f);
-  b.sunGain = dawn ? smooth(0.89, 0.98, f) : 1 - smooth(0.74, 0.86, f);
+  const rise = smooth(0.92, 1, f);
+  b.sunGain = dawn ? smooth(0.855, 0.96, f) : 1 - smooth(0.72, 0.84, f);
   b.sun = [sunS, mix(-0.02, 0.006, rise), track(K.reach, f), rise];
   b.light = [track(K.depth, f), track(K.warm, f), mix(mix(0.9, 1.1, smooth(0.3, 0.55, f)), 1.1, end), dawn ? 0.9 * rise : 0.5];
   const night = smooth(0.68, 0.78, f);
-  b.globe = [track(K.pan, f) + Math.sin(time * 0.03) * 0.015, mix(0.8, 0.75, smooth(0.8, 1, f)), mix(1, 1.5, night) * (1 - 0.4 * rise), 0.15 * smooth(0.2, 0.4, f) * mix(0.6, 1.3, night) * (1 - 0.85 * rise)];
+  b.globe = [track(K.pan, f) + Math.sin(time * 0.03) * 0.015, mix(0.8, 0.75, smooth(0.5, 1, f)), mix(1, 1.5, night) * (1 - 0.4 * rise), 0.15 * smooth(0.2, 0.4, f) * mix(0.6, 1.3, night) * (1 - 0.85 * rise)];
   b.shift = [f * 0.5, f * 0.6];
   b.stars = [mix(0.3, 0.9, 1 - air) * (1 - 0.6 * rise), mix(0.03, 0.5, air)];
 
@@ -160,7 +158,7 @@ export function flight({ progress: f, time, age, earth }: Input, st: Stage): Fra
       pitch = mix(pitch, 1.05, amount);
       edge = mix(edge, left, amount);
     }
-    c = { at: [x, y], pivot, len: shown, pitch, roll, lean, bloom: 4, opened, gain: mix(1, 0.6, st.dock?.amount ?? 0), scrim: 0.85 * smooth(0.04, 0.1, f), wake: [laneX - laneW * 0.9, limbY - 0.02] };
+    c = { at: [x, y], pivot, len: shown, pitch, roll, lean, bloom: mix(4, 3, smooth(0.3, 0.38, f)), opened, gain: mix(1, 0.6, st.dock?.amount ?? 0), scrim: 0.85 * smooth(0.04, 0.1, f), wake: [laneX - laneW * 0.7, limbY + 0.08] };
     b.shade = [edge, 0.85 * smooth(0.03, 0.1, f) * (1 - 0.7 * end)];
     decks(out, front, (f - 0.05) / 0.2, st.aspect, 0.9);
   } else {
@@ -168,7 +166,11 @@ export function flight({ progress: f, time, age, earth }: Input, st: Stage): Fra
     const shade = 0.85 * smooth(0.5, 1.0, st.scroll);
     b.window = g ? windowFor(g, shade) : [5, 6, shade];
     if (st.stacked) b.lowShade = [ground - 0.01, 0.8 * (1 - smooth(0.2, 0.6, st.scroll))];
-    decks(out, front, (st.scroll - 0.2) / 1.1, st.aspect, 0.9);
+    // Clouds stay in the open sky between the hero and the intro.
+    const before = out.length, ahead = front.length;
+    decks(out, front, (st.scroll - 0.1) / 0.9, st.aspect, 0);
+    const veil = 1 - smooth(0.35, 0.7, st.scroll);
+    for (const d of [...out.slice(before), ...front.slice(ahead)]) d.alpha = (d.alpha ?? 1) * veil;
   }
 
   // The launch site stays planted on the horizon.

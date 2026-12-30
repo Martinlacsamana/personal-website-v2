@@ -23,8 +23,9 @@ export function useScrollState(ids: string[], offset = 40) {
       raf = 0;
       setScrolled(scrollY > offset);
       setDeep(scrollY > innerHeight * 0.45);
+      const finale = document.getElementById("contact")?.getBoundingClientRect().top ?? Infinity;
       const end = document.documentElement.scrollHeight - innerHeight - 80;
-      if (jumping || scrollY < innerHeight * 0.6 || scrollY > end) {
+      if (jumping || scrollY < innerHeight * 0.6 || scrollY > end || finale < innerHeight * 0.3) {
         setAway(false);
         anchor = scrollY;
       } else if (Math.abs(scrollY - anchor) > 60) {

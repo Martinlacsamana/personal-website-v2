@@ -1,4 +1,4 @@
-import { beat, gap, PHASES } from "@/components/scene/phases";
+import { beat, gap, PHASES, stretch } from "@/components/scene/phases";
 import { Arrow } from "@/components/ui/Icon";
 import { OutLink } from "@/components/ui/OutLink";
 import { site } from "@/content/site";
@@ -38,19 +38,23 @@ export function Footer({ arrival = false }: { arrival?: boolean }) {
     );
   }
   return (
-    <footer id="contact" className="flex min-h-svh flex-col pt-24 md:pt-28">
-      <div className="shell">
-        <h2 className="label">Contact</h2>
-        <a href={`mailto:${site.email}`} className="display mt-4 inline-block text-[clamp(1.375rem,0.5rem+3.6vw,3.75rem)] leading-tight transition-colors duration-200 hover:text-accent active:opacity-80">
-          {user}<wbr />@{domain}
-        </a>
-        <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-1">
-          {links}
-          <CopyButton value={site.email} label="Copy email" />
+    <footer id="contact" className="finale">
+      <div className="pin-track" {...stretch(PHASES.coast, PHASES.orbit)} aria-hidden="true" />
+      <span className="pin-fallback" {...beat(PHASES.orbit)} aria-hidden="true" />
+      <div className="finale-stage">
+        <div className="shell">
+          <h2 className="label">Contact</h2>
+          <a href={`mailto:${site.email}`} className="display mt-4 inline-block text-[clamp(1.375rem,0.5rem+3.6vw,3.75rem)] leading-tight transition-colors duration-200 hover:text-accent active:opacity-80">
+            {user}<wbr />@{domain}
+          </a>
+          <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-1">
+            {links}
+            <CopyButton value={site.email} label="Copy email" />
+          </div>
+          <div className="mt-8 space-y-1 text-small text-ink-3"><Legal /></div>
         </div>
-        <div className="mt-8 space-y-1 text-small text-ink-3"><Legal /></div>
+        <div className="arrival flex-1" {...gap} aria-hidden="true" />
       </div>
-      <div className="arrival flex-1" {...gap} {...beat(PHASES.orbit)} aria-hidden="true" />
     </footer>
   );
 }

@@ -36,8 +36,13 @@ export function lost({ time, age, pointer, spin, homeward, depart }: Input, st: 
   b.exposure = mix(0.3, 1, easeOut(age / 1.8));
   b.glare = [-half - 0.1, 0.6, 1.3, 0.8];
 
+  // The ship, close enough to be cropped by the frame. On narrow screens Earth stays outside the circle it sweeps.
+  const room = 0.45 - st.heroTop;
+  const shipLen = st.stacked ? Math.min(room * 0.68, st.aspect * 0.85) : Math.min(0.88, half * 1.05);
+  const rest: Vec2 = st.stacked ? [half * 0.3, st.heroTop + shipLen * 0.58] : [Math.max(half * 0.42, st.heroRight + 0.3), -0.02];
+
   // Earth waits far across the frame.
-  const home: Vec2 = st.stacked ? [-half * 0.55, 0.33] : [-half * 0.62, 0.27];
+  const home: Vec2 = st.stacked ? [-half * 0.6, 0.36] : [-half * 0.62, 0.27];
   const earth: Vec2 = [mix(home[0], 0, arrive * 0.6) + pointer[0] * 0.006, mix(home[1], 0, arrive * 0.6) + pointer[1] * 0.006];
   const earthSize = 0.09 * (1 + arrive * arrive * 1.5);
   out.push(glow(earth, earthSize * 2.2, [0.3, 0.5, 1], 0.2 + arrive * 0.3));
@@ -57,13 +62,11 @@ export function lost({ time, age, pointer, spin, homeward, depart }: Input, st: 
     }
   }
 
-  // The ship, close enough to be cropped by the frame.
-  const room = 0.45 - st.heroTop;
-  const shipLen = st.stacked ? Math.min(room * 0.95, st.aspect * 1.1) : Math.min(0.88, half * 1.05);
-  const rest: Vec2 = st.stacked ? [half * 0.15, st.heroTop + room * 0.45] : [Math.max(half * 0.42, st.heroRight + 0.3), -0.02];
   const drift: Vec2 = [rest[0] + Math.sin(time * 0.11) * 0.012 - pointer[0] * 0.02, rest[1] + Math.sin(time * 0.08 + 1) * 0.012 - pointer[1] * 0.015];
 
-  const tumble = (st.stacked ? 0.6 : 0.75) + (age - 30) * 0.035 + spin;
+  const turned = (age - 30) * 0.035 + spin;
+  // Narrow screens rock the ship through a wide arc that keeps it clear of Earth.
+  const tumble = st.stacked ? 0.9 + Math.sin(turned * 1.5) * 0.45 : 0.75 + turned;
   const aim = Math.atan2(earth[0] - drift[0], earth[1] - drift[1]);
   const delta = Math.atan2(Math.sin(aim - tumble), Math.cos(aim - tumble));
   const pitch = tumble + delta * turn;
@@ -74,7 +77,7 @@ export function lost({ time, age, pointer, spin, homeward, depart }: Input, st: 
     at: [mix(drift[0], earth[0], travel * 0.95), mix(drift[1], earth[1], travel * 0.95)],
     len: (shipLen / 0.43) * scale * mix(1, 0.8, turn), pitch,
     // Mostly the steel flank, with the shield edge swinging through.
-    roll: mix(2.1 + Math.sin(time * 0.07) * 0.8 + spin * 0.6, 2.2, turn),
+    roll: mix(2.1 + (st.stacked ? turned * 3 : Math.sin(time * 0.07) * 0.8 + spin * 0.6), 2.2, turn),
     lean: mix(0.3 + Math.sin(time * 0.06 + 2) * 0.35, -0.9 * smooth(0, 0.5, go), turn),
     alpha: 1 - smooth(0.85, 1, go),
     light: { ...LIGHT, under: [0.6 * burn, 0.7 * burn, 1.1 * burn] },

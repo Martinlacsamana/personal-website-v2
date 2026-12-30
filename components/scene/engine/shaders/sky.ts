@@ -26,6 +26,7 @@ uniform vec4 uView;    // star shift xy, exposure, time
 uniform vec4 uFire;    // x, y, strength, unused
 uniform vec4 uLight;   // depth daylight reaches, warmth, surface exposure, glint
 uniform float uSunGain;
+uniform float uKindled;
 uniform vec4 uGlare;   // x, y, strength, warmth of a light off frame
 
 const float HORIZON = 481.0 / 720.0;
@@ -80,7 +81,9 @@ vec3 atmosphere(float s, float h) {
 }
 
 vec3 globe(float s, float depth) {
-  vec2 uv = vec2(0.5 + (s * uGlobe.y + uGlobe.x) / SPAN.x, depth * uGlobe.y / SPAN.y);
+  float deep = depth * uGlobe.y;
+  deep = deep < 0.3 ? deep : 0.3 + 0.3 * (1.0 - exp(-(deep - 0.3) / 0.3));
+  vec2 uv = vec2(0.5 + (s * uGlobe.y + uGlobe.x) / SPAN.x, deep / SPAN.y);
   vec3 day = texture(uDay, uv).rgb;
   vec3 night = texture(uNight, uv).rgb * uGlobe.z;
   float lum = dot(day, vec3(0.3, 0.6, 0.1));
@@ -94,6 +97,19 @@ vec3 globe(float s, float depth) {
   vec3 tint = mix(vec3(1.0, 0.5, 0.3), vec3(1.0, 0.78, 0.6), smoothstep(0.05, 0.45, l));
   tint = mix(tint, vec3(1.0, 0.98, 0.96), smoothstep(0.3, 0.8, l) * (1.0 - uLight.y * 0.55));
   vec3 c = day * tint * amount * uLight.z;
+  if (uKindled > 0.0) {
+    // Clusters of cities come on one after another, each with a brief flare.
+    float wide = uRes.x / uRes.y * 0.5;
+    for (int i = 0; i < 3; i++) {
+      float k = float(i);
+      float on = sat(uKindled - k);
+      vec2 at = vec2((k - 1.0) * wide * 0.5, 0.05 + 0.02 * mod(k, 2.0));
+      vec2 d = (vec2(s, depth) - at) / vec2(wide * 0.35, 0.06);
+      float spot = exp(-dot(d, d)) * on;
+      float flare = 1.0 + 1.5 * sin(on * 3.14159);
+      night += night * spot * 1.6 * flare + vec3(1.0, 0.55, 0.25) * spot * 0.16 * flare;
+    }
+  }
   c += night * (1.0 - smoothstep(0.05, 0.4, l));
   c += day * vec3(0.4, 0.6, 1.0) * 0.045 * (1.0 - graze);
 
@@ -128,7 +144,7 @@ void main() {
       above += textureLod(uGalaxy, vec2(g.x + 0.5, 0.5 - g.y), 0.0).rgb * uGlobe.w * wash;
       above += atmosphere(s, max(h, 0.0)) * uAir.z;
     }
-    if (h < aa) below = mix(c, globe(s, max(-h, 0.0)), uAir.z * smoothstep(uHorizon.w, uHorizon.w + 0.25, p.y));
+    if (h < aa) below = mix(c, globe(s, max(-h, 0.0)), uAir.z);
     c = mix(below, above, smoothstep(-aa, aa, h));
 
     if (uSun.w > 0.0) {

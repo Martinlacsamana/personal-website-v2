@@ -31,7 +31,7 @@ export function exhaust(tex: TextureName | undefined, from: Vec2, angle: number,
  * `length` is in vehicle lengths of size `unit`.
  */
 export function jet(from: Vec2, angle: number, unit: number, length: number, spread: number, open: number, rest: Partial<Sprite> = {}): Sprite {
-  const halfW = 0.3 + (spread * (0.12 + 1.4 * open) * Math.pow(length + 0.04, mix(0.95, 0.62, open * Math.min(1, spread))) + 0.06 * length * length * open * spread) * 1.3;
+  const halfW = 0.3 + 0.4 * (1 - open) + (spread * (0.12 + 1.4 * open) * Math.pow(length + 0.04, mix(0.95, 0.62, open * Math.min(1, spread))) + 0.06 * length * length * open * spread) * 1.3;
   return exhaust(undefined, from, angle, halfW * 2 * unit, length * unit, {
     mode: Mode.exhaust, uv: [-halfW, 0, halfW, length], params: [spread, length, open], ...rest,
   });
