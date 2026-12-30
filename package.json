@@ -6,11 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
     "typecheck": "tsc --noEmit",
     "build:e2e": "node e2e/support/build.cjs",
     "test:e2e": "playwright test",
-    "test:docker": "bash e2e/support/docker.sh"
+    "test:docker": "bash e2e/support/docker.sh",
+    "test:perf": "node e2e/perf/check.mjs"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.1.2",

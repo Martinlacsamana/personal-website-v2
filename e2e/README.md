@@ -28,6 +28,8 @@ Capture baselines only through `npm run test:docker`. Host captures can differ s
 ```
 e2e/
   ROUTES.md            index of routes and area maps
+  perf/                load performance baseline and check
+  recordings/          videos of the main flows
   support/             shared harness, network stubs, image fixtures
   baseline/<area>/<project>/<name>.webp
   <area>/map.md
@@ -91,3 +93,10 @@ test('hover transition', async ({ page }) => {
 ## Tolerance
 
 Defined once in `support/constants.ts`: per-pixel `threshold` 0.1 and at most 200 differing pixels per capture.
+
+## Other checks
+
+- `npm run lint`, `npm run typecheck`, `npm run build`.
+- `npm run test:perf` compares transfer sizes and layout shift with `perf/baseline.json`. Add `-- --reference <dir>` (another checkout with a production build) to also enforce load timings, measured in alternation on the same machine. CI uses the pre-refactor commit as the reference.
+- `node e2e/recordings/record.mjs http://localhost:3100 <outDir>` records the main flows. The baseline recordings are in `recordings/`.
+- `node e2e/support/guard.mjs <base> <head>` fails if a change touches `e2e/`, the Playwright config, CI workflows, or the check scripts. CI runs it on PRs into `refactor/migration`.
