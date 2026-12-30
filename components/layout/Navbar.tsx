@@ -1,155 +1,76 @@
-"use client"
-import React, { useCallback, useEffect, useRef, useState } from "react"
-import Image from "next/image"
-import Link from "next/link"
-import Links from "./Links"
-import AudioPlayer from "./AudioPlayer"
-import FloatingAudioPlayer from "./FloatingAudioPlayer"
-import { cn } from "@/lib/utils"
+"use client";
 
-/** Past this offset, switch into pill mode (when currently wide). */
-const SCROLL_ENTER = 40
-/**
- * Past this offset, switch back to wide (when currently pill).
- * Lower than SCROLL_ENTER so layout changes near the boundary cannot
- * bounce scrollY across one threshold forever (Schmitt trigger).
- */
-const SCROLL_LEAVE = 20
+import Image from "next/image";
+import Link from "next/link";
+import { cn } from "@/lib/utils";
+import AudioPlayer from "./AudioPlayer";
+import FloatingAudioPlayer from "./FloatingAudioPlayer";
+import LinksMenu from "./LinksMenu";
+import { LOGO, TRACK } from "./content";
+import { useAudioPlayer } from "./useAudioPlayer";
+import { useMediaQuery } from "./useMediaQuery";
+import { useScrolledPast } from "./useScrolledPast";
 
-const MOBILE_BREAKPOINT = 768
+const MOBILE_QUERY = "(max-width: 767px)";
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+const SCROLL_ENTER = 40;
+const SCROLL_LEAVE = 20;
 
-const Navbar = () => {
-  const [scrolled, setScrolled] = useState(false)
-  const [isMobile, setIsMobile] = useState(false)
-  const [reduceMotion, setReduceMotion] = useState(false)
-  const [isPlaying, setIsPlaying] = useState(false)
-  const audioRef = useRef<HTMLAudioElement>(null)
+function HomeLink({ pill }: { pill: boolean }) {
+  return (
+    <Link
+      href="/"
+      className={cn(
+        "btn btn-ghost transition-opacity",
+        pill ? "h-auto min-h-0 px-2 py-0.5 hover:opacity-80" : "whitespace-nowrap text-xl/6 font-light",
+      )}
+    >
+      {pill ? <Image src={LOGO.src} alt={LOGO.alt} width={120} height={40} className="h-9 w-auto" priority /> : "Martin"}
+    </Link>
+  );
+}
 
-  const togglePlay = useCallback(() => {
-    const audio = audioRef.current
-    if (!audio) return
-    if (isPlaying) {
-      audio.pause()
-    } else {
-      audio.play()
-    }
-    setIsPlaying(!isPlaying)
-  }, [isPlaying])
+export default function Navbar() {
+  const reduceMotion = useMediaQuery(REDUCED_MOTION_QUERY);
+  const isMobile = useMediaQuery(MOBILE_QUERY);
+  const scrolled = useScrolledPast(SCROLL_ENTER, SCROLL_LEAVE);
+  const { audioRef, isPlaying, toggle, restart } = useAudioPlayer();
 
-  const handleEnded = useCallback(() => {
-    const audio = audioRef.current
-    if (!audio) return
-    audio.currentTime = 0
-    audio.play()
-  }, [])
-
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)")
-    setReduceMotion(mq.matches)
-    const onChange = () => setReduceMotion(mq.matches)
-    mq.addEventListener("change", onChange)
-    return () => mq.removeEventListener("change", onChange)
-  }, [])
-
-  useEffect(() => {
-    const mq = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`)
-    setIsMobile(mq.matches)
-    const onChange = () => setIsMobile(mq.matches)
-    mq.addEventListener("change", onChange)
-    return () => mq.removeEventListener("change", onChange)
-  }, [])
-
-  useEffect(() => {
-    const onScroll = () => {
-      const y = window.scrollY
-      setScrolled((prev) => {
-        if (prev) {
-          return y >= SCROLL_LEAVE
-        }
-        return y > SCROLL_ENTER
-      })
-    }
-    onScroll()
-    window.addEventListener("scroll", onScroll, { passive: true })
-    return () => window.removeEventListener("scroll", onScroll)
-  }, [])
-
-  const pill = isMobile || scrolled
+  const pill = isMobile || scrolled;
 
   return (
     <>
-    <audio ref={audioRef} src="/song.mp3" onEnded={handleEnded} preload="metadata" />
-    <div
-      className={cn(
-        "pointer-events-none sticky top-0 z-50 flex w-full justify-center",
-        pill && "px-3 pt-2 sm:px-4"
-      )}
-    >
-      <nav
-        aria-label="Main"
-        className={cn(
-          "pointer-events-auto flex w-full min-h-0 items-center justify-between gap-4 text-white",
-          !reduceMotion &&
-            "transition-[max-width,border-radius,padding,background-color,box-shadow,border-color] duration-300 ease-out",
-          pill
-            ? "max-w-3xl rounded-full border border-white/15 bg-white/10 px-4 py-1.5 shadow-lg shadow-black/25 backdrop-blur-xl sm:px-6 sm:py-1.5"
-            : "navbar max-w-full min-h-0 rounded-none border border-transparent bg-black opacity-80 backdrop-blur-sm"
-        )}
+      <audio ref={audioRef} src={TRACK.src} onEnded={restart} preload="metadata" />
+      <div
+        className={cn("pointer-events-none sticky top-0 z-50 flex w-full justify-center", pill && "px-3 pt-2 sm:px-4")}
       >
-        <div className="flex-1">
-          <Link
-            href="/"
-            className={cn(
-              pill
-                ? "btn btn-ghost min-h-0 h-auto px-2 py-0.5 transition-opacity hover:opacity-80"
-                : "btn btn-ghost text-xl font-light tracking-[0] leading-6 whitespace-nowrap text-white text-opacity-90 transition-opacity hover:text-opacity-100"
-            )}
-          >
-            {pill ? (
-              <Image
-                src="/mar-logo.png"
-                alt="Mar logo"
-                width={120}
-                height={40}
-                className="h-9 w-auto"
-                priority
-              />
-            ) : (
-              "Martin"
-            )}
-          </Link>
-        </div>
-
-        <AudioPlayer isPlaying={isPlaying} onToggle={togglePlay} visible={!pill} />
-
-        <div
+        <nav
+          aria-label="Main"
           className={cn(
-            "flex flex-1 justify-end tracking-[0] whitespace-nowrap",
+            "pointer-events-auto flex min-h-0 w-full items-center justify-between gap-4 border text-foreground",
+            !reduceMotion && "transition-nav duration-300 ease-out",
             pill
-              ? "font-extralight text-[15px] leading-tight text-white text-opacity-100"
-              : "font-extralight text-[15.6px] leading-6 text-white text-opacity-100"
+              ? "max-w-3xl rounded-full border-foreground/15 bg-foreground/10 px-4 py-1.5 shadow-lg shadow-background/25 backdrop-blur-xl sm:px-6"
+              : "navbar max-w-full rounded-none border-transparent bg-background opacity-80 backdrop-blur-sm",
           )}
         >
-          <ul
-            className={cn(
-              "menu menu-horizontal px-1",
-              pill && "menu-sm min-h-0 py-0"
-            )}
-          >
-            <li
-              tabIndex={0}
-              className="rounded-lg hover:bg-white/10 hover:text-white"
-            >
-              <Link href="/background">About Me</Link>
-            </li>
-            <Links pillStyle={pill} />
-          </ul>
-        </div>
-      </nav>
-    </div>
-    <FloatingAudioPlayer isPlaying={isPlaying} onToggle={togglePlay} scrolled={pill} />
-    </>
-  )
-}
+          <div className="flex-1">
+            <HomeLink pill={pill} />
+          </div>
 
-export default Navbar
+          <AudioPlayer isPlaying={isPlaying} onToggle={toggle} visible={!pill} />
+
+          <div className="flex flex-1 justify-end whitespace-nowrap font-extralight">
+            <ul className={cn("menu menu-horizontal px-1", pill && "menu-sm py-0")}>
+              <li tabIndex={0} className="rounded-lg hover:bg-foreground/10 hover:text-foreground">
+                <Link href="/background">About Me</Link>
+              </li>
+              <LinksMenu pill={pill} />
+            </ul>
+          </div>
+        </nav>
+      </div>
+      <FloatingAudioPlayer isPlaying={isPlaying} onToggle={toggle} visible={pill} />
+    </>
+  );
+}
