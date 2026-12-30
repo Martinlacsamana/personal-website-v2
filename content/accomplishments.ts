@@ -1,145 +1,219 @@
+import type { CardSize } from "../lib/mosaic";
+import { photoHosts } from "./site";
 import type { ExternalLink, WorkImage } from "./types";
 
-export type Video = {
-  /** A YouTube link, or any other video page when `embed` is off. */
-  url: string;
-  /** Play a YouTube video inside the tile. It loads only when the visitor presses play. */
-  embed?: boolean;
-  /** Link text. Defaults to "Watch video". */
-  label?: string;
+/** Leave out `label` on a card's lead figure when the title already says what it counts. */
+export type Stat = { value: string; label?: string };
+
+export type CardImage = WorkImage & {
+  /** Photographer or source. */
+  credit?: string;
+  /** A smaller picture pinned to a corner of this one, such as a speaker's camera. */
+  inset?: CardImage;
 };
 
-/** Drawn, gently animated artwork for a category. */
-export type Motif = "audience" | "court" | "table" | "constellation" | "traces" | "bloom" | "laurel" | "frames" | "home" | "stage" | "mic";
+/** A small bar chart, such as counts per year. */
+export type Chart = { title: string; bars: [label: string, value: number][] };
 
-export type Accomplishment = {
-  /** Unique, stable name for this entry. Other sections can link to it. */
-  id: string;
-  /** A word or two above the title, such as "Teaching", "Tennis", or "Off the clock". */
-  kind: string;
+/** One thing inside a card. */
+export type Highlight = {
+  /** Optional anchor, so other sections can link straight to this highlight. */
+  id?: string;
   title: string;
+  /** Figures set large. The first one leads. */
+  stats?: Stat[];
   text?: string;
-  /** Figures set large, such as "114k" or "84,000+". The first one leads. */
-  stats?: { value: string; label: string }[];
-  /** An award set prominently beside the figures. */
-  honor?: { title: string; detail?: string };
-  /** Photos and artwork fill the tile behind the text. Screenshots sit above it. Also the poster for a video. */
-  image?: WorkImage;
-  /** Drawn artwork, used when there is no `image`. Also stands in as a video poster. */
-  motif?: Motif;
-  video?: Video;
+  /** Short extra facts, listed under the text. */
+  points?: string[];
+  /** Photos and artwork fill their frame. Screenshots and clippings sit inset on a lit stage. */
+  image?: CardImage;
+  /** A YouTube link plays on the page. `title` is the clip's own name. */
+  video?: { url: string; title: string };
+  /** Label it with an action, such as "Read the article". */
   link?: ExternalLink;
-  /** Takes two columns on wide screens. */
-  featured?: boolean;
-  /** Sets a lighter, personal moment in the serif. */
-  aside?: boolean;
+  /** Extra detail, kept behind the card's "More" button. */
+  more?: { text?: string; points?: string[]; chart?: Chart; images?: CardImage[] };
 };
 
-/** In display order. Only `id`, `kind`, and `title` are required, and the mosaic fits any number of entries. */
+/** One themed card in the mosaic. */
+export type Accomplishment = {
+  /** Unique, stable name for this card. */
+  id: string;
+  /** The theme, such as "Tennis" or "Community". */
+  theme: string;
+  /** How much it mattered: "large", "medium", or "small". */
+  size: CardSize;
+  /** The first highlight leads the card. Move a highlight between cards to regroup. */
+  highlights: Highlight[];
+  /** A line in your own words, set in the serif. */
+  quote?: string;
+  /** Text of the button that opens the `more` details. */
+  moreLabel?: string;
+  /** Sets the card's title in the serif, for a personal moment. */
+  serif?: boolean;
+};
+
+const honors = "https://www.nj.com/highschoolsports/2021/06/south-jersey-times-boys-tennis-postseason-honors-2021.html";
+
+/** In display order. The mosaic arranges any number of cards. */
 export const accomplishments: Accomplishment[] = [
   {
     id: "grok-bot-101",
-    kind: "Teaching",
-    title: "I got to lead a Grok Bot 101 session",
-    stats: [
-      { value: "114k", label: "views on YouTube" },
-      { value: "3k", label: "live viewers" },
+    theme: "Teaching",
+    size: "large",
+    highlights: [
+      {
+        title: "I got to lead a Grok Bot 101 session",
+        stats: [
+          { value: "114k", label: "views on YouTube" },
+          { value: "3k", label: "live viewers" },
+        ],
+        image: { ...{ src: "/images/highlights/grok-bot-presenting.webp", alt: "The Why Grok Bot slide from the session", width: 1280, height: 724, kind: "screenshot", credit: "Grok Bot / SpaceXAI" }, inset: { src: "/images/highlights/grok-bot-speaker.webp", alt: "Martin Lacsamana presenting on camera", width: 286, height: 190, kind: "photo" } },
+        video: { url: "https://www.youtube.com/watch?v=8xXhE25vJZY", title: "Grok Bot 101" },
+      },
     ],
-    motif: "audience",
-    video: { url: "https://www.youtube.com/watch?v=8xXhE25vJZY", label: "Watch on YouTube" },
-    featured: true,
-  },
-  {
-    id: "meals",
-    kind: "Giving back",
-    title: "Helping feed people in need",
-    text: "With Superlative Secret Society, we raised over $70,000 through an art auction and smaller initiatives.",
-    stats: [{ value: "84,000+", label: "meals" }],
-    motif: "table",
   },
   {
     id: "tennis",
-    kind: "Tennis",
-    title: "Three-time Gloucester County singles champion",
-    text: "I finished high school with 69 wins. My favorite moments were the ones with my teammates.",
-    stats: [{ value: "3x", label: "county titles" }],
-    honor: { title: "Player of the Year", detail: "South Jersey Times, 2021" },
-    motif: "court",
-    link: { label: "NJ.com", href: "https://www.nj.com/highschoolsports/2021/06/south-jersey-times-boys-tennis-postseason-honors-2021.html" },
-    featured: true,
-  },
-  {
-    id: "research",
-    kind: "Research",
-    title: "Co-author on the Ataraxis Breast RISK validation paper",
-    text: "Published in Diagnostics in 2026. We checked that the AI test gives consistent results across operators and labs.",
-    motif: "traces",
-    link: { label: "Read the paper", href: "https://doi.org/10.3390/diagnostics16071023" },
-  },
-  {
-    id: "dance-and-video",
-    kind: "Dance & entertainment",
-    title: "From the sixth-grade stage to music videos",
-    text: "I danced to “Uptown Funk” with a group at my sixth-grade talent show. As a teenager I kept going, editing music videos for my YouTube channel, like “That’s What I Like Spain Edition.”",
-    motif: "stage",
-    video: { url: "https://www.youtube.com/watch?v=7ib-naTfFR0", embed: true, label: "Watch on YouTube" },
-    featured: true,
-  },
-  {
-    id: "family-helpers",
-    kind: "Family",
-    title: "Grok Bot helpers for my parents",
-    text: "One gathers real estate listings and drafts client emails for my mom. The other builds stock research spreadsheets for my dad.",
-    motif: "home",
-    link: { label: "The story", href: "https://x.com/martinlacsamana/status/2108050804137656624" },
-  },
-  {
-    id: "shaq-gives-back",
-    kind: "Giving back",
-    title: "Community work on Shaq Gives Back",
-    text: "I helped bring people together for the drop, which raised funds for the Shaquille O’Neal Foundation.",
-    stats: [{ value: "$2M", label: "raised" }],
-    motif: "bloom",
-    link: { label: "Bleacher Report", href: "https://bleacherreport.com/articles/10022322-shaquille-oneal-raises-2m-for-his-foundation-with-sale-of-nft-collection" },
-  },
-  {
-    id: "starting-chapter",
-    kind: "Podcast",
-    title: "My podcast, The Starting Chapter",
-    text: "I started it in 2019, at 15, to give kids a platform to share their stories. I ran it, mixed it myself, and posted it on Instagram.",
-    motif: "mic",
-    link: { label: "Watch the teaser", href: "https://www.linkedin.com/posts/martin-lacsamana_thecomeupteam2019-whatsyourstory-happyhustling-activity-6515748395083190272-tcxa" },
-  },
-  {
-    id: "hack-nyc",
-    kind: "Events",
-    title: "Co-hosting the Real-Time Video Agents Hack NYC",
-    text: "A day of builders in New York putting real-time video agents to work.",
-    motif: "frames",
-    link: { label: "The event", href: "https://luma.com/vastnyc" },
-  },
-  {
-    id: "nebius-award",
-    kind: "Recognition",
-    title: "1st in biotech at the Nebius AI Discovery Awards",
-    text: "The Ataraxis AI team took first place in biotechnology at the inaugural awards in 2025.",
-    motif: "laurel",
-    link: { label: "Announcement", href: "https://nebius.com/newsroom/nebius-accelerates-next-generation-of-healthcare-and-life-sciences-innovation-with-inaugural-ai-discovery-awards" },
+    moreLabel: "See the full story",
+    theme: "Tennis",
+    size: "large",
+    quote: "If you ask me my favorite moments, it would have to be every single time I was with my teammates.",
+    highlights: [
+      {
+        title: "in USTA’s New Jersey District, Boys 14 singles",
+        stats: [{ value: "#1" }],
+        text: "2016 year-end ranking. I got there in June and held it for the rest of the year.",
+        image: { src: "/images/highlights/tennis-2019.webp", alt: "Hitting a forehand in the 2019 county final", width: 1024, height: 855, kind: "photo", focus: "60% 25%", credit: "Joe Warner / For NJ Advance Media" },
+        link: { label: "See the official ranking", href: "https://tennislink.usta.com/Tournaments/Rankings/RankingListsPrint.aspx?id=1761074&e=1&sortby=rank" },
+        more: {
+          images: [{ src: "/images/highlights/tennis-ranking.webp", alt: "USTA Boys 14 New Jersey District ranking with Martin Lacsamana at number 1", width: 722, height: 221, kind: "screenshot", credit: "2016 final ranking, USTA TennisLink" }],
+        },
+      },
+      {
+        title: "2021 South Jersey Times Player of the Year",
+        points: ["Three-time Gloucester County singles champion (2018, 2019, 2021)", "69–11 high school record"],
+        image: { src: "/images/highlights/tennis-trophy.webp", alt: "Holding the 2019 county singles trophy", width: 440, height: 660, kind: "photo", focus: "50% 20%", credit: "Joe Warner / For NJ Advance Media" },
+        link: { label: "Read the article", href: honors },
+        more: {
+          images: [{ src: "/images/highlights/tennis-2021.webp", alt: "Hitting a forehand in the 2021 county final", width: 1100, height: 696, kind: "photo", credit: "Al Amrhein / For NJ Advance Media" }, { src: "/images/highlights/tennis-clipping.webp", alt: "Newspaper clipping naming Martin the 2021 South Jersey Times Player of the Year", width: 1000, height: 383, kind: "screenshot", credit: "Matt Cosentino / NJ.com" }],
+        },
+      },
+      {
+        title: "USTA career, 2012–2020",
+        stats: [
+          { value: "172–164", label: "win–loss record" },
+          { value: "118", label: "tournaments" },
+          { value: "336", label: "matches" },
+        ],
+        link: { label: "See my USTA record", href: "https://tennislink.usta.com/tournaments/rankings/rankinghome.aspx?Usta=2010182715&page=PlayerRecordInTournament" },
+        more: {
+          text: "146–135 in singles and 26–29 in doubles.",
+          chart: { title: "Matches per year", bars: [["2012", 11], ["2013", 11], ["2014", 15], ["2015", 58], ["2016", 67], ["2017", 24], ["2018", 49], ["2019", 72], ["2020", 29]] },
+        },
+      },
+    ],
   },
   {
     id: "community",
-    kind: "Community",
-    title: "Leading a community through the NFT boom",
-    text: "Together we reached over $9 million in secondary sales.",
-    stats: [{ value: "5,000+", label: "NFT holders" }],
-    motif: "constellation",
+    moreLabel: "See the original posts",
+    theme: "Community",
+    size: "medium",
+    highlights: [
+      {
+        id: "meals",
+        title: "meals for people in need",
+        stats: [{ value: "85,000+" }],
+        text: "With Superlative Secret Society, we raised over $70,000 through an art auction and smaller initiatives.",
+        image: { src: "/images/superlative.webp", alt: "Colorful illustration of characters from the Superlative Secret Society collection", width: 1400, height: 788, kind: "artwork", credit: "Superlative Secret Society" },
+        link: { label: "See the post", href: "https://x.com/ShareTheMealorg/status/1494246111938326529" },
+        more: { images: [{ src: "/images/highlights/meals-post.webp", alt: "ShareTheMeal post thanking Superlative Secret Society for 85", width: 900, height: 365, kind: "screenshot", focus: "000+ meals shared", credit: ", ShareTheMeal, UN World Food Programme, February 2022" }] },
+      },
+      {
+        title: "Shaq Gives Back",
+        stats: [{ value: "$2M", label: "raised by the drop" }],
+        text: "I led community engagement for the event, benefiting the Shaquille O’Neal Foundation.",
+        image: { src: `${photoHosts.company}/ShaqGivesBack.avif`, alt: "Illustrated portrait of Shaquille O’Neal from the Shaq Gives Back collection", width: 1000, height: 1000, kind: "artwork", focus: "50% 20%", credit: "Shaq Gives Back / Notables" },
+        link: { label: "Read the article", href: "https://bleacherreport.com/articles/10022322-shaquille-oneal-raises-2m-for-his-foundation-with-sale-of-nft-collection" },
+      },
+      {
+        title: "Leading a community through the NFT boom",
+        stats: [{ value: "5,000+", label: "NFT holders" }],
+        text: "Together we reached over $9 million in secondary sales.",
+        more: { images: [{ src: "/images/highlights/holders-post.webp", alt: "Post celebrating 5", width: 900, height: 322, kind: "screenshot", focus: "555 unique holders", credit: ", My post on X, October 2021" }] },
+      },
+    ],
   },
   {
-    id: "jarvis",
-    kind: "Side build",
-    title: "My own Jarvis",
-    text: "A personal AI assistant I can talk to over the phone. It remembers things in Postgres.",
-    image: { src: "/images/jarvis.webp", alt: "Glowing sound wave in blue and amber light", width: 1152, height: 864, kind: "artwork" },
-    link: { label: "Code", href: "https://github.com/Martinlacsamana/my-assistant" },
+    id: "entrepreneurship",
+    moreLabel: "See more of the podcast",
+    theme: "Entrepreneurship",
+    size: "medium",
+    highlights: [
+      {
+        title: "My podcast, The Starting Chapter",
+        text: "I started it in 2019, at 15, to give kids a platform to share their stories. I ran it, mixed it myself, and posted it on Instagram.",
+        image: { src: "/images/highlights/podcast.webp", alt: "Announcing The Starting Chapter podcast on camera in 2019", width: 793, height: 568, kind: "photo", focus: "50% 25%" },
+        link: { label: "Watch the teaser", href: "https://www.linkedin.com/posts/martin-lacsamana_thecomeupteam2019-whatsyourstory-happyhustling-activity-6515748395083190272-tcxa" },
+        more: {
+          text: "“If you’re 15 or 60, it’s still your beginning chapter.”",
+          images: [{ src: "/images/highlights/podcast-logo.webp", alt: "The Starting Chapter logo", width: 900, height: 275, kind: "screenshot" }],
+        },
+      },
+      {
+        title: "Helping run Tumalon",
+        stats: [{ value: "10K+", label: "following" }],
+        text: "A streetwear brand we sold in school and online, with designs that spread awareness of climate change and the harm of CO2 emissions.",
+        image: { src: "/images/highlights/tumalon.webp", alt: "Tumalon wordmark printed on a burgundy shirt", width: 900, height: 506, kind: "photo", focus: "50% 40%", credit: "Tumalon" },
+        link: { label: "Watch behind the scenes", href: "https://x.com/tumalonusa/status/775006354897571840" },
+      },
+    ],
+  },
+  {
+    id: "research",
+    moreLabel: "See the announcement",
+    theme: "AI research",
+    size: "medium",
+    highlights: [
+      {
+        title: "Co-author on the Ataraxis Breast RISK validation paper",
+        text: "In Diagnostics (2026), we checked that the AI test gives consistent results across operators and labs.",
+        image: { src: "/images/highlights/risk-paper.webp", alt: "Title and author list of the paper Analytical Validation of Multimodal AI Test Predicting Breast Cancer Recurrence Risk", width: 1100, height: 336, kind: "screenshot", credit: "Dantone et al., CC BY 4.0" },
+        link: { label: "Read the paper", href: "https://doi.org/10.3390/diagnostics16071023" },
+      },
+      {
+        title: "Nebius AI Discovery Awards",
+        stats: [{ value: "1st", label: "in biotech" }],
+        text: "Won with the Ataraxis AI team in the awards’ first year, 2025.",
+        more: { images: [{ src: "/images/highlights/nebius-award.webp", alt: "Nebius banner announcing the inaugural AI Discovery Awards", width: 900, height: 473, kind: "screenshot", credit: "Nebius" }] },
+        link: { label: "Read the announcement", href: "https://nebius.com/newsroom/nebius-accelerates-next-generation-of-healthcare-and-life-sciences-innovation-with-inaugural-ai-discovery-awards" },
+      },
+    ],
+  },
+  {
+    id: "family-helpers",
+    theme: "Family",
+    size: "small",
+    serif: true,
+    highlights: [
+      {
+        title: "Grok Bot helpers for my parents",
+        text: "One gathers real estate listings and drafts client emails for my mom. The other builds stock research spreadsheets for my dad.",
+        link: { label: "Read the story", href: "https://x.com/martinlacsamana/status/2108050804137656624" },
+      },
+    ],
+  },
+  {
+    id: "dance-and-video",
+    theme: "Dance & video",
+    size: "small",
+    highlights: [
+      {
+        title: "Music videos and a sixth-grade dance",
+        text: "As a teenager I edited music videos for my YouTube channel. Before that, I danced to “Uptown Funk” with a group at my sixth-grade talent show.",
+        image: { src: "/images/highlights/spain-video.webp", alt: "Smiling in a white cap on a sunny street in Spain", width: 1100, height: 619, kind: "photo", focus: "55% 35%" },
+        video: { url: "https://www.youtube.com/watch?v=7ib-naTfFR0", title: "That’s What I Like Spain Edition" },
+      },
+    ],
   },
 ];

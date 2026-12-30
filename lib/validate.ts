@@ -12,7 +12,7 @@ export function validateContent() {
   const unique = (file: string, ids: string[]) =>
     ids.forEach((id, i) => ids.indexOf(id) !== i && problems.push(`${file}: duplicate id "${id}"`));
   unique("experience.ts", experience.map((e) => e.id));
-  unique("accomplishments.ts", accomplishments.map((p) => p.id));
+  unique("accomplishments.ts", accomplishments.flatMap((c) => [c.id, ...c.highlights.flatMap((h) => h.id ?? [])]));
   for (const job of experience) {
     const roles = rolesOf(job);
     if (!roles.length) problems.push(`experience.ts: "${job.id}" has an empty roles list`);
@@ -21,7 +21,8 @@ export function validateContent() {
     }
   }
   for (const a of accomplishments) {
-    if (a.video?.embed && !youtubeId(a.video.url)) problems.push(`accomplishments.ts: "${a.id}" can embed only a YouTube link`);
+    if (!a.highlights.length) problems.push(`accomplishments.ts: "${a.id}" has no highlights`);
+    for (const h of a.highlights) if (h.video && !youtubeId(h.video.url)) problems.push(`accomplishments.ts: "${h.title}" needs a YouTube link for \`video\`; use \`link\` for other sites`);
   }
   for (const w of writing) if (Number.isNaN(Date.parse(w.date))) problems.push(`writing.ts: "${w.title}" has an invalid date "${w.date}"`);
   if (problems.length) throw new Error(`Content problems:\n${problems.join("\n")}`);

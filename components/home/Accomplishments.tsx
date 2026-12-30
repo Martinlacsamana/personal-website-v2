@@ -1,92 +1,149 @@
 import Image from "next/image";
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { beat, PHASES } from "@/components/scene/phases";
 import { Arrow } from "@/components/ui/Icon";
-import { Media } from "@/components/ui/Media";
 import { OutLink } from "@/components/ui/OutLink";
 import { Section } from "@/components/ui/Section";
-import { accomplishments, type Accomplishment } from "@/content/accomplishments";
+import { accomplishments, type Accomplishment, type CardImage, type Highlight, type Stat } from "@/content/accomplishments";
 import { sections } from "@/content/intro";
-import type { ExternalLink, WorkImage } from "@/content/types";
-import { mosaic } from "@/lib/mosaic";
+import type { ExternalLink } from "@/content/types";
+import { FOLDED, mosaic } from "@/lib/mosaic";
 import { youtubeId } from "@/lib/video";
-import { Figure, Mosaic, VideoEmbed } from "./Mosaic";
-import { Motif } from "./Motif";
+import { Figure, MoreButton, Mosaic, PlayButton } from "./Mosaic";
 
 function More({ link, about }: { link: ExternalLink; about: string }) {
   const inner = <><span className="link-text">{link.label}</span><span className="sr-only">: {about}</span></>;
-  if (link.href.startsWith("/")) return <Link href={link.href} className="link feat-link">{inner}<Arrow dir="right" /></Link>;
-  return <OutLink href={link.href} className="link feat-link">{inner}<Arrow dir="out" /></OutLink>;
+  if (link.href.startsWith("/")) return <Link href={link.href} className="link card-link">{inner}<Arrow dir="right" /></Link>;
+  return <OutLink href={link.href} className="link card-link">{inner}<Arrow dir="out" /></OutLink>;
 }
 
-const Fill = ({ image, sizes }: { image: WorkImage; sizes: string }) => (
-  <Image src={image.src} alt={image.alt} fill sizes={sizes} quality={85} className="feat-art" style={image.focus ? { objectPosition: image.focus } : undefined} />
+const Stats = ({ stats }: { stats?: Stat[] }) =>
+  stats?.length ? (
+    <dl className="card-stats">
+      {stats.map((s) => (
+        <div key={s.value + s.label} className="flex flex-col-reverse justify-end">
+          <dt>{s.label}</dt>
+          <dd className="display tabular-nums"><Figure value={s.value} /></dd>
+        </div>
+      ))}
+    </dl>
+  ) : null;
+
+const Points = ({ points }: { points?: string[] }) =>
+  points?.length ? <ul className="card-points">{points.map((p) => <li key={p}>{p}</li>)}</ul> : null;
+
+const Pic = ({ image, sizes }: { image: CardImage; sizes: string }) => (
+  <Image src={image.src} alt={image.alt} fill sizes={sizes} style={image.focus ? { objectPosition: image.focus } : undefined} />
 );
 
-function Tile({ item }: { item: Accomplishment }) {
-  const { kind, title, text, stats, honor, image, motif, video, aside, featured } = item;
-  const sizes = featured ? "(min-width: 1024px) 50vw, 100vw" : "(min-width: 1024px) 30vw, (min-width: 640px) 50vw, 100vw";
-  const embed = video?.embed ? youtubeId(video.url) : null;
-  const links = [video ? { label: video.label ?? "Watch video", href: video.url } : null, item.link ?? null].filter((l) => l !== null);
-  const look = embed ? "video" : image ? image.kind : motif ? "motif" : aside ? "aside" : stats?.length ? "figure" : "plain";
+const videoOf = (item: Highlight) => {
+  const id = item.video && youtubeId(item.video.url);
+  return id && item.video ? { id, ...item.video } : null;
+};
+
+/** The picture at the head of a card. A video's picture doubles as its play button. */
+function Cover({ item, children }: { item: Highlight; children?: ReactNode }) {
+  const { image } = item;
+  const video = videoOf(item);
+  const art = image && <>
+    <span className="cover-art" style={image.kind === "screenshot" ? ({ "--ratio": (image.width / image.height).toFixed(3) } as CSSProperties) : undefined}>
+      <Pic image={image} sizes="(min-width: 1000px) 45vw, (min-width: 700px) 60vw, 100vw" />
+    </span>
+    {image.inset && <span className="cover-inset"><Pic image={image.inset} sizes="12rem" /></span>}
+  </>;
   return (
-    <article className={`feat ${links.length ? "group" : ""}`} data-look={look} data-tone={look === "motif" || (embed && !image) ? motif : undefined} data-linked={links.length === 1 && !embed ? "" : undefined}>
-      {embed && <VideoEmbed id={embed} title={title}>{image ? <Fill image={image} sizes={sizes} /> : motif && <Motif name={motif} />}</VideoEmbed>}
-      {(look === "artwork" || look === "photo") && image && <Fill image={image} sizes={sizes} />}
-      {look === "motif" && motif && <Motif name={motif} />}
-      {look === "screenshot" && <Media image={image} sizes={sizes} className="feat-shot" />}
-      <div className="feat-body">
-        <p className="label">{kind}</p>
-        {stats?.length || honor ? (
-          <div className="feat-lead">
-            {stats?.length ? <dl className="feat-stats">
-              {stats.map((s) => (
-                <div key={s.label} className="flex flex-col-reverse">
-                  <dt className="mt-2 text-small text-ink-2">{s.label}</dt>
-                  <dd className="display tabular-nums"><Figure value={s.value} /></dd>
-                </div>
-              ))}
-            </dl> : null}
-            {honor && (
-              <p className="feat-honor">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0ZM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7M10 17h4v3h-4Z" /></svg>
-                <span><span className="display block">{honor.title}</span>{honor.detail && <span className="mt-2 block text-small text-ink-2">{honor.detail}</span>}</span>
-              </p>
-            )}
+    <div className="cover" data-kind={image?.kind ?? "none"} data-over={children ? "" : undefined}>
+      {video ? <PlayButton {...video}>{art}</PlayButton> : art}
+      {children}
+    </div>
+  );
+}
+
+function Entry({ item }: { item: Highlight }) {
+  const video = videoOf(item);
+  return (
+    <li id={item.id} className="entry">
+      {item.image && <span className="entry-thumb" data-kind={item.image.kind}><Pic image={item.image} sizes="5rem" /></span>}
+      <div className="min-w-0 flex-1">
+        <h4 className="card-sub">
+          {item.link ? <OutLink href={item.link.href} className="entry-link">{item.title}<Arrow dir="out" /></OutLink> : item.title}
+        </h4>
+        <Stats stats={item.stats} />
+        {item.text && <p className="card-text">{item.text}</p>}
+        <Points points={item.points} />
+        {video && <PlayButton {...video} />}
+      </div>
+    </li>
+  );
+}
+
+function Card({ card }: { card: Accomplishment }) {
+  const [lead, ...rest] = card.highlights;
+  if (!lead) return null;
+  const covered = !!(lead.image || videoOf(lead));
+  // A figure sits on top of a full-bleed picture.
+  const over = covered && lead.image?.kind !== "screenshot" && !videoOf(lead) && !!lead.stats?.length;
+  const theme = <h3 id={`${card.id}-theme`} className="label card-theme">{card.theme}</h3>;
+  // A lone figure without a label reads straight into the title.
+  const joined = lead.stats?.length === 1 && !lead.stats[0].label ? lead.stats[0].value : null;
+  const title = <h4 className="card-title">{lead.title}</h4>;
+  const figures = joined ? (
+    <h4 className="card-stats">
+      <span className="flex flex-col">
+        <span className="display card-figure tabular-nums"><Figure value={joined} /></span>{" "}
+        <span className="card-title">{lead.title}</span>
+      </span>
+    </h4>
+  ) : <Stats stats={lead.stats} />;
+  const more = card.highlights.some((h) => h.more);
+  return (
+    <article className="card" data-size={card.size} data-cover={lead.image?.kind} data-serif={card.serif || undefined} data-bare={covered ? undefined : ""} aria-labelledby={`${card.id}-theme`}>
+      <div className="card-inner">
+        {covered && <Cover item={lead}>{over ? <div className="cover-copy">{theme}{figures}</div> : undefined}</Cover>}
+        <div className="card-body">
+          <div id={lead.id} className="card-lead">
+            {!over && theme}
+            {!over && figures}
+            {!joined && title}
+            {lead.text && <p className="card-text">{lead.text}</p>}
+            <Points points={lead.points} />
+            {lead.link && <More link={lead.link} about={lead.title} />}
           </div>
-        ) : <span className="feat-space" />}
-        <div>
-          <div className={aside ? "feat-aside" : undefined}>
-            <h3 className={aside ? "inline font-normal text-ink" : "feat-title"}>{title}</h3>{" "}
-            {text && <p className={aside ? "inline" : "mt-2 max-w-[48ch] text-small text-ink-2"}>{text}</p>}
-          </div>
-          {links.length > 0 && <div className="flex flex-wrap gap-x-6">{links.map((l) => <More key={l.href} link={l} about={title} />)}</div>}
+          {rest.length > 0 && <ul className="entries">{rest.map((h) => <Entry key={h.title} item={h} />)}</ul>}
+          {card.quote && <blockquote className="card-quote">“{card.quote}”</blockquote>}
+          {more && <div className="card-foot"><MoreButton card={card} /></div>}
         </div>
       </div>
     </article>
   );
 }
 
-/** Short entries share a row on phones. */
-const compact = (a: Accomplishment) => !a.featured && !a.image && !a.video && (a.stats?.length ?? 0) <= 1 && (a.text?.length ?? 0) < 60;
-
 export function Accomplishments() {
   if (!accomplishments.length) return null;
-  const phone = mosaic(accomplishments.map((a) => !compact(a)), 2);
-  const wide = accomplishments.map((a) => !!a.featured);
-  const tablet = mosaic(wide, 2);
-  const desktop = mosaic(wide, 3, 4);
+  const { cells, cols, rows } = mosaic(accomplishments.map((a) => ({ size: a.size, fill: (a.highlights.length - 1) * 0.8 })));
+  const grid = {
+    "--cols": cols.map((c) => `minmax(0, ${c}fr)`).join(" "),
+    "--rows": rows.map((r) => `minmax(${(r / 10).toFixed(1)}cqi, auto)`).join(" "),
+  } as CSSProperties;
+  // On tablets large cards take a full row, and so does a card left without a neighbor.
+  const halves = accomplishments.filter((a) => a.size !== "large");
+  const lone = halves.length % 2 ? halves.at(-1) : undefined;
+  const credits = [...new Set(accomplishments.flatMap((a) => a.highlights.map((h) => h.image?.credit)).filter(Boolean))];
   return (
-    <Section id="accomplishments" {...sections.accomplishments} {...beat(PHASES.cutoff)}>
-      <Mosaic count={accomplishments.length}>
-        {accomplishments.map((a, i) => (
-          <li key={a.id} id={a.id} tabIndex={-1} data-featured={a.featured || undefined} data-half={phone[i] === 3 || undefined}
-            style={{ "--s1": phone[i], "--s2": tablet[i], "--s3": desktop[i] } as CSSProperties}>
-            <Tile item={a} />
-          </li>
-        ))}
+    <Section id="accomplishments" wide {...sections.accomplishments} {...beat(PHASES.cutoff)}>
+      <Mosaic count={accomplishments.length} style={grid}>
+        {accomplishments.map((a, i) => {
+          const c = cells[i];
+          return (
+            <div key={a.id} id={a.id} tabIndex={-1} data-card={i} data-full={a.size === "large" || a === lone || undefined} data-fold={i >= FOLDED || undefined}
+              style={{ "--area": `${c.row + 1} / ${c.col + 1} / span ${c.rows} / span ${c.cols}` } as CSSProperties}>
+              <Card card={a} />
+            </div>
+          );
+        })}
       </Mosaic>
+      {credits.length > 0 && <p className="credit mt-6">Images: {credits.join(" · ")}</p>}
     </Section>
   );
 }

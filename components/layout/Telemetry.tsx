@@ -16,7 +16,11 @@ function useReadoutHidden() {
       const stage = document.querySelector(".climb")?.getBoundingClientRect();
       const repeated = !!stage && stage.top < innerHeight * 0.6 && stage.bottom > innerHeight * 0.5;
       const finale = document.getElementById("contact")?.getBoundingClientRect().top ?? Infinity;
-      setHidden(repeated || finale < innerHeight * 0.8 || (narrow && scrollY > innerHeight * 0.3));
+      const across = [...document.querySelectorAll("[data-wide]")].some((el) => {
+        const r = el.getBoundingClientRect();
+        return r.top < innerHeight && r.bottom > innerHeight * 0.8;
+      });
+      setHidden(repeated || across || finale < innerHeight * 0.8 || (narrow && scrollY > innerHeight * 0.3));
     };
     const onScroll = () => { raf ||= requestAnimationFrame(update); };
     update();

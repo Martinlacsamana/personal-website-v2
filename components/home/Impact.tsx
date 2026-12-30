@@ -6,7 +6,7 @@ import { ScrollCue } from "@/components/ui/ScrollCue";
 
 /** Pins in place while the plume blooms and the stages separate. */
 export function Impact() {
-  const linked = accomplishments.some((a) => a.id === impact.accomplishmentId);
+  const linked = accomplishments.some((a) => a.id === impact.accomplishmentId || a.highlights.some((h) => h.id === impact.accomplishmentId));
   return (
     <section id="impact" aria-labelledby="impact-title" className="impact">
       <div className="pin-track" data-gap="pinned" {...stretch(0.29, PHASES.separation + 0.07)} aria-hidden="true" />

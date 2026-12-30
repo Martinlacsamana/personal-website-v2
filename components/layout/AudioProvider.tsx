@@ -2,8 +2,8 @@
 import { createContext, use, useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 
 type Status = "idle" | "loading" | "playing" | "error";
-type Audio = { status: Status; toggle: () => void };
-const AudioContext = createContext<Audio>({ status: "idle", toggle: () => {} });
+type Audio = { status: Status; toggle: () => void; pause: () => void };
+const AudioContext = createContext<Audio>({ status: "idle", toggle: () => {}, pause: () => {} });
 export const useAudio = () => use(AudioContext);
 
 /** One audio element for the whole visit, so music carries across pages. */
@@ -22,7 +22,9 @@ export function AudioProvider({ src, children }: { src: string; children: ReactN
     });
   }, []);
 
-  const value = useMemo(() => ({ status, toggle }), [status, toggle]);
+  const pause = useCallback(() => ref.current?.pause(), []);
+
+  const value = useMemo(() => ({ status, toggle, pause }), [status, toggle, pause]);
   return (
     <AudioContext value={value}>
       {children}

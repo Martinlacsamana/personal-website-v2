@@ -58,29 +58,37 @@ roles: [
 
 ### Add something you're proud of
 
-Add an entry to `content/accomplishments.ts`. Only `id`, `kind`, and `title` are required. The mosaic fills every row whatever the number of entries, and figures count up as they come into view.
+`content/accomplishments.ts` holds one object per themed card. Each card has a `size` and a list of `highlights`. The first highlight leads the card and the rest sit beneath it.
 
 ```ts
 {
-  id: "recital",
-  kind: "Music",
-  title: "Played my first recital",
-  text: "One or two sentences.",
-  stats: [{ value: "12", label: "pieces played" }],
-  honor: { title: "Audience favorite", detail: "Spring recital, 2027" },
-  image: { src: "/images/recital.webp", alt: "At the piano", width: 1600, height: 1000, kind: "photo", focus: "50% 30%" },
-  video: { url: "https://www.youtube.com/watch?v=VIDEO_ID_11", embed: true },
-  link: { label: "Program", href: "https://example.com" },
-  featured: true,
+  id: "music",
+  theme: "Music",
+  size: "medium", // "large", "medium", or "small"
+  moreLabel: "See the program",
+  highlights: [
+    {
+      title: "pieces played at my first recital",
+      stats: [{ value: "12" }],
+      text: "One or two sentences.",
+      image: { src: "/images/highlights/recital.webp", alt: "At the piano", width: 1200, height: 800, kind: "photo", focus: "50% 30%", credit: "Photographer" },
+      video: { url: "https://www.youtube.com/watch?v=VIDEO_ID_11", title: "Spring recital" },
+      link: { label: "Read the article", href: "https://example.com" },
+      more: { points: ["An extra fact"], chart: { title: "Recitals per year", bars: [["2026", 2], ["2027", 5]] } },
+    },
+    { title: "A second highlight in the same card", stats: [{ value: "1st", label: "in the spring showcase" }] },
+  ],
 },
 ```
 
-- `kind: "photo"` fills the tile with the picture behind the text. `focus` keeps the subject in frame.
-- `video` adds a link to watch. With `embed: true`, a YouTube video plays inside the tile and `image` becomes its poster. Nothing loads from YouTube until the visitor presses play.
-- `motif` picks drawn, animated artwork when there is no `image`: `audience`, `court`, `table`, `constellation`, `traces`, `bloom`, `laurel`, `frames`, `home`, `stage`, or `mic`. Add new ones in `components/home/Motif.tsx`.
-- On phones the first four entries show and a button reveals the rest.
-- `honor` sets an award prominently beside the figures.
-- `featured` gives an entry two columns. `aside: true` sets a lighter, personal moment in the serif.
+- Change `size` to give a card more or less room. The mosaic arranges itself around any number of cards.
+- Move a highlight from one card's list to another's to regroup, or start a new card with it.
+- Leave `label` off a lead figure when the title finishes the phrase, as in "12 pieces played".
+- `kind: "photo"` and `"artwork"` fill the frame. `"screenshot"` sets a capture or clipping on a lit stage. `focus` keeps the subject in frame, `credit` is listed under the mosaic, and `inset` pins a second, smaller picture to the corner.
+- `video` takes a YouTube link and plays in a shared viewer, pausing the site's music. Nothing loads from YouTube until the visitor presses play. Use `link` for videos on other sites.
+- `more` holds extra text, points, a chart, or images behind the card's button.
+- Give a highlight an `id` to link straight to it. `quote` and `serif` on a card set text in the serif.
+- On phones the first three cards show and a button reveals the rest.
 
 ### Add writing
 
