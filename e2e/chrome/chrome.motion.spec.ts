@@ -7,6 +7,8 @@ import {
 test.use({ colorScheme: "dark" });
 
 async function frames(page: Page, name: string, times: number[], target?: Locator) {
+  // Hand new transitions to the frozen clock before they run on real time.
+  await advance(page, 0);
   for (const ms of times) await snapAt(page, `${name}-${ms}`, ms, target);
 }
 
