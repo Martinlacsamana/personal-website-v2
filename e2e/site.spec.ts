@@ -458,6 +458,34 @@ test("the viewer opens at the highlight that was clicked", async ({ page }) => {
   expect(await body.evaluate((el) => el.scrollTop)).toBe(0);
 });
 
+test("the chosen highlight stays in place while the viewer's images load", async ({ page }) => {
+  const cards = accomplishments.filter((c) => c.highlights.length > 2 && c.highlights.slice(0, -1).some((h) => h.more?.images?.length));
+  test.skip(!cards.length);
+  await openMosaic(page);
+  let release = () => {};
+  const held = new Promise<void>((r) => { release = r; });
+  await page.route((url) => url.pathname.startsWith("/_next/image") || /\.(webp|avif|jpe?g|png)$/.test(url.pathname), async (r) => { await held; await r.continue().catch(() => {}); });
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 844 });
+  const card = cards.find((c) => c.id === "community") ?? cards[0];
+  const last = card.highlights.length - 1;
+  const viewer = page.getByRole("dialog", { name: card.theme });
+  const body = viewer.locator(".viewer-body");
+  await page.locator(`#${card.id} .entry-line`).last().click();
+  await expect(viewer).toBeVisible();
+  const measure = () => body.evaluate((el, i) => {
+    const part = el.querySelector<HTMLElement>(`[data-part="${i}"]`)!;
+    const want = part.offsetTop + parseFloat(getComputedStyle(part).paddingTop) - parseFloat(getComputedStyle(el).paddingTop);
+    return { height: el.scrollHeight, off: Math.abs(el.scrollTop - Math.max(0, Math.min(want, el.scrollHeight - el.clientHeight))) };
+  }, last);
+  const before = await measure();
+  release();
+  await body.locator("img").evaluateAll((imgs) => Promise.all((imgs as HTMLImageElement[]).map((img) => { img.loading = "eager"; return img.decode().catch(() => {}); })));
+  const after = await measure();
+  expect(Math.abs(after.height - before.height)).toBeLessThanOrEqual(2);
+  expect(after.off).toBeLessThanOrEqual(2);
+  await expect(viewer.locator(`[data-part="${last}"] h4`)).toBeInViewport();
+});
+
 test("card contents fit, figures lead their labels, and covers keep their height", async ({ page }) => {
   await openMosaic(page);
   for (const width of isMobile() ? [320, 390] : [820, 1100, 1440]) {

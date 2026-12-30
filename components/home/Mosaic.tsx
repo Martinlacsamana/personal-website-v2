@@ -247,7 +247,7 @@ const List = ({ points }: { points?: string[] }) =>
 
 /** Screenshots of small text open full size. */
 function Shot({ image }: { image: CardImage }) {
-  const img = <Image src={image.src} alt={image.alt} width={image.width} height={image.height} sizes="(min-width: 900px) 24rem, 100vw" className="viewer-shot" data-kind={image.kind} style={image.focus ? { objectPosition: image.focus } : undefined} />;
+  const img = <Image src={image.src} alt={image.alt} width={image.width} height={image.height} sizes="(min-width: 900px) 24rem, 100vw" className="viewer-shot" data-kind={image.kind} style={{ "--ratio": (image.width / image.height).toFixed(4), "--natural": `${image.width}px`, objectPosition: image.focus } as CSSProperties} />;
   return (
     <figure>
       {image.kind === "screenshot" ? <a href={image.src} target="_blank" rel="noopener" className="block cursor-zoom-in">{img}<span className="sr-only"> (opens full size in a new tab)</span></a> : img}
@@ -302,15 +302,28 @@ function Viewer({ view, onClose }: { view: View | null; onClose: () => void }) {
     const d = ref.current!;
     if (!d.open) d.showModal();
     (body.current ?? d).focus();
-    const part = at === undefined ? null : body.current?.querySelector<HTMLElement>(`[data-part="${at}"]`);
+    const el = body.current;
+    const part = at === undefined ? null : el?.querySelector<HTMLElement>(`[data-part="${at}"]`);
+    const hold = new AbortController();
+    const settle = new ResizeObserver(() => aim());
     // Scroll so the part's heading sits where the first one would.
-    if (body.current) body.current.scrollTop = part ? part.offsetTop + parseFloat(getComputedStyle(part).paddingTop) - parseFloat(getComputedStyle(body.current).paddingTop) : 0;
+    function aim() {
+      if (el) el.scrollTop = part ? part.offsetTop + parseFloat(getComputedStyle(part).paddingTop) - parseFloat(getComputedStyle(el).paddingTop) : 0;
+    }
+    aim();
+    if (el && part) {
+      // Stay on the part while the layout settles, until the reader moves.
+      for (const child of el.children) settle.observe(child);
+      for (const type of ["wheel", "touchstart", "pointerdown", "keydown"]) el.addEventListener(type, () => settle.disconnect(), { passive: true, signal: hold.signal });
+    }
     sceneStore.set({ hidden: true });
     if (!history.state?.viewer) history.pushState({ viewer: true }, "");
     const back = () => d.close();
     addEventListener("popstate", back);
     return () => {
       removeEventListener("popstate", back);
+      settle.disconnect();
+      hold.abort();
       sceneStore.set({ hidden: false });
     };
   }, [open, at]);
