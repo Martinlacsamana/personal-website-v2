@@ -23,7 +23,7 @@ export default function MealsCallout() {
         <div className="tooltip w-3/4 md:w-1/2" data-tip="Click to learn how" onClick={scrollToTarget}>
           <h2 className="text-3xl md:text-4xl leading-callout text-center text-copy-bright py-2 px-4 rounded-lg transition-all duration-300 ease-in-out hover:bg-surface-raised hover:shadow-lg hover:scale-105 hover:opacity-90 hover:cursor-pointer">
             Leveraged technology to raise <br />
-            <span className="bg-gradient-to-r from-yellow-200 via-red-300 to-pink-300 text-transparent bg-clip-text font-medium">
+            <span className="bg-linear-to-r/srgb from-yellow-200 via-red-300 to-pink-300 text-transparent bg-clip-text font-medium">
               84,000 meals
             </span>
             {"  "}for children in need.

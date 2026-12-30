@@ -21,7 +21,7 @@ export default function ChildhoodPhoto() {
           {...reveal({ y: 20, duration: "base", delay: "base", inset: "shallow" })}
           className="max-w-2xl px-4 text-center"
         >
-          <p className="bg-gradient-to-r from-copy-light via-foreground to-copy bg-clip-text text-xl font-light leading-relaxed tracking-tight text-transparent md:text-2xl">
+          <p className="bg-linear-to-r/srgb from-copy-light via-foreground to-copy bg-clip-text text-xl font-light leading-relaxed tracking-tight text-transparent md:text-2xl">
             &ldquo;My mission became clear: observe my role models, face the unknown, and make a
             difference where I can.&rdquo;
           </p>
@@ -31,7 +31,7 @@ export default function ChildhoodPhoto() {
           {...reveal({ scaleX: 0, duration: "slow", delay: "long" })}
           className="flex w-full justify-center pt-4"
         >
-          <div className="h-px w-1/3 bg-gradient-to-r from-transparent via-cyan-500/60 to-transparent" />
+          <div className="h-px w-1/3 bg-linear-to-r/srgb from-transparent via-cyan-500/60 to-transparent" />
         </motion.div>
       </div>
     </Section>

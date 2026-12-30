@@ -22,7 +22,7 @@ export default function SectionHeading({
       <span className="text-foreground">{children}</span>
       <span
         className={clsx(
-          "bg-gradient-to-r bg-clip-text font-semibold text-transparent",
+          "bg-linear-to-r/srgb bg-clip-text font-semibold text-transparent",
           accentClassName,
         )}
       >

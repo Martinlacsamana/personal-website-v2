@@ -51,7 +51,7 @@ export default function Navbar() {
             !reduceMotion && "transition-nav duration-300 ease-out",
             pill
               ? "max-w-3xl rounded-full border-foreground/15 bg-foreground/10 px-4 py-1.5 shadow-lg shadow-background/25 backdrop-blur-xl sm:px-6"
-              : "navbar max-w-full rounded-none border-transparent bg-background opacity-80 backdrop-blur-sm",
+              : "navbar max-w-full rounded-none border-transparent bg-background opacity-80 backdrop-blur-xs",
           )}
         >
           <div className="flex-1">

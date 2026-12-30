@@ -22,7 +22,7 @@ export default function GlowPhoto({
     <motion.div {...motionProps} className={clsx("group relative", className)}>
       <div
         className={clsx(
-          "absolute -inset-1 rounded-2xl bg-gradient-to-br blur-md transition-opacity duration-500",
+          "absolute -inset-1 rounded-2xl bg-linear-to-br/srgb blur-md transition-opacity duration-500",
           glowClassName,
         )}
       />
