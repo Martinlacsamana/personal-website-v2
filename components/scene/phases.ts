@@ -10,6 +10,9 @@ export const PHASES = {
   orbit: 1,
 } as const;
 
+/** Whether a pinned stretch carries the flight through separation. */
+export const spansSeparation = (from: number, to: number) => from < PHASES.separation && to > PHASES.separation && to < PHASES.burn;
+
 /** Beats of the About page, a slow pass over the night side that ends at sunrise. */
 export const NIGHT = { open: 0, love: 0.15, kind: [0.2, 0.27, 0.34], window: 0.5, roots: 0.6, hint: 0.68, dawn: 0.8, sunrise: 1 } as const;
 

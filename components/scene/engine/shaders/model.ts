@@ -110,7 +110,7 @@ vec3 orbit(vec3 r, float rough) {
 float strip(float around, float at, float width, float rough) {
   float d = abs(around - at);
   float w = width + rough * rough * 0.9;
-  return (1.0 - smoothstep(w * 0.55, w, d)) * width / w;
+  return (1.0 - smoothstep(w * mix(0.55, 0.3, uWorld.w), w, d)) * width / w;
 }
 
 vec3 env(vec3 r, float rough) {
@@ -124,6 +124,10 @@ vec3 env(vec3 r, float rough) {
     // Deep space: a soft echo of the galaxy's warm band, tilted like the backdrop.
     float g = dot(r, normalize(vec3(-0.45, 0.85, 0.25))) + 0.1;
     c += vec3(0.30, 0.24, 0.21) * exp(-sq(g / (0.1 + rough * 0.4))) * uWorld.w;
+    // A broad glow gathered around the sun, and a faint cool fill from the opposite side.
+    float toSun = sat(dot(r, uKey));
+    c += uKeyCol * (pow(toSun, 8.0) * 0.1 + toSun * toSun * 0.012) * uWorld.w;
+    c += vec3(0.03, 0.036, 0.05) * pow(sat(dot(r, normalize(vec3(0.4, -0.7, 0.6)))), 2.0) * uWorld.w;
   }
   // Hard-edged sources either side of the hull draw clean highlights down the steel at any attitude.
   float sx = dot(r, uSide);
@@ -136,7 +140,9 @@ vec3 env(vec3 r, float rough) {
     // A key from behind leaves only a thin edge of light on the steel.
     * mix(0.5, 1.0, smoothstep(-0.1, 0.35, uKey.z));
   vec3 key = mix(uKeyCol, vec3(lum(uKeyCol)), 0.35);
-  vec3 near = key * swell * (strip(around, 0.95, 0.13, rough) * 0.6 + strip(around, 1.6, 0.05, rough) * 0.7 + strip(around, 1.0, 0.7, 0.6) * 0.06);
+  // Up close in deep space the strips sit where the sun's own reflection falls and soften at their edges.
+  float keyAt = mix(0.95, clamp(atan(abs(dot(uKey, uSide)), dot(uKey, uFace)), 0.6, 1.5), uWorld.w * 0.6);
+  vec3 near = key * swell * (strip(around, keyAt, 0.13, rough) * 0.6 + strip(around, keyAt + 0.65, 0.05, rough) * mix(0.7, 0.55, uWorld.w) + strip(around, 1.0, 0.7, 0.6) * mix(0.06, 0.07, uWorld.w));
   vec3 far = uRimCol * strip(around, 2.0, 0.18, rough) * mix(0.5, 1.0, uWorld.w) + uBand * strip(around, 1.2, 0.25, rough) * 0.25;
   c += mix(far, near, lit) * reach;
   // Backlight wraps along the edge nearest the sun.
@@ -197,6 +203,16 @@ void main() {
     metal -= f * 0.5;
     rough += f * 0.3;
   }
+  // Brushed streaks and uneven weathering across the steel, faded out where they would shimmer.
+  float close = 1.0 - smoothstep(0.0004, 0.0016, fwidth(y));
+  if (close > 0.0 && metal > 0.3) {
+    float turn = atan(vLocal.x, vLocal.z) / (2.0 * PI);
+    float streak = textureLod(uNoise, vec2(turn * 1.5, y * 40.0), 0.0).r - 0.5;
+    float mottle = textureLod(uNoise, vec2(turn * 3.0, y * 6.0), 0.0).g - 0.5;
+    float k = close * metal;
+    rough = clamp(rough + (streak * 0.07 + mottle * 0.1) * k, 0.12, 1.0);
+    base *= 1.0 + (streak * 0.06 + mottle * 0.1) * k;
+  }
   // Widen highlights where normals change quickly, against sparkle.
   vec3 dn = fwidth(g);
   rough = clamp(max(rough, sqrt(sat(dot(dn, dn) * 0.8))), 0.12, 1.0);
@@ -216,7 +232,7 @@ void main() {
   float spec = sat(ao * ao + (1.0 - ao) * (1.0 - rough) * 0.3);
   // The shaded side of the hull mirrors less of the lit surroundings.
   float facing = smoothstep(-0.6, 0.3, dot(g, uKey));
-  col += env(r, rough) * Fe * spec * mix(0.45, 1.0, sh) * mix(0.45, 1.0, facing);
+  col += env(r, rough) * Fe * spec * mix(0.45, 1.0, sh) * mix(mix(0.45, 0.55, uWorld.w), 1.0, facing);
   vec3 amb = mix(uGround, uSky, n.y * 0.5 + 0.5) + uBand * 0.06 + uKeyCol * 0.012;
   col += diff * amb * ao;
   // Brushed steel scatters a little light broadly.
@@ -236,11 +252,14 @@ void main() {
     float under = smoothstep(-0.1, 0.9, dot(normalize(g.xy + 1e-4), dir) * (1.0 - g.z * 0.6));
     float edge = pow(1.0 - sat(dot(g, v)), 2.5);
     float l = lum(col);
-    vec3 shade = vec3(0.55, 0.62, 0.9) * (l * 0.16 + 0.004);
+    // Cool skylight from above and a little bounce off the lit Earth keep the form readable.
+    float fill = 0.5 + 0.5 * dot(n, normalize(vec3(-0.3, 0.6, 0.75)));
+    vec3 shade = vec3(0.6, 0.66, 0.9) * (l * 0.3 + (0.012 + 0.03 * fill * fill) * (0.35 + lum(base)) * ao);
+    shade += vec3(0.5, 0.3, 0.2) * 0.05 * sat(0.3 - n.y) * ao;
     vec3 sunlit = vec3(1.6, 0.75, 0.32) * (l * 1.6 + 0.25 * (0.3 + lum(base)) * ao) * (0.45 + 1.1 * nearSun);
-    vec3 graded = mix(shade, sunlit, under * under);
+    vec3 graded = mix(shade, sunlit, under * (0.35 + 0.65 * under));
     graded += vec3(1.4, 0.75, 0.4) * edge * under * (0.6 + 1.6 * nearSun);
-    graded += vec3(0.10, 0.14, 0.28) * edge * (1.0 - under) * 0.5;
+    graded += vec3(0.10, 0.14, 0.28) * edge * (1.0 - under) * 0.8;
     col = mix(col, graded, uDawn);
   }
   // Roll off on the brightest channel so warm light stays warm.

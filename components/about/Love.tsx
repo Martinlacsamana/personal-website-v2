@@ -25,9 +25,9 @@ export function Love() {
       <section aria-labelledby="why-title" className="passage" data-slots="1.2" {...beat(NIGHT.window)}>
         <h2 id="why-title" className="sr-only">{why.heading}</h2>
         <div className="shell">
-          <div className="spine">
-            <p className="serif-lead max-w-[36ch] text-ink">{why.lead}</p>
-            <div className="prose-serif mt-[4svh] max-w-[40rem] space-y-6">
+          <div className="spine why">
+            <p className="serif-lead why-lead max-w-[36ch] text-ink">{why.lead}</p>
+            <div className="prose-serif why-body mt-[4svh] max-w-[40rem] space-y-6">
               {why.body.map((p, i) => <p key={i}><Rich text={p} /></p>)}
             </div>
           </div>

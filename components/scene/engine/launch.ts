@@ -75,7 +75,9 @@ export function launchSite(back: Sprite[], front: Sprite[], s: Site): Vec4 {
   }
 
   const shoreW = size * 9;
-  back.push(standing("shore", [x, y - shoreW * (10 / 2048)], shoreW, shoreW * (160 / 2048), 0.5, { trim: SHORE_TRIM }));
+  back.push(standing("shore", [x, y - shoreW * (10 / 2048)], shoreW, shoreW * (160 / 2048), 0.5, { trim: SHORE_TRIM, alpha: 0.72 }));
+  // Distance haze softens the shoreline.
+  glows.push(glow([x, y + size * 0.04], [size * 7, size * 0.4], [0.8, 0.6, 0.6], 0.1));
 
   if (glint > 0) back.push({ tex: "smoke", mode: Mode.mirror, at: [left + W / 2, y - H * 0.4], size: [W * mix(0.4, 1, grow), H * 0.8], uv: [0, CLOUD[3] * 0.95, 1, 0.1], alpha: 0.5 * glint * grow, color: [0.8, 0.8, 0.9] });
 
@@ -132,7 +134,7 @@ export function launchSite(back: Sprite[], front: Sprite[], s: Site): Vec4 {
   roll(back, PUFFS, 0.1, [0.95, 0.92, 0.95]);
 
   const th = size * 1.4;
-  back.push(standing("tower", [x, y - size * 0.01], th * (490 / 1200), th, 0.27, { mode: Mode.lit, params: [1.3] }));
+  back.push(standing("tower", [x, y - size * 0.01], th * (490 / 1200), th, 0.27, { mode: Mode.lit, params: [0.95] }));
   const mast: Vec2 = [x + th * (490 / 1200) * 0.37, y + th * 0.99];
   back.push(glow(mast, size * 0.07, [1, 0.2, 0.1], 0.6 + 0.4 * Math.sin(time * 2)));
   back.push(glow([x + th * 0.12, y + th * 0.55], size * 0.05, [1, 0.8, 0.55], 0.8));
@@ -153,6 +155,8 @@ export function launchSite(back: Sprite[], front: Sprite[], s: Site): Vec4 {
   }
 
   roll(front, FRONT, 0.5, [0.8, 0.75, 0.8]);
+  // Low haze blurs where the cloud meets the ground.
+  if (grow > 0.01) front.push(glow([x + size * 0.3, y + size * 0.03], [size * 4.2 * grow, size * 0.36], mix3([0.6, 0.55, 0.65], FIRE, hold * 0.6), 0.16 * grow));
   // Light spilling through the cloud around the flame.
   glows.push(glow([x, y + size * 0.25], [size * 2.6, size * 1.1], FIRE, 0.1 * hold * surge * flick));
   if (surge > 1.01) front.push(glow([x, y + size * 0.1], [size * 2.2, size * 0.05], [1, 0.75, 0.5], (surge - 1) * 0.8));

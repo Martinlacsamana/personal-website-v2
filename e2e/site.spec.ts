@@ -138,6 +138,20 @@ test("staged About passages stay reachable, page by keyboard, and hold their pla
   await expect(page.locator("#roots-title")).toBeInViewport();
 });
 
+test("keyboard paging reaches the end of About", async ({ page }) => {
+  await page.goto("/background");
+  await live(page);
+  await expect(page.locator(".theater")).toHaveAttribute("data-staged", "");
+  const left = () => page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY);
+  await expect(async () => {
+    await page.keyboard.press("PageDown");
+    expect(await left()).toBeLessThan(2);
+  }).toPass({ timeout: 20_000 });
+  await page.keyboard.press("PageDown");
+  await page.waitForTimeout(500);
+  expect(await left()).toBeLessThan(2);
+});
+
 test("reduced motion starts paused", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");

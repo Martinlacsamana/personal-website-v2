@@ -1,5 +1,5 @@
 import { track } from "./engine/math";
-import { LANE_MIN_WIDTH, PHASES } from "./phases";
+import { LANE_MIN_WIDTH, PHASES, spansSeparation } from "./phases";
 
 type Band = { top: number; bottom: number };
 export type Pass = Band & { at: number; pinned: boolean; caption: number; hold: number };
@@ -18,6 +18,8 @@ export type Layout = {
   blocks: Band[];
   /** For staged passages: [scroll position, lowest point in viewport pixels] through the track. */
   floors: [number, number][];
+  /** The section whose opened past roles ask the ship to stand back. */
+  roles: (Band & { el: Element }) | null;
 };
 
 const band = (el: Element): Band => {
@@ -71,7 +73,7 @@ export function measure(width: number, height: number, text = false): Layout {
     const { top, bottom } = band(el);
     const at = Number(el.dataset.beat);
     const to = Number(el.dataset.beatTo);
-    if (el.dataset.beatTo && width >= LANE_MIN_WIDTH && at < PHASES.separation && to > PHASES.separation && to < PHASES.burn) {
+    if (el.dataset.beatTo && width >= LANE_MIN_WIDTH && spansSeparation(at, to)) {
       // A short hold: open the plume on the way in and give separation most of the stretch and a little beyond.
       const prev = beats[beats.length - 1];
       const lead = Math.max(top - height * 0.45, prev ? prev[0] + height * 0.3 : 0);
@@ -90,6 +92,7 @@ export function measure(width: number, height: number, text = false): Layout {
     beats[0] = [0, beats[0][1]];
     if (beats.length > 1 && !marks[marks.length - 1].dataset.beatTo) beats[beats.length - 1] = [maxScroll, beats[beats.length - 1][1]];
   }
+  const roles = document.querySelector("[data-role]")?.closest("section");
   const col = document.querySelector("[data-column]")?.getBoundingClientRect();
   const r = document.querySelector("[data-hero]")?.getBoundingClientRect();
   const layout: Layout = {
@@ -99,6 +102,7 @@ export function measure(width: number, height: number, text = false): Layout {
     open: all("[data-clear]").map(band),
     blocks: text ? (staged ? [] : blocks(height)) : all("[data-wide]").map(band),
     floors,
+    roles: roles ? { ...band(roles), el: roles } : null,
     content: col ? { left: col.left, right: col.right } : null,
   };
   layout.gaps = all("[data-gap]").map((el) => {
@@ -112,6 +116,13 @@ export function measure(width: number, height: number, text = false): Layout {
     return { ...b, pinned, caption, hold, at: end ? 1 : progressAt(layout, mid) };
   });
   return layout;
+}
+
+/** Whether a past role is open in the middle of the screen. */
+export function standsAside({ roles, height }: Layout, y: number) {
+  if (!roles) return false;
+  const mid = y + height / 2;
+  return mid > roles.top && mid < roles.bottom && !!roles.el.querySelector("[data-role][data-on]:not([data-current])");
 }
 
 export const progressAt = (l: Layout, y: number) => (l.beats.length > 1 ? track(l.beats, y) : Math.min(1, y / l.maxScroll));

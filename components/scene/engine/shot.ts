@@ -24,6 +24,8 @@ export type Stage = {
   floor?: number;
   /** An opening in the page that invites the ship in. */
   dock?: { at: Vec2; width: number; left: number; amount: number };
+  /** 0..1 how far the ship stands back while a past role is open. */
+  aside?: number;
   /** 0..1 how much page content covers the screen. */
   covered: number;
 };

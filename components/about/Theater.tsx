@@ -47,16 +47,17 @@ export function Theater({ children, marks }: { children: ReactNode; marks: [numb
     const perSlot = () => Math.max(1, el.offsetHeight - stage.offsetHeight) / total;
     const origin = () => el.getBoundingClientRect().top + scrollY;
     const turnsOf = (p: HTMLElement) => (turning ? [...p.querySelectorAll<HTMLElement>("[data-turn]")] : []);
-    /** Resting points in slots: one per passage, or one per paragraph where paragraphs take turns. */
+    /** Resting points in slots: one per passage, or one per paragraph where paragraphs take turns. The last is the end of the track. */
     const stops = () => passages.flatMap((p, i) => {
       const n = Math.max(1, turnsOf(p).length), span = slots[i] / n;
-      return Array.from({ length: n }, (_, k) => ({ from: starts[i] + k * span, at: i === 0 ? 0 : starts[i] + (k + 0.5) * span }));
+      return Array.from({ length: n }, (_, k) => ({ from: starts[i] + k * span, at: i === 0 ? 0 : i === passages.length - 1 && k === n - 1 ? total : starts[i] + (k + 0.5) * span }));
     });
     const state = (i: number, now: number) => (i === now ? "on" : i < now ? "past" : "next");
 
     const reset = () => {
       staged = false;
       delete el.dataset.staged;
+      delete el.dataset.turning;
       el.style.removeProperty("--slots");
       for (const p of passages) {
         p.style.removeProperty("--cue");
@@ -95,23 +96,35 @@ export function Theater({ children, marks }: { children: ReactNode; marks: [numb
       el.dataset.staged = "";
       const head = document.querySelector("header")?.offsetHeight ?? 72;
       const room = stage.clientHeight * (1 - PLANET) - head;
-      if (innerHeight < 560 || passages.some((p) => p.offsetHeight > room)) return reset();
+      const fits = () => passages.every((p) => p.offsetHeight <= room);
+      // Paragraphs share the screen where they fit and take turns where they don't.
+      delete el.dataset.turning;
+      if (innerHeight >= 560 && !fits()) el.dataset.turning = "";
+      if (innerHeight < 560 || !fits()) return reset();
       staged = true;
       for (const p of passages) p.style.setProperty("--top", `${Math.round(head + (room - p.offsetHeight) / 2)}px`);
       const turn = el.querySelector("[data-turn]");
       turning = !!turn && getComputedStyle(turn.parentElement!).display === "grid";
+      if (!turning) el.querySelectorAll<HTMLElement>("[data-turn]").forEach((s) => delete s.dataset.state);
     };
 
     /** Lays the passages out again, keeping the one being read on screen if the layout changes. */
     const fit = () => {
       const before = staged, keep = current.current, scrolled = scrollY > 0;
       layout();
+      // Passages hidden on arrival start hidden, without fading out first.
+      const fresh = staged && !before;
+      if (fresh) el.dataset.fresh = "";
       if (before !== staged && scrolled && (keep > 0 || "settled" in el.dataset)) {
         const top = keep === 0 ? 0 : staged ? origin() + (starts[keep] + slots[keep] * 0.3) * perSlot() : passages[keep].getBoundingClientRect().top + scrollY;
         scrollTo({ top, behavior: "instant" });
       }
       el.dataset.settled = "";
       update();
+      if (fresh) {
+        void getComputedStyle(passages[passages.length - 1]).opacity;
+        delete el.dataset.fresh;
+      }
     };
 
     const onKey = (e: KeyboardEvent) => {
@@ -126,7 +139,9 @@ export function Theater({ children, marks }: { children: ReactNode; marks: [numb
       const at = (scrollY - origin()) / perSlot();
       const from = goal ?? Math.max(0, list.findLastIndex((s) => at >= s.from - 0.01));
       goal = Math.min(list.length - 1, Math.max(0, from + dir));
-      scrollTo({ top: origin() + list[goal].at * perSlot(), behavior: "smooth" });
+      const top = goal === list.length - 1 ? document.documentElement.scrollHeight - innerHeight : origin() + list[goal].at * perSlot();
+      if (goal === from && (top - scrollY) * dir <= 0) return;
+      scrollTo({ top, behavior: "smooth" });
     };
     const release = () => { goal = null; };
 

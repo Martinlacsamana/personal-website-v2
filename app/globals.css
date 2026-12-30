@@ -91,7 +91,7 @@
   }
   .column { width: calc(100% - var(--lane)); }
   .section { padding-block: calc(var(--section) / 2); }
-  .gap-window { height: 110svh; }
+  .gap-window { height: 75svh; }
   .finale { position: relative; }
   .finale::after { content: ""; display: block; height: 50svh; }
   .finale-stage { position: sticky; top: 0; display: flex; flex-direction: column; min-height: 100svh; padding-top: 6rem; }
@@ -519,7 +519,7 @@
   .intro .pin-track { display: none; }
   .intro .pin-fallback { display: block; }
   .intro-stage { padding-block: calc(var(--section) / 2); }
-  .impact { height: 220svh; }
+  .impact { height: 180svh; }
   /* Scroll-driven cues. `--cue` is unset when motion is off. */
   .cue-line { --k: clamp(0, calc((var(--cue, 2) * 1.17 - var(--at)) * 6), 1); opacity: calc(0.12 + var(--k) * 0.88); translate: 0 calc((1 - var(--k)) * 14px); }
   .cue-warm { color: color-mix(in oklab, var(--color-accent) calc(var(--cue, 1) * 100%), var(--color-ink)); text-shadow: 0 0 48px rgb(240 160 100 / calc(var(--cue, 0) * 0.35)); }
@@ -669,10 +669,8 @@
     background: var(--color-night);
     opacity: calc(var(--covered, 0) * 0.85);
   }
-  /* Without a live scene the launch gives way to plain night after the first screen. */
-  @supports (animation-timeline: scroll()) {
-    body:has(.scene[data-status="fallback"]) .scene-poster[data-shot="flight"]::after { animation: fade linear both; animation-timeline: scroll(); animation-range: 0 60svh; }
-  }
+  /* Without a renderer the launch gives way to a plain night sky. */
+  body:has(.scene[data-status="fallback"]) .scene-poster[data-shot="flight"]::after { background: linear-gradient(var(--color-night) 55%, #0a1226); opacity: var(--covered, 0); }
   body:has(.scene[data-status="live"]) .scene-poster { visibility: hidden; transition: visibility 0s 1s; }
 
   /* Header */
@@ -777,32 +775,33 @@
     @supports (animation-timeline: scroll()) {
       .hero-inner { animation: hero-out linear both; animation-timeline: scroll(); animation-range: 0 18svh; }
       .hero-inner:has(:focus-visible) { animation: none; }
-      @media (aspect-ratio >= 23/20) { .hero-inner { animation-name: hero-fade; animation-range: 8svh 40svh; } }
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) and (aspect-ratio >= 23/20) {
+    @supports (animation-timeline: scroll()) {
+      .hero-inner { animation: hero-fade linear both; animation-timeline: scroll(); animation-range: 8svh 50svh; }
+      .hero-inner:has(:focus-visible) { animation: none; }
     }
   }
 
-  .lost { display: flex; flex-direction: column; justify-content: flex-end; min-height: 100svh; padding-top: 45svh; padding-bottom: 4rem; }
+  .lost { display: flex; flex-direction: column; justify-content: flex-end; min-height: 100svh; padding-top: 45svh; padding-bottom: 3rem; }
   .lost-copy { width: fit-content; max-width: 100%; text-shadow: 0 1px 18px rgb(6 8 14 / 0.7); transition: opacity 400ms 100ms, translate 800ms 100ms var(--ease-out); }
   .lost { position: relative; touch-action: pan-y; user-select: none; cursor: grab; }
-  .lost-hint { position: absolute; left: var(--gutter); bottom: 1.25rem; display: none; pointer-events: none; }
+  .lost-hint { position: absolute; right: var(--gutter); bottom: 1.5rem; display: none; pointer-events: none; }
   body:has(.scene[data-status="live"]) .lost:not(:has([data-leaving])) .lost-hint { display: block; }
   [data-still] .lost-hint { visibility: hidden; }
+  @media (aspect-ratio < 23/20) { .lost-hint { top: calc(var(--header) + 1rem); bottom: auto; } }
   .lost:active { cursor: grabbing; }
   .lost-code {
     margin: 0 0 0.5rem -0.06em; font-size: clamp(5.5rem, min(16vw, 24svh), 14rem); font-weight: 300; font-stretch: 115%; line-height: 0.85; letter-spacing: -0.05em;
     color: transparent; background: linear-gradient(170deg, #f2efea 10%, rgb(242 239 234 / 0.25) 90%); background-clip: text; text-shadow: none;
   }
   .lost-copy:has([data-leaving]) { opacity: 0; translate: 0 1rem; }
-  @media (aspect-ratio >= 23/20) {
-    .lost { padding-top: var(--header); padding-bottom: max(4rem, 11svh); }
-    .lost-hint { left: auto; right: var(--gutter); bottom: 1.5rem; }
-  }
-  /* On short screens the words stay below the distant Earth. */
+  @media (aspect-ratio >= 23/20) { .lost { padding-top: var(--header); padding-bottom: max(4rem, 11svh); } }
   @media (aspect-ratio >= 23/20) and (height < 34rem) {
     .lost { padding-bottom: 1.5rem; }
-    .lost-code { font-size: 17svh; margin-bottom: 0.25rem; }
-    .lost-copy h1 { font-size: 1.75rem; }
-    .lost-copy > p:not(.lost-code) { margin-block: 0.5rem 1rem; font-size: 1rem; }
+    .lost-code { font-size: 20svh; }
+    .lost-copy > p:not(.lost-code) { margin-block: 0.5rem 1rem; }
   }
 
   /* Media frames */
@@ -900,17 +899,21 @@
   /* About: one text axis, with the serif carrying the display type. */
   .serif-display { font-family: var(--font-serif); font-weight: 350; font-size: clamp(2.5rem, min(1.6rem + 4vw, 9svh), 5.25rem); line-height: 1.02; letter-spacing: -0.025em; }
   .serif-lead { font-family: var(--font-serif); font-size: clamp(1.375rem, min(1.2rem + 1.1vw, 3.8svh), 2.125rem); line-height: 1.3; }
-  @media (width >= 48rem) { .spine { margin-left: 25%; } }
+  @media (width >= 48rem) { .spine { margin-left: 10%; } }
+  @media (width >= 64rem) {
+    .spine { margin-left: 25%; }
+    /* The lead set large beside its supporting paragraph. */
+    .why { display: grid; grid-template-columns: 3fr 2fr; align-items: end; gap: clamp(3rem, 6vw, 6rem); margin-left: 0; }
+    .why-lead { max-width: 30ch; font-size: clamp(1.75rem, min(1rem + 2.2vw, 5svh), 3rem); line-height: 1.22; text-wrap: pretty; }
+    .why-body { margin-top: 0; padding-top: 1.5rem; border-top: 1px solid rgb(240 178 126 / 0.35); }
+  }
   .jitter { display: inline-block; }
 
   /* Passages flow in normal order until the theater stages them above the planet. */
   .passage { padding-block: calc(var(--section) / 2); }
   .passage-open { display: flex; flex-direction: column; justify-content: center; min-height: 100svh; padding: 6rem 0 30svh; }
   .theater-mark { display: none; }
-  .theater[data-staged] { --slot-h: 75svh; position: relative; height: calc(100svh + var(--slots) * var(--slot-h)); margin-bottom: calc(-1 * var(--foot, 0px)); }
-  /* The closing footer lies over the last frame. */
-  main:has(.theater[data-staged]) + footer { background: linear-gradient(transparent, rgb(6 8 14 / 0.75) 60%); }
-  main:has(.theater[data-staged]) + footer::before { display: none; }
+  .theater[data-staged] { --slot-h: 58svh; position: relative; height: calc(100svh + var(--slots) * var(--slot-h)); margin-bottom: calc(-1 * var(--foot, 0px)); }
   .theater[data-staged] .theater-mark { display: block; position: absolute; top: calc(50svh + var(--slot) * var(--slot-h)); height: 0; }
   .theater-stage { position: relative; }
   .theater[data-staged] .theater-stage { position: sticky; top: 0; height: 100svh; overflow: clip; }
@@ -920,6 +923,7 @@
     text-shadow: 0 1px 18px rgb(6 8 14 / 0.6);
     transition: opacity 500ms ease 150ms, translate 700ms var(--ease-out) 150ms;
   }
+  .theater[data-fresh] :is(.passage, [data-turn]) { transition: none !important; }
   .theater[data-staged] .turns > p { transition: opacity 500ms ease 150ms, translate 700ms var(--ease-out) 150ms; }
   .theater[data-staged] :is(.passage, [data-turn]):is([data-state="past"], [data-state="next"]) { opacity: 0; pointer-events: none; transition: opacity 300ms ease, translate 400ms ease; translate: 0 20px; }
   .theater[data-staged] :is(.passage, [data-turn])[data-state="past"] { translate: 0 -20px; }
@@ -943,15 +947,20 @@
   .roots-pair { display: grid; align-items: center; gap: 3rem; }
   .roots-title { margin-bottom: 3svh; }
   @media (width >= 64rem) { .roots-pair { grid-template-columns: 5fr 6fr; gap: 5rem; } }
-  .theater[data-staged] .roots-photo .photo { max-height: 52svh; object-fit: cover; }
+  /* The family photo keeps its full 4:3 frame at every size. */
+  .theater[data-staged] .roots-photo { width: min(100%, 69svh); justify-self: end; }
   @media (width < 64rem) {
     .theater[data-staged] .roots-pair { gap: 2.5svh; }
-    .theater[data-staged] .roots-photo { order: -1; }
-    .theater[data-staged] .roots-photo .photo { height: clamp(7rem, 20svh, 16rem); object-position: 50% 45%; }
+    .theater[data-staged] .roots-photo { order: -1; width: min(100%, 36svh); justify-self: start; }
     .theater[data-staged] .passage-roots h2 { font-size: 2.25rem; margin-bottom: 1.5svh; }
-    .theater[data-staged] .turns { display: grid; font-size: clamp(1rem, 2.2svh, 1.25rem); line-height: 1.45; }
-    .theater[data-staged] .turns > p { grid-area: 1 / 1; margin: 0; }
+    .theater[data-staged] .turns { font-size: clamp(1rem, 2.2svh, 1.25rem); line-height: 1.45; }
+    .theater[data-staged][data-turning] .turns { display: grid; }
+    .theater[data-staged][data-turning] .turns > p { grid-area: 1 / 1; margin: 0; }
     .theater[data-staged] .kindness p { font-size: clamp(1.125rem, 2.7svh, 1.5rem); }
+  }
+  @media (width >= 40rem) and (width < 64rem) {
+    .theater[data-staged] .roots-photo { width: min(100%, 40svh); }
+    .theater[data-staged] .passage-roots h2 { font-size: 2.75rem; }
   }
 
   .dawn { padding-bottom: 40svh; }
@@ -973,9 +982,13 @@
   }
 }
 
+/* The closing footer lies over the last frame. Outside the layer so it outranks the footer's utility classes. */
+main:has(.theater[data-staged]) + footer { background: linear-gradient(rgb(6 8 14 / 0.3), rgb(6 8 14 / 0.65)); text-shadow: 0 1px 8px rgb(6 8 14 / 0.9); }
+main:has(.theater[data-staged]) + footer::before { height: 8rem; background: linear-gradient(transparent, rgb(6 8 14 / 0.3)); pointer-events: none; }
+
 @keyframes kindle { from { opacity: 0; translate: 0 14px; } }
 @keyframes level { from { scale: 1 0.3; } to { scale: 1 1; } }
-@keyframes hero-fade { to { opacity: 0; translate: 0 8svh; } }
+@keyframes hero-fade { to { opacity: 0; pointer-events: none; } }
 @keyframes hero-out { to { opacity: 0; translate: 0 14svh; pointer-events: none; } }
 @keyframes spark { from { opacity: 0; scale: 0; } 60% { scale: 1.8; box-shadow: 0 0 24px 8px rgb(240 160 100 / 0.8); } }
 @keyframes thread { from { scale: 0 1; } }

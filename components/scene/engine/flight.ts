@@ -10,7 +10,7 @@ import type { Body, Lighting } from "./vehicle";
 
 const K = {
   // The camera follows the climb until the ground is gone, then the horizon returns and stays low under the text.
-  limb: [[0, -0.22], [0.03, -0.27], [0.08, -0.55], [0.12, -0.88], [0.14, -0.88], [0.22, -0.42], [0.3, -0.38], [0.48, -0.38], [0.56, -0.42], [0.68, -0.44], [0.76, -0.12], [0.8, -0.1], [0.87, -0.36], [0.94, -0.27], [1, -0.24]],
+  limb: [[0, -0.22], [0.03, -0.27], [0.08, -0.55], [0.12, -0.88], [0.14, -0.88], [0.22, -0.42], [0.3, -0.38], [0.48, -0.38], [0.56, -0.42], [0.68, -0.44], [0.77, -0.3], [0.82, -0.3], [0.87, -0.42], [0.94, -0.27], [1, -0.24]],
   // Nearly flat through the bloom; curvature builds toward orbit.
   radius: [[0.15, 60], [0.3, 14], [0.48, 8], [0.7, 4.5], [1, 2.6]],
   pitch: [[0, 0], [0.03, 0.01], [0.12, 0.14], [0.2, 0.32], [0.3, 0.48], [0.42, 0.78], [0.55, 0.95], [0.75, 1.12], [0.9, 1.2], [1, 1.3]],
@@ -23,7 +23,7 @@ const K = {
   lean: [[0, 0], [0.08, 0.05], [0.16, 0.3], [0.28, 0.12], [0.42, -0.2], [0.55, 0.15], [0.7, 0.25], [0.84, 0.1], [1, 0.3]],
   // Lighting of the Earth: afterglow, daylight, night, then sunrise.
   reach: [[0.2, 1.0], [0.3, 1.1], [0.55, 1.8], [0.68, 1.4], [0.76, 1.1], [0.88, 1.2], [1, 0.85]],
-  depth: [[0.2, 0.12], [0.3, 0.16], [0.45, 0.3], [0.56, 0.9], [0.68, 0.8], [0.75, 0.12], [0.86, 0.2], [1, 0.16]],
+  depth: [[0.2, 0.12], [0.3, 0.16], [0.45, 0.3], [0.56, 0.9], [0.68, 0.8], [0.75, 0.1], [0.86, 0.1], [0.94, 0.18], [1, 0.16]],
   warm: [[0.2, 1], [0.35, 0.9], [0.56, 0.15], [0.68, 0.3], [0.75, 0.9], [1, 1]],
   sunAt: [[0.2, 0.3], [0.3, 0.15], [0.56, 0.5], [0.66, 0.2], [0.74, -0.6]],
   // Over land early on, drifting steadily out over open ocean for sunrise.
@@ -109,18 +109,24 @@ export function flight({ progress: f, time, age, earth, tier }: Input, st: Stage
   else limbY = track(NARROW_LIMB, f);
   // The planet swells gently into the mid-page opening and eases back down.
   if (!st.lane && g && !g.pinned && g.at < 0.95) limbY = mix(limbY, -0.28, 1 - smooth(0.1, 1.0, Math.abs(mid(g))));
-  // On narrow screens the Earth rises into the closing shot only behind the footer text.
+  // The Earth rises into the closing shot only beneath the footer text.
   if (!st.lane && f > 0.84) {
     const limit = Math.max(-0.6, Math.min(limbY, arrival ? arrival.top - 0.14 : BAND));
     limbY = mix(limbY, limit, smooth(0.84, 0.9, f));
+  } else if (st.lane && f > 0.8) {
+    const limit = Math.max(-0.56, Math.min(limbY, arrival ? arrival.top - 0.1 : -0.56));
+    limbY = mix(limbY, limit, smooth(0.81, 0.86, f));
   }
+  // How much of the lower screen a full-width section covers, until its last lines have passed.
+  let behind = 0;
+  if (st.lane) for (const w of st.blocks ?? []) behind = Math.max(behind, smooth(-0.6, -0.2, w.top) * (1 - smooth(-0.45, 0.1, w.bottom)));
 
   // The band is held back while text passes over it.
   const quiet = st.lane ? 0 : smooth(0.45, 0.48, f) * (1 - clearance(g, BAND + 0.1, 0.3));
   const air = 1 - smooth(0.07, 0.28, sky);
   const gone = st.lane ? smooth(0.03, 0.12, f) : follow;
   b.horizon = [st.lane ? Math.min(half * 0.25, st.contentRight) : 0, limbY, track(K.radius, sky)];
-  b.air = [air, 1 + smooth(0.06, 0.27, sky) * 2.4, smooth(0.13, 0.22, sky) * earth * (1 - 0.45 * quiet), mix(3, 1, smooth(0.18, 0.6, f)) + 1.5 * smooth(0.74, 0.8, f) * (1 - smooth(0.84, 0.98, f))];
+  b.air = [air, 1 + smooth(0.06, 0.27, sky) * 2.4, smooth(0.13, 0.22, sky) * earth * (1 - 0.45 * quiet) * (1 - 0.4 * behind), mix(3, 1, smooth(0.18, 0.6, f)) + (st.lane ? 0.5 : 1.5) * smooth(0.74, 0.8, f) * (1 - smooth(0.84, 0.98, f))];
   b.plate = fitDusk(half, ground, padX, time);
 
   // Sun and daylight. Daylight fades, then dawn gathers behind the highlights and opens into the finale.
@@ -131,15 +137,16 @@ export function flight({ progress: f, time, age, earth, tier }: Input, st: Stage
   const anchor = st.lane ? laneX - b.horizon[0] : 0;
   const sunS = dawn ? (st.lane ? half * 0.12 - b.horizon[0] : -half * 0.2) : anchor + track(K.sunAt, f) * (st.lane ? 1 : 0.6);
   const rise = smooth(st.lane ? 0.89 : 0.88, 0.95, f);
-  b.sunGain = (dawn ? 0.8 * smooth(0.75, 0.84, f) + 0.2 * smooth(0.86, 0.96, f) : 1 - smooth(0.68, 0.74, f)) * (1 - 0.3 * quiet);
+  const gather = st.lane ? 0.5 * smooth(0.75, 0.84, f) + 0.5 * smooth(0.86, 0.95, f) : 0.8 * smooth(0.75, 0.84, f) + 0.2 * smooth(0.86, 0.96, f);
+  b.sunGain = (dawn ? gather : 1 - smooth(0.68, 0.74, f)) * (1 - 0.3 * quiet);
   b.sun = [sunS, mix(-0.02, 0.006, rise), track(K.reach, f), rise];
   b.light = [track(K.depth, f), track(K.warm, f), mix(mix(0.9, 1.1, smooth(0.3, 0.55, f)), 1.1, end), dawn ? 0.9 * rise : 0.5];
   const night = smooth(0.68, 0.78, f);
-  b.globe = [track(K.pan, f) + Math.sin(time * 0.03) * 0.015, mix(0.8, 0.75, smooth(0.5, 1, f)), mix(1, 1.5, night) * (1 - 0.4 * rise), 0.15 * smooth(0.2, 0.4, f) * mix(0.6, 1.3, night) * (1 - 0.85 * rise)];
+  b.globe = [track(K.pan, f) + Math.sin(time * 0.03) * 0.015, mix(0.8, 0.75, smooth(0.5, 1, f)), mix(1, 1.5, night) * (1 - 0.4 * rise), 0.15 * smooth(0.2, 0.4, f) * mix(0.6, 1.3, night) * (1 - 0.85 * rise) * (1 - 0.4 * behind)];
   // Cities come on cluster by cluster as the highlights pass.
   b.kindled = 3 * clamp((f - PHASES.cutoff + 0.02) / 0.1) * (1 - smooth(0.88, 0.95, f));
   b.shift = [f * 0.5, f * 0.6];
-    const climb = st.lane ? (f - 0.05) / 0.24 : (st.scroll - 0.12) / 0.85;
+  const climb = st.lane ? (f - 0.05) / 0.24 : (st.scroll - 0.12) / 0.85;
   // On narrow screens the intro begins about 1.45 screens down the page.
   const cover = decks(b, glows, climb, st.aspect, st.lane ? laneX : 0, st.lane ? 0.9 : 0, st.lane ? -9 : st.scroll - 0.95, low);
   // Stars come out only once the clouds are behind.
@@ -162,6 +169,9 @@ export function flight({ progress: f, time, age, earth, tier }: Input, st: Stage
     const len = mix(size, base * track(K.size, f), go);
     let x = mix(start[0], laneX + track(K.drift, f) * laneW, go);
     let y = mix(start[1], track(K.height, f), go);
+    // Keep the nose inside the frame and below the header.
+    const up = (1 - pivot) * len * Math.cos(track(K.pitch, f)) + len * 0.04;
+    y = mix(y, Math.min(y, 0.4 - up), go);
     // Cross in front of the rising sun and settle just beyond it.
     const [sunX, sunY] = sun;
     const cross = clamp((f - 0.91) / 0.09);
@@ -181,23 +191,33 @@ export function flight({ progress: f, time, age, earth, tier }: Input, st: Stage
       pitch = mix(pitch, 1.05, amount);
       edge = mix(edge, left, amount);
     }
-    // Give way to a section that spans the corridor: ride ahead of it, glide out, and come back in beneath it.
+    // Stand back and throttle down while a past role holds the stage.
+    const aside = smooth(0, 1, st.aside ?? 0);
+    if (aside > 0) {
+      x = mix(x, half - Math.min(laneW * 0.3, 0.16), aside);
+      y = mix(y, 0.08, aside);
+      shown *= mix(1, 0.6, aside);
+    }
+    // Give way to a section that spans the corridor: ride ahead of it, recede into the distance, and return beneath it.
     const reach = ship * 0.45;
-    let clear = 1;
+    let clear = 1, far = 0;
     for (const wide of st.blocks ?? []) {
       const center = (wide.top + wide.bottom) / 2 - y, above = center < 0;
       const away = smooth(-0.2, 0.25, above ? wide.top - (y - reach) : y + reach - wide.bottom);
       if (away <= 0) continue;
-      y = above ? Math.max(y, Math.min(wide.top + reach, 0.36)) : Math.min(y, Math.max(wide.bottom - reach, -0.36));
-      x = mix(x, half + ship * 0.8, away);
-      pitch = mix(pitch, 1.4, away);
+      y = above ? Math.max(y, Math.min(wide.top + reach, 0.32)) : Math.min(y, Math.max(wide.bottom - reach, -0.36));
+      x = mix(x, half - ship * 0.35, away);
+      pitch = mix(pitch, 1.3, away);
+      far = Math.max(far, away);
       // Fully gone before the switch to the other side.
-      clear = Math.min(clear, (1 - smooth(0.55, 0.95, away)) * smooth(0.02, 0.15, Math.abs(center)));
+      clear = Math.min(clear, (1 - smooth(0.3, 0.85, away)) * smooth(0.02, 0.15, Math.abs(center)));
     }
+    shown *= mix(1, 0.3, far);
     const dist = mix(1.8, 1.3, smooth(0.08, 0.4, f));
-    c = { at: [x, y], pivot, len: shown, pitch, roll, lean, dist, bloom: mix(4, 3, smooth(0.3, 0.38, f)) * Math.min(1, 0.32 / shown), opened, gain: mix(1, 0.6, st.dock?.amount ?? 0), scrim: 0.85 * smooth(0.04, 0.1, f), wake: [laneX - laneW * 0.7, limbY + 0.08], alpha: clear };
+    const gain = mix(1, 0.6, st.dock?.amount ?? 0) * mix(1, 0.3, aside);
+    c = { at: [x, y], pivot, len: shown, pitch, roll, lean, dist, bloom: mix(4, 3, smooth(0.3, 0.38, f)) * Math.min(1, 0.32 / shown), opened, gain, plume: mix(1, 0.45, aside), scrim: 0.85 * smooth(0.04, 0.1, f), wake: [laneX - laneW * 0.7, limbY + 0.08], alpha: clear * mix(1, 0.55, aside) };
     // Behind a full-width section the planet shows across the whole screen.
-    const wide = 1 - clear;
+    const wide = Math.max(1 - clear, behind);
     b.shade = [edge, 0.85 * smooth(0.03, 0.1, f) * (1 - 0.7 * end) * (1 - wide)];
   } else {
     c = narrowCraft(f, st, g, { at: start, pivot, len: size, pitch: 0, roll, lean, bloom: 2, opened, scrim: 0.7 }, limbY, time);

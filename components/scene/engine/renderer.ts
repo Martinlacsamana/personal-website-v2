@@ -311,7 +311,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
     load(name, image) {
       const old = textures.get(name);
       if (old) gl.deleteTexture(old);
-      textures.set(name, createTexture(gl, image, name === "glints", name !== "dusk" && name !== "galaxy"));
+      textures.set(name, createTexture(gl, image, name === "glints", name !== "dusk"));
     },
     has: (name) => textures.has(name),
     loadModel: vehicle.load,

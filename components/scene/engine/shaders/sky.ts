@@ -138,7 +138,23 @@ vec3 globe(float s, float depth) {
   return c * (1.0 - smoothstep(0.45, 0.75, depth * uGlobe.y) * 0.8);
 }
 
+vec3 hash3(vec2 p) {
+  vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+  q += dot(q, q.yxz + 33.33);
+  return fract((q.xxy + q.yzz) * q.zyx);
+}
+
+// Fine unresolved starlight, one point per cell, so the galaxy stays crisp however far it is enlarged.
+float dust(vec2 g, float cells, float density) {
+  vec2 q = g * cells;
+  vec3 r = hash3(floor(q));
+  if (r.z > density) return 0.0;
+  vec2 o = (fract(q) - 0.25 - r.xy * 0.5) / cells * uRes.y;
+  return exp(-dot(o, o) * 1.6) * (0.3 + 0.7 * fract(r.z * 91.7));
+}
+
 void main() {
+  float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   vec2 p = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
   vec2 hz = horizon(p);
   float h = hz.x, s = hz.y;
@@ -150,7 +166,22 @@ void main() {
     if (h > -aa) {
       vec2 g = (p + uView.xy * 0.5) / vec2(2.4, 1.35);
       float wash = mix(1.0, smoothstep(0.15, 1.1, length(p - sunPos())), uSun.w);
-      above += textureLod(uGalaxy, vec2(g.x + 0.5, 0.5 - g.y), 0.0).rgb * uGlobe.w * wash;
+      if (uGlobe.w > 0.0) {
+        // Stored as a square root to keep precision in the darks. A sub-texel jitter hides compression blocks.
+        vec2 size = vec2(textureSize(uGalaxy, 0));
+        vec2 texel = 1.0 / size;
+        float lod = max(log2(size.y / (1.35 * uRes.y)), 0.0);
+        vec2 jitter = (vec2(grain, fract(grain * 7.31 + 0.37)) - 0.5) * texel * 1.5;
+        vec3 gal = textureLod(uGalaxy, vec2(g.x + 0.5, 0.5 - g.y) + jitter, lod).rgb;
+        gal *= gal;
+        float dense = dot(gal, vec3(0.3, 0.6, 0.1));
+        if (dense > 0.02) {
+          vec2 at = p + uView.xy * 0.5;
+          float stars = dust(at, 150.0, sat(dense * 2.2)) + dust(at + 3.7, 260.0, sat(dense * 2.6)) * 0.6;
+          gal += vec3(1.0, 0.94, 0.88) * stars * 0.35;
+        }
+        above += gal * uGlobe.w * wash;
+      }
       above += atmosphere(s, max(h, 0.0)) * uAir.z;
     }
     if (h < aa) below = mix(c, globe(s, max(-h, 0.0)), uAir.z);
@@ -210,7 +241,9 @@ void main() {
       if (nv > 0.0) {
         float nu = 0.5 + (p.x - uDeckMove.x * 0.5) / (uDeck.y * 1.25) - travel * 0.06;
         vec4 n = textureLod(uClouds, vec2(clamp(nu, 0.002, 0.998), (722.0 + clamp(nv, 0.0, 0.99) * 396.0) / 1120.0), 0.0);
-        d = d * (1.0 - n.a * uDeckMove.w) + n.rgb * 0.95 * uDeckMove.w;
+        // Premultiplied. The feathered rim takes on the light of the sea behind it.
+        vec3 bank = mix(d * n.a, n.rgb * 0.95, smoothstep(0.1, 0.9, n.a));
+        d = d * (1.0 - n.a * uDeckMove.w) + bank * uDeckMove.w;
       }
     }
     // Keep text below the open sky readable.
@@ -243,8 +276,9 @@ void main() {
     float r2 = dot(o, o);
     if (r2 < 1.0) c += uGlowCol[i].rgb * exp(-r2 * 5.0) * (1.0 - smoothstep(0.6, 1.0, sqrt(r2))) * (1.0 - k * uGlowCol[i].w);
   }
-  float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-  outColor = vec4(c + (n - 0.5) / 255.0, 1.0);
+  // Triangular dither against banding in the darks.
+  float grain2 = fract(grain * 13.17 + dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)));
+  outColor = vec4(c + (grain + grain2 - 1.0) / 255.0, 1.0);
 }`;
 
 /** Stars as points, so they stay crisp at any resolution. */

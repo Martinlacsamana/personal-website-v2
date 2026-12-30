@@ -18,6 +18,8 @@ export type Craft = {
   bloom: number;
   scrim: number;
   gain?: number;
+  /** Scales the length of the open plume. */
+  plume?: number;
   /** 0..1 how far the plume has opened. */
   opened: number;
   /** Where a lingering exhaust trail leads, if anywhere. */
@@ -85,7 +87,7 @@ function draw(out: Sprite[], bodies: Body[], c: Craft, f: number, thrust: number
     const bloom = c.opened;
     const room = Math.max(0.15, ((nozzle[1] - floor) / len) * 1.15);
     const flame = Math.min(1.7 * flick, room);
-    const length = mix(flame, mix(1.1, c.bloom, bloom), open) * mix(0.4, 1, thrust);
+    const length = mix(flame, mix(1.1, c.bloom, bloom) * (c.plume ?? 1), open) * mix(0.4, 1, thrust);
     const spread = mix(0.5, mix(0.28, 1, bloom), open);
     if (open < 1) {
       out.push({ ...glow(along(nozzle, pitch, -flame * len * 0.3), [len * 1.1, flame * len * 1.8], FIRE, 0.2 * thrust * (1 - open), pitch), scrim });
@@ -138,6 +140,18 @@ function draw(out: Sprite[], bodies: Body[], c: Craft, f: number, thrust: number
     // Cold-gas thrusters start the flip.
     const flip = smooth(0.12, 0.2, sep) * (1 - smooth(0.35, 0.5, sep));
     if (flip > 0.01) out.push(gas(along(pos, turn, len * 0.25, len * 0.04), turn + Math.PI / 2, len * 0.12, len * 0.25, flip * 0.7, sep * 4));
+    // Vapor vents from the open top as it turns, and a few engines relight briefly to start it home.
+    const vent = smooth(0.2, 0.3, sep) * (1 - smooth(0.55, 0.75, sep));
+    if (vent > 0.01) {
+      out.push(gas(along(pos, turn, len * 0.28), turn, len * 0.16, len * 0.4, vent * 0.45, sep * 5 + 1));
+      out.push(gas(along(pos, turn, -len * 0.2, -len * 0.04), turn - Math.PI / 2, len * 0.1, len * 0.22, vent * 0.5, sep * 4 + 2));
+    }
+    const relight = smooth(0.4, 0.5, sep) * (1 - smooth(0.62, 0.78, sep));
+    if (relight > 0.01) {
+      const tail = along(pos, turn, -BOOSTER_MID * len * Math.cos(lean + sep * 0.5));
+      out.push(jet(tail, turn, len * 0.6, 0.9, 0.3, 1, { alpha: relight * 0.5, scrim }));
+      out.push(glow(tail, len * 0.3, [1, 0.7, 0.45], relight * 0.6));
+    }
   }
   bodies.push({ part: "ship", at, pivot, len, pitch, lean, roll, dist, light: lit });
 }

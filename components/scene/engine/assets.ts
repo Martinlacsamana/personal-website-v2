@@ -3,7 +3,7 @@ import { parseModel } from "./model";
 import type { Renderer, TextureName } from "./renderer";
 
 /** Bump when files in public/scene change, since browsers cache them. */
-const ASSET_VERSION = 8;
+const ASSET_VERSION = 9;
 
 const NEEDS: Record<ShotName, TextureName[]> = {
   flight: ["dusk", "smoke", "flame", "clouds", "burst", "trail", "tower", "shore", "glints", "galaxy"],
@@ -31,7 +31,7 @@ const decode = (blob: Blob) => createImageBitmap(blob, { premultiplyAlpha: "prem
 /** Loads each shot's textures once and swaps the Earth plates between shots. */
 export function createAssets(renderer: Renderer, light: boolean, on: { ready: () => void; globe: (shot: ShotName) => void; model: () => void; fail: () => void }) {
   const plateSize = light ? 1536 : 4096;
-  const fileFor = (name: TextureName) => (name === "dusk" ? `dusk-${light ? 1280 : 2560}` : name);
+  const fileFor = (name: TextureName) => (name === "dusk" ? `dusk-${light ? 1280 : 2560}` : name === "galaxy" && !light ? "galaxy-2560" : name);
   const loading = new Map<string, Promise<void>>();
   const plates = new Map<string, Promise<Blob[]>>();
   let shot: ShotName | null = null, globe = "", wanted = "", disposed = false, modeled = false, staged = false;

@@ -9,7 +9,7 @@ import type { Body, Lighting } from "./vehicle";
 const SUN: Vec3 = [-0.3, 0.85, 0.45];
 const LIGHT: Lighting = {
   key: SUN, keyCol: [3.6, 3.4, 3.2], rim: [0.7, -0.6, -0.4], rimCol: [0.35, 0.5, 0.85],
-  sky: [0.02, 0.022, 0.03], ground: [0.008, 0.01, 0.015], band: [0.7, 0.66, 0.64], under: [0, 0, 0], frost: 0,
+  sky: [0.03, 0.032, 0.042], ground: [0.022, 0.025, 0.034], band: [0.7, 0.66, 0.64], under: [0, 0, 0], frost: 0,
 };
 
 const rand = random(21);
@@ -42,8 +42,9 @@ export function lost({ time, age, pointer, spin, homeward, depart }: Input, st: 
   const shipLen = st.stacked ? Math.min(room * 0.75, st.aspect * 0.85) : Math.min(0.95, Math.max(0.6, (half - st.heroRight) * 0.9), half * 1.2);
   const rest: Vec2 = st.stacked ? [half * 0.1, st.heroTop + room * 0.42] : [Math.max(half * 0.45, st.heroRight + shipLen * 0.5), -0.06];
 
-  // Earth waits far across the frame.
-  const home: Vec2 = st.stacked ? [-half * 0.6, 0.36] : [-half * 0.62, 0.27];
+  // Earth waits far across the frame, or beyond the ship where the copy reaches high, as on a phone held sideways.
+  const crowded = !st.stacked && st.heroTop > 0.15;
+  const home: Vec2 = st.stacked ? [-half * 0.6, 0.36] : crowded ? [half - 0.16, 0.16] : [-half * 0.62, 0.27];
   const earth: Vec2 = [mix(home[0], 0, arrive * 0.6) + pointer[0] * 0.006, mix(home[1], 0, arrive * 0.6) + pointer[1] * 0.006];
   const earthSize = 0.09 * (1 + arrive * arrive * 1.5);
   out.push(glow(earth, earthSize * 2.2, [0.3, 0.5, 1], 0.2 + arrive * 0.3));

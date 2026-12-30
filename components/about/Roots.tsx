@@ -22,7 +22,7 @@ export function Roots() {
             </div>
           </div>
           <div className="roots-photo">
-            <Photo photo={roots.photo} sizes="(min-width: 1024px) 50vw, 100vw" className="photo-warm" />
+            <Photo photo={roots.photo} sizes="(min-width: 1024px) 50vw, (min-width: 640px) 60vw, 100vw" className="photo-warm" />
           </div>
         </div>
       </section>
