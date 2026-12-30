@@ -90,46 +90,10 @@ export async function jumpAndSettle(page: Page, target: Locator, offset: number)
   await advance(page, 100);
 }
 
-/**
- * Prepares frozen-mode captures. Call before page.goto().
- * - The fake clock starts a few ms off its 16ms frame grid, which shifts
- *   mid-animation frames between runs, so frames run on a fixed 16ms timer.
- * - Scroll anchoring moves the page unpredictably when the navbar resizes.
- */
-export async function steadyFrames(page: Page) {
-  await page.addInitScript(() => {
-    window.requestAnimationFrame = (callback) =>
-      window.setTimeout(() => callback(performance.now()), 16);
-    window.cancelAnimationFrame = (id) => window.clearTimeout(id);
-    document.addEventListener(
-      "readystatechange",
-      () => {
-        document.documentElement.style.overflowAnchor = "none";
-      },
-      { once: true },
-    );
-  });
-}
-
-/**
- * Captures the viewport at each of the given times, counted from now.
- * Each capture follows a forced repaint, because Chromium otherwise
- * rasterizes text that is mid-transform differently between runs.
- */
+/** Captures the viewport at each of the given times, counted from now. */
 export async function frames(page: Page, name: string, times: number[]) {
   await markTime(page);
-  let elapsed = 0;
-  for (const ms of times) {
-    await advance(page, ms - elapsed);
-    elapsed = ms;
-    for (const visibility of ["hidden", ""]) {
-      await page.evaluate((value) => {
-        document.body.style.visibility = value;
-      }, visibility);
-      if (visibility) await page.screenshot({ clip: { x: 0, y: 0, width: 1, height: 1 } });
-    }
-    await snapAt(page, `${name}-${ms}`, ms);
-  }
+  for (const ms of times) await snapAt(page, `${name}-${ms}`, ms);
 }
 
 export async function expectRevealed(target: Locator) {

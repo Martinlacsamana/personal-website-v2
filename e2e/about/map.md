@@ -44,7 +44,7 @@ Nothing on these routes responds to `prefers-reduced-motion`. "Inset" is how far
 | Lamp glow and line | 8rem and 15rem wide (to 16rem and 30rem) | 300ms | 800ms | easeInOut | In view, replays |
 | Hero heading | y +100px, opacity 0.5 | 300ms | 800ms | easeInOut | In view, replays |
 | Hero arrow | Opacity 0.5 (the y +100px slide is overridden by the bounce) | 300ms | 800ms | easeInOut | In view, replays |
-| Hero arrow bounce | Tailwind `animate-bounce` | none | 1000ms loop | Tailwind default | Always |
+| Hero arrow bounce | y -8px | none | 1000ms loop | cubic-bezier(0.8, 0, 1, 1) down, cubic-bezier(0, 0, 0.2, 1) up | Always |
 | Intro | y +30px, opacity 0 | none | 800ms | easeOut | Once, 80px inset |
 | "I lead with love." | y +30px, opacity 0 | none | 700ms | easeOut | Once, 80px inset |
 | Cards | y +40px, opacity 0 | 0, 150, 300ms | 600ms | easeOut | Once, 60px inset |
@@ -55,11 +55,11 @@ Nothing on these routes responds to `prefers-reduced-motion`. "Inset" is how far
 | Quote | y +20px, opacity 0 | 150ms | 700ms | easeOut | Once, 40px inset |
 | Divider | scaleX 0, opacity 0 | 300ms | 800ms | easeOut | Once, no inset |
 | Card hover lift and shadow | Rest position | 0, 150, 300ms | 600ms | easeOut | Pointer enter and leave |
-| Hover gradients and glows | Opacity | none | 500ms | CSS ease | Pointer enter and leave |
+| Hover gradients and glows | Opacity | none | 500ms | cubic-bezier(0.4, 0, 0.2, 1) | Pointer enter and leave |
 
 ## Coverage
 
 - `background.e2e.spec.ts`, `for-sina.e2e.spec.ts`: content, order, reveals, layout, arrow scroll, card hover.
 - `about.visual.spec.ts`: full pages, every hover state, and the view after clicking the arrow. Interactive states capture the whole viewport.
-- Color schemes: daisyUI follows the OS scheme. Captures use the dark scheme, and each full page is also captured in the light scheme on desktop. Today only the `<html>` background behind the page differs.
-- `background.motion.spec.ts`: key frames on desktop and mobile. Tablet is skipped because timing doesn't vary by width. `steadyFrames` and `frames` in `helpers.ts` work around timing and repaint jitter in the shared harness.
+- Color schemes: the site theme follows the OS scheme. Captures are pinned to the dark scheme, and each full page is also captured in the light scheme on desktop. `../theme/color-scheme.visual.spec.ts` covers both schemes at every width.
+- `background.motion.spec.ts`: key frames on desktop and mobile. Tablet is skipped because timing doesn't vary by width.

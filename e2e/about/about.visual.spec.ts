@@ -11,14 +11,12 @@ import {
   scrollArrow,
   scrollToY,
   snapViewport,
-  steadyFrames,
 } from "./helpers";
 
-// daisyUI follows the OS color scheme, so each page is captured in both.
+// The site theme follows the OS color scheme, so each page is captured in both.
 test.use({ colorScheme: "dark" });
 
 async function snapBothSchemes(page: Page, name: string) {
-  await steadyFrames(page);
   await page.goto(`/${name}`);
   await settle(page);
   await snap(page, `${name}-dark`);
