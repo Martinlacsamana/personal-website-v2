@@ -1,13 +1,21 @@
 import type { WorkImage } from "./types";
 
-export type Experience = {
-  /** Stable anchor for links to this role. */
+/** A year (2024) or a month ("2026-08"). */
+export type Period = number | `${number}-${number}`;
+
+export type Role = {
+  title: string;
+  start: Period;
+  /** Leave out for a current role. */
+  end?: Period;
+  /** One standout result from this role. */
+  highlight?: string;
+};
+
+type Company = {
+  /** Stable anchor for links to this entry. */
   id: string;
   company: string;
-  title: string;
-  start: number;
-  /** Leave out for a current role. */
-  end?: number;
   summary: string[];
   stack?: string[];
   image?: WorkImage;
@@ -15,6 +23,9 @@ export type Experience = {
   /** Shown in place of a link, for example "Under construction". */
   status?: string;
 };
+
+/** One title at a company, or several (`roles`, oldest first) grouped under one summary. */
+export type Experience = Company & ((Role & { roles?: never }) | { roles: Role[]; title?: never; start?: never; end?: never });
 
 /** Oldest first, so the career climbs with the flight. */
 export const experience: Experience[] = [
@@ -73,11 +84,25 @@ export const experience: Experience[] = [
     id: "cursor",
     company: "Cursor",
     title: "Field Engineer",
-    start: 2026,
-    summary: [
-      "Enabling engineering teams to build fast and reliably with Cursor.",
-    ],
+    start: "2026-07",
+    end: "2026-08",
+    summary: ["Acquired by SpaceXAI for $60B."],
     image: { src: "/images/cursor.webp", alt: "The Cursor logo over a painted landscape", width: 1600, height: 900, kind: "artwork" },
     href: "https://cursor.com",
+  },
+  {
+    id: "spacex",
+    company: "SpaceX Super Intelligence",
+    roles: [
+      {
+        title: "Field Engineer",
+        start: "2026-08",
+        end: "2026-11",
+        highlight: "Led a Grok Bot 101 session with 3k viewers live and 114k views on YouTube.",
+      },
+      { title: "Field Engineer II", start: "2026-11" },
+    ],
+    summary: ["Enabling teams to move faster and more reliably with AI."],
+    image: { src: "/images/spacex.webp", alt: "Long exposure of a launch arcing across a twilight sky", width: 1280, height: 720, kind: "artwork", focus: "50% 40%" },
   },
 ];

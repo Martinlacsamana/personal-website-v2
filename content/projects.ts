@@ -1,4 +1,4 @@
-import type { CoverArt, WorkImage } from "./types";
+import type { WorkImage } from "./types";
 
 export type ProjectLink = { kind: "code" | "demo" | "website"; href: string };
 
@@ -9,9 +9,8 @@ export type Project = {
   stack: string[];
   /** The first link is the primary one. */
   links: ProjectLink[];
+  /** A drawn orbit stands in when there is no image. */
   image?: WorkImage;
-  /** Line drawing used when there is no image. */
-  cover?: CoverArt;
   /** Spans the full width of the gallery. */
   featured?: boolean;
 };
@@ -26,7 +25,7 @@ export const projects: Project[] = [
     links: [
       { kind: "code", href: "https://github.com/Martinlacsamana/my-assistant" },
     ],
-    cover: "waveform",
+    image: { src: "/images/jarvis.webp", alt: "Glowing sound wave in blue and amber light", width: 1152, height: 864, kind: "artwork" },
     featured: true,
   },
   {
@@ -38,7 +37,7 @@ export const projects: Project[] = [
     links: [
       { kind: "code", href: "https://github.com/Martinlacsamana/interview-prep-assistant" },
     ],
-    cover: "chat",
+    image: { src: "/images/interview-prep.webp", alt: "Frosted glass chat bubbles holding code brackets", width: 1152, height: 864, kind: "artwork" },
   },
   {
     id: "patent-analyzer",
@@ -50,7 +49,7 @@ export const projects: Project[] = [
       { kind: "demo", href: "https://www.youtube.com/watch?v=6zexBGYYj_w" },
       { kind: "code", href: "https://github.com/Martinlacsamana/patent-analyzer" },
     ],
-    image: { src: "/images/patent-analyzer.webp", alt: "Patent Analyzer upload screen", width: 1100, height: 804, kind: "screenshot" },
+    image: { src: "/images/patent-analyzer.webp", alt: "Patent Analyzer upload screen", width: 1050, height: 660, kind: "screenshot" },
   },
   {
     id: "github-analyzer",
@@ -61,7 +60,7 @@ export const projects: Project[] = [
     links: [
       { kind: "code", href: "https://github.com/Martinlacsamana/learning-log" },
     ],
-    cover: "commits",
+    image: { src: "/images/commit-analyzer.webp", alt: "Grid of tiles with a branching line of light", width: 1152, height: 864, kind: "artwork" },
   },
   {
     id: "learnify",

@@ -1,12 +1,11 @@
 import { beat, PHASES } from "@/components/scene/phases";
-import { Arrow } from "@/components/ui/Icon";
+import { Arrow, Icon } from "@/components/ui/Icon";
 import { Media } from "@/components/ui/Media";
 import { OutLink } from "@/components/ui/OutLink";
 import { Section } from "@/components/ui/Section";
 import { Stack } from "@/components/ui/Stack";
 import { sections } from "@/content/intro";
 import { projects, type Project, type ProjectLink } from "@/content/projects";
-import { Expandable } from "./Expandable";
 
 const GALLERY_LIMIT = 8;
 const LINK_LABEL: Record<ProjectLink["kind"], string> = { code: "Code", demo: "Watch demo", website: "Visit site" };
@@ -30,13 +29,13 @@ function Links({ project }: { project: Project }) {
 function Card({ project }: { project: Project }) {
   const wide = project.featured;
   return (
-    <article data-reveal className={`group grid content-start gap-6 ${wide ? "md:grid-cols-[1.4fr_1fr] md:items-center md:gap-10" : ""}`}>
-      <Media image={project.image} cover={project.cover} href={project.links[0]?.href}
-        sizes={wide ? "(min-width: 768px) 45vw, 100vw" : "(min-width: 768px) 35vw, 100vw"}
-        className={wide ? "aspect-[16/10]" : "aspect-[16/10] md:aspect-[3/2]"} />
-      <div className="space-y-3">
+    <article data-reveal className={`group grid content-start gap-5 md:gap-6 ${wide ? "md:grid-cols-[1.3fr_1fr] md:items-center md:gap-12" : ""}`}>
+      <Media image={project.image} href={project.links[0]?.href}
+        sizes={wide ? "(min-width: 768px) 45vw, 85vw" : "(min-width: 768px) 35vw, 85vw"}
+        className="aspect-[16/10] md:aspect-[3/2]" />
+      <div className="space-y-2 md:space-y-3">
         <h3 className={wide ? "title" : "text-lead font-[450] leading-tight tracking-tight"}>{project.title}</h3>
-        <Expandable paragraphs={[project.description]} />
+        <p className="text-ink-2">{project.description}</p>
         <Stack items={project.stack} />
         <Links project={project} />
       </div>
@@ -52,10 +51,10 @@ export function Projects() {
   const more = projects.slice(GALLERY_LIMIT);
   return (
     <Section id="projects" {...sections.projects} {...beat(PHASES.cutoff)}>
-      <div className="space-y-14 md:space-y-20">
-        {featured.map((p) => <Card key={p.id} project={p} />)}
-        <ul className="grid gap-x-10 gap-y-14 md:grid-cols-2 md:gap-y-20 md:pb-24">
-          {rest.map((p) => <li key={p.id} className="md:even:translate-y-24"><Card project={p} /></li>)}
+      <div className="space-y-12 md:space-y-20">
+        <p className="label -mt-3 mb-5 flex items-center gap-2 md:hidden" aria-hidden="true">{gallery.length} projects · swipe <Icon name="right" /></p>
+        <ul className="gallery" aria-label="Projects">
+          {[...featured, ...rest].map((p) => <li key={p.id} data-wide={p.featured || undefined}><Card project={p} /></li>)}
         </ul>
         {more.length > 0 && (
           <ul className="border-t border-line">

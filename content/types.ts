@@ -16,6 +16,4 @@ export type WorkImage = Photo & {
   focus?: string;
 };
 
-export type CoverArt = "waveform" | "chat" | "commits" | "orbit";
-
 export type ExternalLink = { label: string; href: string };
