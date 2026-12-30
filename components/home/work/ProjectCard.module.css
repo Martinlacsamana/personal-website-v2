@@ -1,4 +1,0 @@
-/* Tailwind has no utility for this duration with the plain `ease` curve. */
-.image {
-  transition: transform 0.5s ease;
-}

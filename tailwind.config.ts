@@ -12,6 +12,7 @@ import {
   scale,
   spacing,
   transitionProperty,
+  transitionTimingFunction,
   zIndex,
 } from "./styles/tokens";
 
@@ -29,6 +30,7 @@ const config: Config = {
       scale,
       zIndex,
       transitionProperty,
+      transitionTimingFunction,
       keyframes,
       animation,
     },

@@ -106,3 +106,7 @@ export const keyframes = {
 export const animation = {
   blink: "blink 0.75s steps(40) infinite",
 };
+
+export const transitionTimingFunction = {
+  standard: "ease",
+};

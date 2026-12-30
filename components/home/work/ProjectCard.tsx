@@ -1,7 +1,5 @@
 import { Github, Globe, PlayCircle, type LucideIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
 import type { Project, ProjectLinkType } from "./content";
-import styles from "./ProjectCard.module.css";
 
 const LINK_TYPES: Record<ProjectLinkType, { icon: LucideIcon; label: string }> = {
   github: { icon: Github, label: "Github" },
@@ -30,7 +28,7 @@ export default function ProjectCard({ project }: { project: Project }) {
     <div className="project-card group flex flex-col h-full overflow-hidden rounded-xl border border-panel-border bg-panel text-foreground shadow transition-all duration-300 hover:border-highlight-strong">
       <div className="relative overflow-hidden aspect-video">
         <div
-          className={cn("w-full h-full bg-cover bg-center scale-100 group-hover:scale-105", styles.image)}
+          className="w-full h-full bg-cover bg-center scale-100 transition-transform duration-500 ease-standard group-hover:scale-105"
           style={{ backgroundImage: `url(${project.image})` }}
         />
       </div>
