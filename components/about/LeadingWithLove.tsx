@@ -16,7 +16,7 @@ function Card({ card, index }: { card: LoveCard; index: number }) {
   return (
     <motion.div
       // whileHover shares this transition, including the stagger delay.
-      {...reveal({ y: 40, duration: 0.6, delay: index * CARD_STAGGER, margin: "-60px" })}
+      {...reveal({ y: 40, duration: "quick", delay: index * CARD_STAGGER, inset: "base" })}
       whileHover={{
         y: CARD_HOVER_LIFT,
         boxShadow: `0 20px 40px -12px rgba(${card.glowRgb}, 0.25)`,
@@ -47,7 +47,7 @@ export default function LeadingWithLove() {
   return (
     <Section className="py-16" contentClassName="flex flex-col space-y-8">
       <SectionHeading
-        {...reveal({ y: 30, duration: 0.7, margin: "-80px" })}
+        {...reveal({ y: 30, duration: "base", inset: "deep" })}
         accent="love"
         accentClassName="from-cyan-400 to-cyan-300"
         suffix="."
@@ -62,7 +62,7 @@ export default function LeadingWithLove() {
       </div>
 
       <motion.div
-        {...reveal({ y: 30, duration: 0.7, delay: 0.1, margin: "-60px" })}
+        {...reveal({ y: 30, duration: "base", delay: "short", inset: "base" })}
         className="relative border-l-2 border-cyan-500/40 pl-6"
       >
         <div className="absolute bottom-0 left-0 top-0 w-px bg-gradient-to-b from-cyan-400/60 via-cyan-500/20 to-transparent" />
