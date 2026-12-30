@@ -1,11 +1,11 @@
 "use client"
 import React from "react"
 import { motion } from "framer-motion"
+import Section from "./Section"
 
 const PersonalityIntro = () => {
   return (
-    <div id="background-intro" className="flex flex-col items-center justify-center w-full py-20 px-4 bg-background scroll-mt-32">
-      <div className="w-full max-w-4xl mx-auto">
+    <Section id="background-intro" className="py-20 scroll-mt-32">
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -18,8 +18,7 @@ const PersonalityIntro = () => {
             and perpetually <span className="text-slate-400 underline">caffeinated</span>. Most importantly...
           </h2>
         </motion.div>
-      </div>
-    </div>
+    </Section>
   )
 }
 

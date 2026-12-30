@@ -1,6 +1,7 @@
 "use client"
 import React from "react"
 import { motion } from "framer-motion"
+import Section from "./Section"
 import { brandRgb } from "@/styles/tokens"
 
 const cards = [
@@ -38,8 +39,7 @@ const cards = [
 
 const LeadingWithLove = () => {
   return (
-    <div className="flex flex-col items-center justify-center w-full py-16 px-4 bg-background">
-      <div className="w-full max-w-4xl mx-auto flex flex-col space-y-8">
+    <Section className="py-16" contentClassName="flex flex-col space-y-8">
         <motion.h2
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -95,8 +95,7 @@ const LeadingWithLove = () => {
             Love fuels everything I do. My goal is simple: to leave the world better than I found it — for those I love, and for the family I hope to raise. And I believe <span className="text-foreground font-semibold">software can spark change far beyond what I could ever do alone.</span>
           </p>
         </motion.div>
-      </div>
-    </div>
+    </Section>
   )
 }
 

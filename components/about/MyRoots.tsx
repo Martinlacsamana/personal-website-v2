@@ -1,12 +1,12 @@
 "use client"
 import React from "react"
 import { motion } from "framer-motion"
+import Section from "./Section"
 import Image from "next/image"
 
 const MyRoots = () => {
   return (
-    <div className="flex flex-col items-center justify-center w-full py-24 px-4 bg-background">
-      <div className="w-full max-w-4xl mx-auto">
+    <Section className="py-24">
         <div className="flex flex-col md:flex-row gap-14 items-center">
           <motion.div
             initial={{ opacity: 0, x: -30 }}
@@ -51,8 +51,7 @@ const MyRoots = () => {
             </div>
           </motion.div>
         </div>
-      </div>
-    </div>
+    </Section>
   )
 }
 

@@ -1,12 +1,12 @@
 "use client"
 import React from "react"
 import { motion } from "framer-motion"
+import Section from "./Section"
 import Image from "next/image"
 
 const ChildhoodPhoto = () => {
   return (
-    <div className="flex flex-col items-center justify-center w-full py-24 px-4 bg-background">
-      <div className="w-full max-w-4xl mx-auto">
+    <Section className="py-24">
         <div className="flex flex-col items-center space-y-12">
           <motion.div
             initial={{ opacity: 0, scale: 0.96 }}
@@ -48,8 +48,7 @@ const ChildhoodPhoto = () => {
             <div className="h-px w-1/3 bg-gradient-to-r from-transparent via-cyan-500/60 to-transparent" />
           </motion.div>
         </div>
-      </div>
-    </div>
+    </Section>
   )
 }
 
