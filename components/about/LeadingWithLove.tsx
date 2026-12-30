@@ -64,7 +64,7 @@ const LeadingWithLove = () => {
                 y: -6,
                 boxShadow: `0 20px 40px -12px rgba(${card.glowRgb}, 0.25)`,
               }}
-              className={`relative rounded-2xl p-5 backdrop-blur-md bg-foreground/4 border ${card.borderClass} overflow-hidden group transition-colors duration-300`}
+              className={`relative rounded-2xl p-5 backdrop-blur-md bg-foreground/4 border ${card.borderClass} overflow-hidden group`}
             >
               <div className={`absolute inset-0 bg-gradient-to-br ${card.bgGradient} to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none`} />
 
