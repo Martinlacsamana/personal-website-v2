@@ -1,6 +1,7 @@
 "use client"
 import React from "react"
 import { motion } from "framer-motion"
+import { reveal } from "./reveal"
 import Section from "./Section"
 import { brandRgb } from "@/styles/tokens"
 
@@ -41,10 +42,7 @@ const LeadingWithLove = () => {
   return (
     <Section className="py-16" contentClassName="flex flex-col space-y-8">
         <motion.h2
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-80px" }}
-          transition={{ duration: 0.7, ease: "easeOut" }}
+          {...reveal({ y: 30, duration: 0.7, margin: "-80px" })}
           className="text-2xl md:text-4xl font-light tracking-tight"
         >
           <span className="text-foreground">I lead with </span>
@@ -56,10 +54,7 @@ const LeadingWithLove = () => {
           {cards.map((card, i) => (
             <motion.div
               key={card.color}
-              initial={{ opacity: 0, y: 40 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-60px" }}
-              transition={{ duration: 0.6, delay: i * 0.15, ease: "easeOut" }}
+              {...reveal({ y: 40, duration: 0.6, delay: i * 0.15, margin: "-60px" })}
               whileHover={{
                 y: -6,
                 boxShadow: `0 20px 40px -12px rgba(${card.glowRgb}, 0.25)`,
@@ -80,10 +75,7 @@ const LeadingWithLove = () => {
         </div>
 
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-60px" }}
-          transition={{ duration: 0.7, delay: 0.1, ease: "easeOut" }}
+          {...reveal({ y: 30, duration: 0.7, delay: 0.1, margin: "-60px" })}
           className="relative pl-6 border-l-2 border-cyan-500/40"
         >
           <div className="absolute left-0 top-0 bottom-0 w-px bg-gradient-to-b from-cyan-400/60 via-cyan-500/20 to-transparent" />

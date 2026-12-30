@@ -1,16 +1,14 @@
 "use client"
 import React from "react"
 import { motion } from "framer-motion"
+import { reveal } from "./reveal"
 import Section from "./Section"
 
 const PersonalityIntro = () => {
   return (
     <Section id="background-intro" className="py-20 scroll-mt-32">
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-80px" }}
-          transition={{ duration: 0.8, ease: "easeOut" }}
+          {...reveal({ y: 30, duration: 0.8, margin: "-80px" })}
           className="flex flex-col items-center"
         >
            <h2 className="text-center text-2xl lg:text-4xl font-light tracking-tight text-foreground">

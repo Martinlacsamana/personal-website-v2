@@ -1,6 +1,7 @@
 "use client"
 import React from "react"
 import { motion } from "framer-motion"
+import { reveal } from "./reveal"
 import Section from "./Section"
 import Image from "next/image"
 
@@ -9,10 +10,7 @@ const MyRoots = () => {
     <Section className="py-24">
         <div className="flex flex-col md:flex-row gap-14 items-center">
           <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, margin: "-80px" }}
-            transition={{ duration: 0.7, ease: "easeOut" }}
+            {...reveal({ x: -30, duration: 0.7, margin: "-80px" })}
             className="flex-1 space-y-6"
           >
             <h2 className="text-2xl md:text-4xl font-light tracking-tight">
@@ -32,10 +30,7 @@ const MyRoots = () => {
           </motion.div>
 
           <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true, margin: "-80px" }}
-            transition={{ duration: 0.8, delay: 0.15, ease: "easeOut" }}
+            {...reveal({ scale: 0.95, duration: 0.8, delay: 0.15, margin: "-80px" })}
             className="flex-1 flex justify-center"
           >
             <div className="relative w-100 max-w-md aspect-square group">
