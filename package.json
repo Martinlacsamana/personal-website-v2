@@ -7,11 +7,7 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
-    "typecheck": "tsc --noEmit",
-    "build:e2e": "node e2e/support/build.cjs",
-    "test:e2e": "playwright test",
-    "test:docker": "bash e2e/support/docker.sh",
-    "test:perf": "node e2e/perf/check.mjs"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "clsx": "^2.1.1",
