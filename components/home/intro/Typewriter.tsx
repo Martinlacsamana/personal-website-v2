@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-export type TypewriterProps = {
+type TypewriterProps = {
   text: string;
   /** Milliseconds between characters. */
   typingSpeed?: number;

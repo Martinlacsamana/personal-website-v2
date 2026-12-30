@@ -1,5 +1,5 @@
 import Carousel from "@/components/home/intro/Carousel";
-import CodeGraphic from "@/components/home/intro/CodeGraphic";
+import Terminal from "@/components/home/intro/Terminal";
 import GlowBackdrop from "@/components/home/intro/GlowBackdrop";
 import Graphic from "@/components/home/intro/Graphic";
 import Hero from "@/components/home/intro/Hero";
@@ -13,7 +13,7 @@ export default function Home() {
         <GlowBackdrop placement="hero" />
         <div className="flex flex-col items-center relative z-10">
           <Hero />
-          <CodeGraphic />
+          <Terminal />
         </div>
       </div>
 
