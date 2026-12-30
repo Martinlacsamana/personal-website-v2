@@ -1,4 +1,5 @@
 import Image from "next/image";
+import type { CSSProperties } from "react";
 import { beat, PHASES } from "@/components/scene/phases";
 import { Cover } from "@/components/ui/Cover";
 import { Arrow, Icon } from "@/components/ui/Icon";
@@ -38,11 +39,11 @@ function Result({ highlight }: { highlight: Highlight }) {
   );
 }
 
-/** Several titles at one company, oldest first like the rest of the path. */
+/** Several titles at one company, newest on top. */
 function Roles({ roles }: { roles: Role[] }) {
   return (
     <ol className="border-l border-line-strong">
-      {roles.map((role) => (
+      {[...roles].reverse().map((role) => (
         <li key={role.title + role.start} className="relative pb-5 pl-6 last:pb-0">
           <span aria-hidden="true" className="path-mark" data-now={role.end === undefined || undefined} />
           <p className="flex flex-wrap items-baseline gap-x-4">
@@ -67,13 +68,15 @@ function Company({ job }: { job: Job }) {
   );
 }
 
-/** The picture in its own colors. The link repeats the one in the heading for pointer users. */
+/** Screenshots stay whole on a shared stage. The link repeats the one in the heading for pointer users. */
 function Picture({ image, href }: { image?: WorkImage; href?: string }) {
   return (
-    <div className="path-picture" data-kind={image?.kind ?? "cover"}>
+    <div className="path-picture" data-kind={image?.kind ?? "cover"} style={image && ({ "--ratio": (image.width / image.height).toFixed(3) } as CSSProperties)}>
       {image ? (
-        <Image src={image.src} alt={image.alt} fill sizes="(min-width: 1100px) 36vw, (min-width: 768px) 50vw, 100vw" quality={85}
-          style={image.focus ? { objectPosition: image.focus } : undefined} />
+        <span className="path-art">
+          <Image src={image.src} alt={image.alt} fill sizes="(min-width: 1100px) 32vw, (min-width: 768px) 46vw, 100vw" quality={85}
+            style={image.focus ? { objectPosition: image.focus } : undefined} />
+        </span>
       ) : <Cover />}
       {href && <a href={href} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true" className="absolute inset-0 z-[2]" />}
     </div>
@@ -85,15 +88,16 @@ function Detail({ job }: { job: Job }) {
   const current = isCurrent(job);
   const grouped = roles.length > 1;
   return (
-    <div className="path-copy" data-long={job.summary.join(" ").length > 400 || undefined}>
+    <div className="path-copy">
       <header>
-        <p className="label path-date">{current && grouped ? "Now" : formatRange(tenureOf(job))}</p>
-        <h3 className={current ? "heading" : "title"}><Company job={job} /></h3>
+        {/* Grouped roles each carry their own dates. */}
+        {!grouped && <p className="label path-date">{formatRange(tenureOf(job))}</p>}
+        <h3 className="title"><Company job={job} /></h3>
         {!grouped && <p className="mt-2 text-ink">{roles[0].title}</p>}
         {job.status && <p className="mt-1 text-small text-ink-3">{job.status}</p>}
       </header>
       {current ? (
-        <div className="max-w-[30ch] space-y-3 text-lead text-ink-2">{job.summary.map((p) => <p key={p}>{p}</p>)}</div>
+        <div className="path-summary space-y-3 text-lead text-ink-2">{job.summary.map((p) => <p key={p}>{p}</p>)}</div>
       ) : <Expandable paragraphs={job.summary} about={job.company} />}
       {grouped ? <Roles roles={roles} /> : roles[0].highlight && <Result highlight={roles[0].highlight} />}
       <Stack items={job.stack} />

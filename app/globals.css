@@ -114,14 +114,15 @@
   .flightpath { position: relative; container-type: inline-size; }
   .path-rail {
     --l: 0px; --r: 0px;
-    position: relative; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter);
+    position: relative; margin-inline: calc(var(--gutter) * -1); padding-inline: calc(var(--gutter) - 0.5rem);
     overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain;
     mask-image: linear-gradient(90deg, transparent, #000 var(--l), #000 calc(100% - var(--r)), transparent);
   }
   .path-rail[data-before] { --l: 3rem; }
   .path-rail[data-after] { --r: 3rem; }
   .path-rail::-webkit-scrollbar { display: none; }
-  .path { --rise: 1rem; --top: 1.25rem; --inset: 6px; position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(7.75rem, 1fr)); width: max(100%, calc(var(--n) * 7.75rem)); }
+  /* On phones every stop fits as a dot and a year. */
+  .path { --stop: 2.75rem; --rise: 2.25rem; --top: 1.25rem; --inset: calc(50% / var(--n)); position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(var(--stop), 1fr)); width: max(100%, calc(var(--n) * var(--stop))); }
   .path-line { position: absolute; left: var(--inset); width: calc(100% - 100% / var(--n)); top: var(--top); height: var(--rise); pointer-events: none; }
   .path-line svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--color-line-strong); stroke-width: 1; }
   .path-line path { vector-effect: non-scaling-stroke; }
@@ -133,19 +134,18 @@
     transition: clip-path 700ms var(--ease-out);
   }
   .path-flown svg { inset: var(--pad); width: calc(100% - var(--pad) * 2); height: calc(100% - var(--pad) * 2); stroke: var(--color-accent); stroke-width: 1.5; filter: drop-shadow(0 0 5px rgb(240 150 90 / 0.55)); }
-  .path-stop { position: relative; display: flex; flex-direction: column; align-items: flex-start; padding: calc(var(--top) + var(--rise) * var(--y)) 1rem 0.75rem 0; text-align: left; }
-  .path-stop:focus-visible { outline-offset: 4px; }
-  .path-dot { flex-shrink: 0; width: 9px; height: 9px; margin: -4.5px 0 0.875rem calc(var(--inset) - 4.5px); border-radius: 50%; background: var(--color-ink-3); box-shadow: 0 0 0 4px var(--color-night); transition: scale 300ms var(--ease-out), box-shadow 300ms, background-color 300ms; }
+  .path-stop { position: relative; display: flex; flex-direction: column; align-items: center; padding: calc(var(--top) + var(--rise) * var(--y)) 0 0.75rem; text-align: center; }
+  .path-stop:focus-visible { outline-offset: -2px; }
+  .path-dot { flex-shrink: 0; width: 10px; height: 10px; margin: -5px 0 0.75rem; border-radius: 50%; background: var(--color-ink-2); box-shadow: 0 0 0 4px var(--color-night); transition: scale 300ms var(--ease-out), box-shadow 300ms, background-color 300ms; }
   .path-stop[data-flown] .path-dot { background: var(--color-accent); }
   .path-stop:hover .path-dot { scale: 1.4; }
   .path-stop[aria-selected="true"] .path-dot { scale: 1.45; background: #ffe2c4; box-shadow: 0 0 0 4px rgb(240 178 126 / 0.22), 0 0 18px 4px rgb(240 150 90 / 0.6); }
-  .path-year { transition: color 200ms; }
-  .path-name { margin-top: 0.25rem; font-size: var(--text-small); line-height: 1.3; color: var(--color-ink-3); text-wrap: balance; transition: color 200ms; }
-  .path-stop:is(:hover, :focus-visible, [aria-selected="true"]) .path-name { color: var(--color-ink); }
+  .path-year { color: var(--color-ink-2); transition: color 200ms; }
+  .path-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .path-stop[aria-selected="true"] .path-year { color: var(--color-accent); }
 
-  .path-steps { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-block: 0 1rem; padding-top: 0.75rem; border-top: 1px solid var(--color-line); }
-  .path-step { min-width: 2.75rem; min-height: 2.5rem; border-radius: 999px; color: var(--color-ink); background: rgb(255 255 255 / 0.06); box-shadow: inset 0 0 0 1px var(--color-line); }
+  .path-steps { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-block: 0.25rem 1.25rem; padding-top: 0.75rem; border-top: 1px solid var(--color-line); }
+  .path-step { min-width: 2.75rem; min-height: 2.5rem; border-radius: 999px; color: var(--color-ink); background: rgb(255 255 255 / 0.06); box-shadow: inset 0 0 0 1px var(--color-line-strong); }
   .path-step:focus-visible { border-radius: 999px; }
   .path-step:not([aria-disabled="true"]):is(:hover, :focus-visible) { background: var(--color-accent); color: var(--color-night); }
   .path-step[aria-disabled="true"] { opacity: 0.35; cursor: not-allowed; }
@@ -155,61 +155,70 @@
   .path-panel:not([data-on]) { display: none; }
   .path-copy { display: grid; gap: 1.25rem; align-content: start; min-width: 0; }
   [data-current] .path-copy { gap: 1.5rem; }
-  .path-date { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.875rem; color: var(--color-ink-2); }
+  .path-summary { max-width: 30ch; }
+  .path-date { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; color: var(--color-ink-2); }
   .path-date::before { content: ""; flex-shrink: 0; width: 6px; height: 6px; border-radius: 50%; background: #ffe2c4; box-shadow: 0 0 10px 2px rgb(240 160 100 / 0.7); }
   [data-current] .path-date { color: var(--color-accent); }
   .path-mark { position: absolute; top: 0.55rem; left: -4.5px; width: 8px; height: 8px; border-radius: 50%; background: var(--color-ink-3); }
   .path-mark[data-now] { background: #ffe2c4; box-shadow: 0 0 12px 2px rgb(240 160 100 / 0.7); }
 
-  /* Pictures keep their own colors under a light version of the site's dusk grade. */
-  .path-picture { position: relative; isolation: isolate; overflow: hidden; width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; background: radial-gradient(120% 80% at 50% 0%, #1c2438, var(--color-mat) 70%); }
-  .path-picture img { object-fit: cover; filter: saturate(0.88) brightness(0.95) contrast(1.03) sepia(0.05); transition: scale 1000ms var(--ease-out), filter 500ms; }
-  .path-picture[data-kind="artwork"] img { filter: saturate(0.62) brightness(0.88) contrast(1.02) sepia(0.1); }
-  .path-picture[data-kind="screenshot"] img { object-position: 50% 0; filter: brightness(0.9) contrast(1.03) sepia(0.04); }
+  /* Every picture shares one stage and the dusk grade of the highlights, and brightens on hover. */
+  .path-picture {
+    container-type: size; position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: center;
+    width: 100%; aspect-ratio: 16 / 10; border-radius: 8px;
+    background: radial-gradient(90% 70% at 50% 110%, rgb(240 140 80 / 0.26), rgb(120 80 120 / 0.1) 55%, transparent), radial-gradient(100% 80% at 80% 0%, #1a2542, transparent 70%), #0a0e1a;
+  }
+  .path-picture::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); pointer-events: none; transition: box-shadow 300ms; }
+  .path-art { position: absolute; inset: 0; overflow: hidden; }
+  .path-art img { object-fit: cover; filter: saturate(0.78) brightness(0.88) contrast(1.04) sepia(0.12); transition: scale 1000ms var(--ease-out), filter 500ms; }
+  .path-picture:is([data-kind="photo"], [data-kind="artwork"]) .path-art::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(200deg, rgb(255 170 110 / 0.45), rgb(40 60 130 / 0.6)); mix-blend-mode: soft-light; transition: opacity 500ms; }
+  .path-picture[data-kind="artwork"] img { filter: saturate(0.5) brightness(0.8) contrast(0.98) sepia(0.14); }
+  .path-picture[data-kind="screenshot"] .path-art {
+    position: relative; inset: auto; width: min(86cqi, 84cqb * var(--ratio)); aspect-ratio: var(--ratio); border-radius: 6px;
+    box-shadow: 0 20px 50px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.12); transition: translate 700ms var(--ease-out);
+  }
+  .path-picture[data-kind="screenshot"] img { filter: brightness(0.72) contrast(1.05) sepia(0.12); }
   .path-picture svg { color: var(--color-ink-3); }
-  .path-picture::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); pointer-events: none; transition: box-shadow 300ms; }
-  .path-picture:has(a):hover img { filter: none; scale: 1.03; }
-  .path-picture:has(a):hover::after { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2); }
+  .path-picture:hover::after { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2); }
+  :is(.path-picture:hover, .path-panel:has(:focus-visible) .path-picture) img { filter: none; }
+  :is(.path-picture:hover, .path-panel:has(:focus-visible) .path-picture) .path-art::before { opacity: 0; }
+  .path-picture:hover:not([data-kind="screenshot"]) img { scale: 1.03; }
+  .path-picture[data-kind="screenshot"]:hover .path-art { translate: 0 -3px; }
 
-  /* A current role without a picture opens onto the flight, or shows a still of the limb. */
-  .path-view { position: relative; display: none; }
-  .path-dock { display: none; }
-  .path-limb {
-    position: absolute; inset: 0; overflow: hidden; border-radius: 8px;
-    background: radial-gradient(55% 45% at 64% 66%, rgb(255 190 130 / 0.55), rgb(200 110 90 / 0.2) 45%, transparent 75%), radial-gradient(100% 80% at 60% 80%, #22386a, #0c1328 55%, #06080f);
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09);
-  }
-  .path-limb::after {
-    content: ""; position: absolute; left: -70%; width: 240%; top: 62%; aspect-ratio: 1.6; border-radius: 50%;
-    background: linear-gradient(rgb(10 16 34 / 0.2), rgb(6 8 14 / 0.92) 22%, #06080e 30%), url(/scene/home-day-1536.webp) 50% 0 / 100% auto no-repeat #06080e;
-    box-shadow: inset 0 6px 24px rgb(140 180 255 / 0.7), 0 -1.5px 1px rgb(255 220 190 / 0.95), 0 -8px 30px rgb(240 150 90 / 0.55), 0 -30px 90px rgb(90 130 230 / 0.4);
-  }
+  /* A current role without a picture opens onto the flight where there is room for it. */
+  .path-stage { position: relative; }
+  .path-view, .path-berth { display: none; }
 
   @media (width >= 48rem) {
-    .path { --rise: clamp(3rem, 6.5cqi, 4rem); grid-template-columns: repeat(var(--n), minmax(6.5rem, 1fr)); width: max(100%, calc(var(--n) * 6.5rem)); }
-    .path-name { font-size: 0.9375rem; }
-    .path-panels { margin-top: 1.5rem; }
-    /* Arrows are only needed while some stops are out of view. */
-    .flightpath:not([data-scrolls]) .path-steps { display: none; }
-    .path-steps + .path-panels { margin-top: 0; }
-    .flightpath:not([data-scrolls]) .path-panels { margin-top: 1.5rem; }
-    .path-panels { min-height: min(24rem, 40cqi); }
+    .path-rail { padding-inline: var(--gutter); }
+    .path { --stop: 6.5rem; --rise: clamp(2.5rem, 5.5cqi, 3.5rem); --inset: 6px; }
+    .path-stop { align-items: flex-start; padding-right: 1rem; text-align: left; }
+    .path-stop:focus-visible { outline-offset: 4px; }
+    .path-dot { margin: -5px 0 0.875rem calc(var(--inset) - 5px); }
+    .path-name { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; margin-top: 0.25rem; font-size: 0.9375rem; line-height: 1.3; color: var(--color-ink-2); text-wrap: balance; transition: color 200ms; }
+    .path-stop:is(:hover, :focus-visible, [aria-selected="true"]) .path-name { color: var(--color-ink); }
+    .path-stop[aria-selected="true"] .path-name { font-weight: 500; }
+    .path-steps { flex-direction: row-reverse; justify-content: flex-end; margin-block: 0.25rem 1.5rem; }
+    .path-panels { min-height: min(20rem, 30cqi); }
     .path-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(2rem, 5cqi, 3.5rem); align-items: start; align-content: start; }
-    .path-panel:has([data-long]) { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
-    .path-picture, .path-view { order: 2; aspect-ratio: 4 / 3; }
-    .path-view { display: block; }
-    .path-copy .clamp { font-size: 1rem; }
-    .path-copy[data-long] .clamp { font-size: 0.96875rem; line-height: 1.55; }
-    .path-copy[data-long] .clamp > p + p { margin-top: 0.75rem; }
-  }
-  @container (width >= 52rem) {
-    .path-panel:not(:has([data-long])) { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+    .path-picture, .path-view { order: 2; aspect-ratio: 16 / 10; }
+    .path-copy { align-self: center; }
+    .path-copy .clamp { font-size: 1rem; line-height: 1.55; }
+    .path-copy .clamp > p + p { margin-top: 0.75rem; }
+    /* Without an opening beside it, the current role spreads across both columns. */
+    .path-panel[data-open] { grid-template-columns: minmax(0, 1fr); }
+    .path-panel[data-open] .path-copy { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: clamp(2rem, 5cqi, 3.5rem); align-self: start; }
+    .path-panel[data-open] .path-copy > :nth-child(n + 3) { grid-column: 2; grid-row: 1 / span 2; align-self: start; margin-top: 0.375rem; }
   }
   @media (width >= 68.75rem) {
-    .flightpath:not([data-fallback]) .path-limb { display: none; }
-    .flightpath:not([data-fallback]) .path-dock {
+    .flightpath:not([data-fallback]) .path-panel[data-open] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .flightpath:not([data-fallback]) .path-panel[data-open] .path-copy { grid-template-columns: none; grid-template-rows: none; align-self: center; }
+    .flightpath:not([data-fallback]) .path-panel[data-open] .path-copy > * { grid-area: auto; }
+    .path-berth { --gap: clamp(2rem, 5cqi, 3.5rem); display: block; position: absolute; top: 0; left: calc(50% + var(--gap) / 2); width: calc(50% - var(--gap) / 2); height: calc((50cqi - var(--gap) / 2) * 2 / 3); pointer-events: none; transition: left 1200ms var(--ease-out), top 1200ms var(--ease-out), width 1200ms var(--ease-out); }
+    .path-berth[data-away] { left: calc(100% + 11%); top: -5rem; width: 22%; }
+    .path-view {
       --c: var(--color-line-strong); --l: 1.5rem;
-      display: block; position: absolute; inset: 0;
+      display: block; aspect-ratio: 3 / 2;
       background:
         linear-gradient(var(--c) 0 0) 0 0 / var(--l) 1px, linear-gradient(var(--c) 0 0) 0 0 / 1px var(--l),
         linear-gradient(var(--c) 0 0) 100% 0 / var(--l) 1px, linear-gradient(var(--c) 0 0) 100% 0 / 1px var(--l),
@@ -222,7 +231,7 @@
     :root:not([data-still]) [data-moved] .path-panel[data-on] > * { animation: path-in 550ms var(--ease-out) both; }
     :root:not([data-still]) [data-moved] .path-panel[data-on] > .path-copy { animation-delay: 60ms; }
   }
-  [data-still] .path-flown { transition: none; }
+  [data-still] :is(.path-flown, .path-berth) { transition: none; }
 
   /* Things I'm proud of: themed groups hung in open sky, placed by `lib/mosaic.ts`. */
   [data-wide] { position: relative; isolation: isolate; overflow-x: clip; padding-block: calc(var(--section) * 0.75); }
@@ -803,51 +812,6 @@
     .lost-code { font-size: 20svh; }
     .lost-copy > p:not(.lost-code) { margin-block: 0.5rem 1rem; }
   }
-
-  /* Media frames */
-  .frame {
-    position: relative;
-    display: block;
-    overflow: hidden;
-    isolation: isolate;
-    border-radius: var(--radius-frame);
-    background: radial-gradient(120% 80% at 50% 0%, #1c2438, var(--color-mat) 70%);
-  }
-  .frame::after {
-    content: "";
-    position: absolute; inset: 0; z-index: 2;
-    border-radius: inherit;
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
-    pointer-events: none;
-  }
-  .frame-media { transition: scale 600ms var(--ease-out), filter 300ms; }
-  .frame:is([data-kind="artwork"], [data-kind="photo"]) .frame-media { object-fit: cover; filter: saturate(0.8) brightness(0.9); }
-  .frame[data-kind="screenshot"] .frame-inset {
-    position: absolute; inset: 9% 8% -4%;
-    overflow: hidden;
-    border-radius: 4px 4px 0 0;
-    box-shadow: 0 -10px 40px rgb(0 0 0 / 0.45);
-  }
-  .frame[data-kind="screenshot"] .frame-media { object-fit: cover; object-position: top; filter: brightness(0.8) contrast(1.08) saturate(0.85); }
-  .frame[data-kind="cover"] .frame-media { color: var(--color-ink-3); transition: scale 600ms var(--ease-out), color 300ms; }
-  .group:is(:hover, :has(:focus-visible)) .frame-media { filter: none; scale: 1.02; color: var(--color-ink); }
-  .frame:active .frame-media { scale: 1.01; }
-
-  /* Every role's picture rests on the same stage, lit from a horizon below. */
-  .frame[data-toned] {
-    perspective: 1200px;
-    background: radial-gradient(90% 55% at 50% 105%, rgb(240 140 80 / 0.4), rgb(120 80 120 / 0.15) 55%, transparent), radial-gradient(100% 70% at 80% 0%, #1d2a4a, transparent 70%), #090d18;
-  }
-  .frame[data-toned]::before { content: ""; position: absolute; inset: 62% -40% -120%; border-radius: 50%; box-shadow: 0 -1px 0 rgb(255 190 140 / 0.35), 0 -12px 40px rgb(240 140 80 / 0.2); background: rgb(6 8 14 / 0.5); }
-  .frame[data-toned] .frame-inset {
-    position: absolute; inset: 12% 9%; overflow: hidden; border-radius: 4px;
-    transform: rotateY(-12deg) rotateX(4deg); transition: transform 800ms var(--ease-out);
-    box-shadow: 0 30px 60px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.12), 0 20px 60px rgb(240 140 80 / 0.12);
-  }
-  .frame[data-toned] .frame-media { object-fit: cover; filter: url(#tone); }
-  .frame[data-toned][data-kind="screenshot"] .frame-media { object-position: left top; filter: url(#tone-screen); }
-  .group:is(:hover, :has(:focus-visible)) .frame[data-toned] .frame-media, .climb-slide:hover .frame[data-toned] .frame-media { filter: none; scale: none; }
-  .climb-slide:hover .frame-inset { transform: none; }
 
   /* A round crop of the cutout over a dusk-toned ground. */
   .portrait {

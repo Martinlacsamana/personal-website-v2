@@ -16,20 +16,23 @@ const CURVE = Array.from({ length: 61 }, (_, i) => `${i ? "L" : "M"}${(i / 60) *
 
 const calm = () => sceneStore.get().paused || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Invites the ship into this opening while most of it is on screen. */
-function Dock({ on }: { on: boolean }) {
-  const ref = useRef<HTMLDivElement>(null);
+/** Steers the ship while the roles are on screen: into the opening beside the current one, or out and back from a picture. */
+function Berth({ away }: { away: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    if (!on) return;
     const el = ref.current!;
-    const observer = new IntersectionObserver(([e]) => sceneStore.set({ dock: e.intersectionRatio >= 0.6 ? el : null }), { threshold: [0, 0.6] });
-    observer.observe(el);
+    const observer = new IntersectionObserver(([e]) => sceneStore.set({ dock: e.intersectionRatio >= 0.5 ? el : null }), { threshold: [0, 0.5] });
+    observer.observe(el.parentElement!);
     return () => {
       observer.disconnect();
       sceneStore.set({ dock: null });
     };
-  }, [on]);
-  return <div ref={ref} className="path-dock" />;
+  }, []);
+  // A paused scene draws only when told to.
+  useEffect(() => {
+    if (sceneStore.get().dock === ref.current) sceneStore.set({});
+  }, [away]);
+  return <span ref={ref} className="path-berth" data-away={away || undefined} aria-hidden="true" />;
 }
 
 /** The whole career on one rising path. Picking a stop opens that role beneath it. */
@@ -73,7 +76,6 @@ export function ExperienceStage({ stops }: { stops: Stop[] }) {
     if (!el || !stop) return;
     const edges = () => {
       const max = el.scrollWidth - el.clientWidth;
-      el.parentElement!.toggleAttribute("data-scrolls", max > 4);
       el.toggleAttribute("data-before", el.scrollLeft > 4);
       el.toggleAttribute("data-after", el.scrollLeft < max - 4);
     };
@@ -152,20 +154,18 @@ export function ExperienceStage({ stops }: { stops: Stop[] }) {
           </div>
         </div>
       )}
-      <div className="path-panels" style={{ "--dir": dir } as CSSProperties} data-moved={dir !== 0 || undefined} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-        {stops.map((s, i) => (
-          <article key={s.id} id={`${s.id}-panel`} data-role="" data-current={s.current || undefined}
-            role={many ? "tabpanel" : undefined} aria-labelledby={many ? `${s.id}-tab` : undefined}
-            inert={i !== active} data-on={i === active || undefined} className="path-panel">
-            {s.picture ?? (
-              <div className="path-view" aria-hidden="true">
-                <span className="path-limb" />
-                <Dock on={i === active} />
-              </div>
-            )}
-            {s.detail}
-          </article>
-        ))}
+      <div className="path-stage">
+        {!fallback && <Berth away={!!stops[active].picture} />}
+        <div className="path-panels" style={{ "--dir": dir } as CSSProperties} data-moved={dir !== 0 || undefined} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+          {stops.map((s, i) => (
+            <div key={s.id} id={`${s.id}-panel`} data-role="" data-current={s.current || undefined} data-open={!s.picture || undefined}
+              role={many ? "tabpanel" : undefined} aria-labelledby={many ? `${s.id}-tab` : undefined}
+              inert={i !== active} data-on={i === active || undefined} className="path-panel">
+              {s.picture ?? (fallback ? null : <div className="path-view" aria-hidden="true" />)}
+              {s.detail}
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

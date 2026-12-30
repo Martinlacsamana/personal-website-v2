@@ -31,7 +31,7 @@ Everything on the site comes from the typed files in `content/`. The build stops
 
 ### Add a role
 
-Append an entry to `content/experience.ts`. Dates are a year (`2027`) or a month (`"2027-03"`). Each entry becomes a stop on the flight path, and the newest is open first. Leave out `end` for a current role. A current role without an `image` opens onto the live flight on wide screens.
+Append an entry to `content/experience.ts`. Dates are a year (`2027`) or a month (`"2027-03"`). Each entry becomes a stop on the flight path, and the newest is open first. Leave out `end` for a current role. A current role without an `image` opens onto the live flight on wide screens and uses the full width elsewhere.
 
 ```ts
 {
@@ -46,7 +46,7 @@ Append an entry to `content/experience.ts`. Dates are a year (`2027`) or a month
 },
 ```
 
-To show a promotion, replace `title`, `start`, and `end` with a `roles` list, oldest first. The summary is shared, and each role can carry a `highlight` with optional `stats`, shown as large figures. When those figures already appear in "Things I'm proud of", leave them out and set `card` to that card's `id` to link to it.
+To show a promotion, replace `title`, `start`, and `end` with a `roles` list, oldest first. The newest title is shown on top. The summary is shared, and each role can carry a `highlight` with optional `stats`, shown as large figures. When those figures already appear in "Things I'm proud of", leave them out and set `card` to that card's `id` to link to it.
 
 ```ts
 roles: [
@@ -97,7 +97,7 @@ Add `{ title, date: "2027-03-14", href, kind: "Essay" }` to `content/writing.ts`
 
 ### Images
 
-Put files in `public/images/`. Use `kind: "screenshot"` for interface captures, which sit inset on a lit stage, or `kind: "artwork"` for full-bleed pictures. Experience images fill their frame in their own colors with a light grade. `focus` takes a CSS `object-position` such as `"50% 20%"`.
+Put files in `public/images/`. Use `kind: "screenshot"` for interface captures, which sit inset on a lit stage, or `kind: "artwork"` for full-bleed pictures. Experience images share the highlights' muted grade and brighten on hover. `focus` takes a CSS `object-position` such as `"50% 20%"`.
 
 ### Change the current role
 

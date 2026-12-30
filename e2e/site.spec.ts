@@ -209,11 +209,9 @@ test("picking a stop opens that role", async ({ page }) => {
   await page.keyboard.press("ArrowRight");
   await expect(stops.nth(1)).toBeFocused();
   await expect(panel).toContainText(experience[1].company);
-  if (isMobile()) {
-    await page.getByRole("button", { name: "Earlier role" }).click();
-    await expect(panel).toContainText(experience[0].company);
-    await expect(page.getByRole("button", { name: "Earlier role" })).toBeDisabled();
-  }
+  await page.getByRole("button", { name: "Earlier role" }).click();
+  await expect(panel).toContainText(experience[0].company);
+  await expect(page.getByRole("button", { name: "Earlier role" })).toBeDisabled();
 });
 
 test("a link to a role opens it", async ({ page }) => {
