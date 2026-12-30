@@ -1,9 +1,12 @@
-export type SocialLink = {
-  label: string;
+type SocialLink = {
   href: string;
   icon: string;
   iconAlt: string;
 };
+
+type MenuLink = SocialLink & { label: string };
+
+type FooterLink = SocialLink & { iconClass: string };
 
 export const LOGO = { src: "/mar-logo.png", alt: "Mar logo" };
 
@@ -19,7 +22,7 @@ const ICON_HOST = "https://personal-website-company-images.s3.us-west-1.amazonaw
 const GITHUB_URL = "https://github.com/Martinlacsamana";
 const EMAIL_URL = "mailto:martinlacsamana.dev@gmail.com";
 
-export const menuLinks: SocialLink[] = [
+export const menuLinks: MenuLink[] = [
   {
     label: "LinkedIn",
     href: "https://www.linkedin.com/in/martin-lacsamana/",
@@ -37,6 +40,27 @@ export const menuLinks: SocialLink[] = [
     href: EMAIL_URL,
     icon: `${ICON_HOST}/icons8-gmail-48.png`,
     iconAlt: "Gmail Icon",
+  },
+];
+
+export const footerLinks: FooterLink[] = [
+  {
+    href: "https://linkedin.com/in/martin-lacsamana",
+    icon: "/logos/linkedin.svg",
+    iconAlt: "LinkedIn",
+    iconClass: "h-7 w-6 brightness-75",
+  },
+  {
+    href: EMAIL_URL,
+    icon: "/logos/gmail2.svg",
+    iconAlt: "Gmail",
+    iconClass: "h-8 w-8 brightness-75",
+  },
+  {
+    href: GITHUB_URL,
+    icon: "/logos/github.svg",
+    iconAlt: "GitHub",
+    iconClass: "h-8 w-7",
   },
 ];
 
