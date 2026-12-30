@@ -1,177 +1,143 @@
-import type { Locator, Page } from '@playwright/test';
-import { expect, settle, snap, test } from '../support/harness';
+import { advance, expect, snap, test, type Locator, type Page } from "../support/harness";
 import {
-  NOT_FOUND, aboutLink, canHover, expectInitialNav, expectPillNav, expectPlaying, footer, homeLink,
-  isNarrow, linksTrigger, menuLink, nav, player, scrollTo, scrollToBottom, tabTo,
-} from './helpers';
+  BOTTOM, aboutLink, expectInitialNav, expectPillNav, expectPlaying, footer, homeLink, isDesktop,
+  isNarrow, linksTrigger, menuLink, nav, openSettled, player, scrollAndSettle, tabTo,
+} from "./helpers";
 
-// The dark 404 page is a plain black backdrop, close to the real pages and free of their motion.
-test.use({ colorScheme: 'dark' });
-
-async function open(page: Page, scrolled = false) {
-  await page.goto(NOT_FOUND);
-  await expectInitialNav(page);
-  await settle(page);
-  if (scrolled) {
-    await scrollTo(page, 200);
-    await expectPillNav(page);
-  }
-}
+const parkPointer = (page: Page) => page.mouse.move(0, 0);
 
 async function openMenu(page: Page) {
-  if (await canHover(page)) await linksTrigger(page).hover();
-  else await linksTrigger(page).click();
+  await linksTrigger(page).hover();
+  await advance(page, 300);
   await expect(menuLink(page, /gmail/i)).toBeVisible();
 }
 
+/** Starts playback without moving the pointer or leaving focus behind. */
 async function startMusic(page: Page): Promise<Locator> {
   const control = await player(page);
   await control.focus();
-  await page.keyboard.press('Enter');
+  await page.keyboard.press("Enter");
   await expectPlaying(page, true);
   await control.blur();
   return control;
 }
 
-const onlyDesktop = (name: string) => test.skip(name !== 'desktop', 'Covered once, on desktop');
-
-test('404 page', async ({ page }) => {
-  await open(page);
-  await snap(page, 'not-found');
+test("404 page", async ({ page }) => {
+  await openSettled(page);
+  await snap(page, "not-found");
 });
 
-test('404 page in light color scheme', async ({ page }) => {
-  await page.emulateMedia({ colorScheme: 'light' });
-  await open(page);
-  await snap(page, 'not-found-light');
+test("404 page in a light color scheme", async ({ page }) => {
+  test.skip(page.viewportSize()!.width === 820, "Covered on mobile and desktop");
+  await page.emulateMedia({ colorScheme: "light" });
+  await openSettled(page);
+  await snap(page, "not-found-light");
 });
 
-test('navbar at rest', async ({ page }) => {
-  await open(page);
-  await snap(page, 'nav', nav(page));
-  await snap(page, 'player', await player(page));
+test("navbar, player, and Links menu at the top", async ({ page }) => {
+  await openSettled(page);
+  await snap(page, "nav", nav(page));
+
+  await homeLink(page).hover();
+  await snap(page, "nav-hover-home", nav(page));
+  await aboutLink(page).hover();
+  await snap(page, "nav-hover-about", nav(page));
+
+  const control = await startMusic(page);
+  await parkPointer(page);
+  await snap(page, "player-playing", control);
+  await control.hover();
+  await snap(page, "player-hover", control);
+
+  await openMenu(page);
+  await menuLink(page, /github/i).hover();
+  await snap(page, "menu-open");
 });
 
-test('navbar after scrolling', async ({ page }) => {
-  await open(page, true);
-  await snap(page, 'nav-scrolled', nav(page));
-  await snap(page, 'player-scrolled', await player(page));
+test("navbar, player, and Links menu after scrolling", async ({ page }) => {
+  await openSettled(page);
+  await scrollAndSettle(page, 200);
+  await expectPillNav(page);
+  await snap(page, "nav-scrolled", nav(page));
+  if (isNarrow(page)) return;
+
+  await homeLink(page).hover();
+  await snap(page, "nav-scrolled-hover-home", nav(page));
+  await aboutLink(page).hover();
+  await snap(page, "nav-scrolled-hover-about", nav(page));
+
+  const control = await startMusic(page);
+  await parkPointer(page);
+  await snap(page, "player-scrolled-playing", control);
+  await control.hover();
+  await snap(page, "player-scrolled-hover", control);
+
+  await openMenu(page);
+  await menuLink(page, /github/i).hover();
+  await snap(page, "menu-open-scrolled");
 });
 
-test('audio player playing', async ({ page }) => {
-  await open(page);
-  await snap(page, 'player-playing', await startMusic(page));
+test("scrolled navbar over page content", async ({ page }) => {
+  await openSettled(page, "/");
+  await scrollAndSettle(page, 400);
+  await expectPillNav(page);
+  await snap(page, "nav-over-content", nav(page));
+});
+
+test("keyboard focus", async ({ page }) => {
+  test.skip(page.viewportSize()!.width === 820, "Covered on mobile and desktop");
+  await openSettled(page);
+  await tabTo(page, homeLink(page));
+  await snap(page, "nav-focus-home", nav(page));
   if (!isNarrow(page)) {
-    await scrollTo(page, 200);
-    await expectPillNav(page);
-    await snap(page, 'player-scrolled-playing', await player(page));
+    await tabTo(page, await player(page));
+    await snap(page, "nav-focus-player", nav(page));
+  }
+  await tabTo(page, aboutLink(page));
+  await snap(page, "nav-focus-about", nav(page));
+  await tabTo(page, menuLink(page, /linkedin/i));
+  await snap(page, "menu-focus");
+});
+
+test("footer", async ({ page }) => {
+  await openSettled(page);
+  await scrollAndSettle(page, BOTTOM);
+  await expectPillNav(page);
+  await snap(page, "footer", footer(page));
+
+  const linkedin = footer(page).getByRole("link", { name: "LinkedIn" });
+  await linkedin.hover();
+  await snap(page, "footer-hover-link", linkedin);
+
+  if (isDesktop(page)) {
+    await parkPointer(page);
+    await linkedin.focus();
+    await page.keyboard.press("Tab");
+    await expect(footer(page).getByRole("link", { name: "Gmail" })).toBeFocused();
+    await snap(page, "footer-focus-link", footer(page));
   }
 });
 
-test('Links menu open', async ({ page }) => {
-  await open(page);
-  await openMenu(page);
-  await snap(page, 'menu-open');
-});
+test("cursor glow and pressed player", async ({ page }) => {
+  test.skip(!isDesktop(page), "Covered once, on desktop");
+  await openSettled(page);
+  await page.mouse.move(400, 300);
+  await snap(page, "cursor-glow");
 
-test('Links menu open after scrolling', async ({ page }) => {
-  test.skip(isNarrow(page), 'Same as the unscrolled menu below 768px');
-  await open(page, true);
-  await openMenu(page);
-  await snap(page, 'menu-open-scrolled');
-});
-
-test('hover states', async ({ page }) => {
-  await open(page);
-  test.skip(!(await canHover(page)), 'Needs a hover-capable pointer');
-  await homeLink(page).hover();
-  await snap(page, 'nav-hover-home', nav(page));
-  await aboutLink(page).hover();
-  await snap(page, 'nav-hover-about', nav(page));
-  const control = await player(page);
-  await control.hover();
-  await snap(page, 'player-hover', control);
-  await openMenu(page);
-  const item = menuLink(page, /github/i);
-  await item.hover();
-  await snap(page, 'menu-hover-item', item);
-});
-
-test('hover states after scrolling', async ({ page }) => {
-  test.skip(isNarrow(page), 'Same as the unscrolled states below 768px');
-  await open(page, true);
-  test.skip(!(await canHover(page)), 'Needs a hover-capable pointer');
-  await homeLink(page).hover();
-  await snap(page, 'nav-scrolled-hover-home', nav(page));
-  await aboutLink(page).hover();
-  await snap(page, 'nav-scrolled-hover-about', nav(page));
-  const control = await player(page);
-  await control.hover();
-  await snap(page, 'player-scrolled-hover', control);
-  await openMenu(page);
-  const item = menuLink(page, /github/i);
-  await item.hover();
-  await snap(page, 'menu-scrolled-hover-item', item);
-});
-
-test('audio player pressed', async ({ page }, info) => {
-  onlyDesktop(info.project.name);
-  await open(page);
   const control = await player(page);
   await control.hover();
   await page.mouse.down();
-  await snap(page, 'player-pressed', control);
+  await snap(page, "player-pressed", nav(page));
   await page.mouse.up();
 });
 
-test('keyboard focus states', async ({ page }, info) => {
-  test.skip(info.project.name === 'tablet', 'Covered on mobile and desktop');
-  await open(page);
-  await tabTo(page, homeLink(page));
-  await snap(page, 'nav-focus-home', nav(page));
-  if (!isNarrow(page)) {
-    await tabTo(page, await player(page));
-    await snap(page, 'nav-focus-player', nav(page));
-  }
-  await tabTo(page, aboutLink(page));
-  await snap(page, 'nav-focus-about', nav(page));
-  const item = menuLink(page, /linkedin/i);
-  await tabTo(page, item);
-  await snap(page, 'menu-focus-item', item);
-});
-
-test('footer', async ({ page }) => {
-  await open(page);
-  await scrollToBottom(page);
-  await expectPillNav(page);
-  await settle(page);
-  await scrollToBottom(page);
-  await snap(page, 'footer', footer(page));
-  const link = footer(page).getByRole('link', { name: 'LinkedIn' });
-  if (await canHover(page)) {
-    await link.hover();
-    await snap(page, 'footer-hover-link', link);
-    await page.mouse.move(0, 0);
-  }
-  await link.focus();
-  await page.keyboard.press('Tab');
-  await snap(page, 'footer-focus-link', footer(page));
-});
-
-test('cursor glow follows the pointer', async ({ page }, info) => {
-  onlyDesktop(info.project.name);
-  await open(page);
-  await page.mouse.move(400, 300);
-  await snap(page, 'cursor-glow');
-});
-
-test('navbar between the standard widths', async ({ page }, info) => {
-  onlyDesktop(info.project.name);
+test("navbar around the 768px breakpoint", async ({ page }) => {
+  test.skip(!isDesktop(page), "Covered once, on desktop");
   await page.setViewportSize({ width: 700, height: 900 });
-  await open(page);
-  await snap(page, 'nav-700', nav(page));
-  await snap(page, 'player-700', await player(page));
+  await openSettled(page);
+  await snap(page, "chrome-700");
   await page.setViewportSize({ width: 768, height: 900 });
+  await advance(page, 600);
   await expectInitialNav(page);
-  await snap(page, 'nav-768', nav(page));
+  await snap(page, "nav-768", nav(page));
 });
