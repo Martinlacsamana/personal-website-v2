@@ -34,11 +34,11 @@ export type Backdrop = {
   kindled?: number;
   /** Wide, upright glows drawn in the backdrop pass, beneath every sprite. At most MAX_GLOWS. */
   glows?: Sprite[];
-  /** A sea of cloud over the backdrop: horizon y, width, height, opacity, and horizontal offset. */
-  deck?: { at: Vec4; x: number };
+  /** A sea of cloud over the backdrop: horizon y, width, height, opacity; then offset, travel, near bank top and opacity; and where text begins below. */
+  deck?: { at: Vec4; move: Vec4; dim: number };
 };
 
-export const Mode = { plain: 0, glow: 1, cone: 2, exhaust: 3, smoke: 4, cloud: 5, mirror: 6, gas: 7, fleck: 8, lit: 9, flare: 10, flame: 11 } as const;
+export const Mode = { plain: 0, glow: 1, cone: 2, exhaust: 3, smoke: 4, mirror: 6, gas: 7, fleck: 8, lit: 9, flare: 10, flame: 11 } as const;
 
 export type Sprite = {
   tex?: TextureName;
@@ -92,11 +92,11 @@ export type Renderer = {
 const STRIDE = 14;
 const MAX_QUADS = 512;
 const STARS = 1800;
-/** Resolution of the layer that holds smoke, clouds, and exhaust, relative to the canvas. */
+/** Resolution of the layer that holds smoke and exhaust, relative to the canvas. */
 const SOFT_SCALE = 0.5;
 /** Soft coverage, in screens, above which a run is worth drawing at reduced resolution. */
 const SOFT_MIN = 0.08;
-const isSoft = (s: Sprite) => s.mode === Mode.smoke || s.mode === Mode.cloud || s.mode === Mode.mirror || s.mode === Mode.exhaust || s.mode === Mode.gas || s.mode === Mode.flame || s.tex === "trail" || s.tex === "burst";
+const isSoft = (s: Sprite) => s.mode === Mode.smoke || s.mode === Mode.mirror || s.mode === Mode.exhaust || s.mode === Mode.gas || s.mode === Mode.flame || s.tex === "trail" || s.tex === "burst";
 /** Wide glows may join a soft run beside them. */
 const joins = (s: Sprite) => s.mode === Mode.glow && Math.min(s.size[0], s.size[1]) > 0.04;
 const WHOLE: Vec4 = [0, 0, 1, 1];
@@ -343,7 +343,8 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
       sky.set("uFire", ...b.fire, 0);
       sky.set("uGlare", ...b.glare);
       sky.set("uDeck", ...(b.deck && textures.has("clouds") ? b.deck.at : [0, 1, 1, 0]));
-      sky.set("uDeckX", b.deck?.x ?? 0);
+      sky.set("uDeckMove", ...(b.deck?.move ?? [0, 0, 0, 0]));
+      sky.set("uDeckDim", b.deck?.dim ?? -9);
       let glows = 0;
       for (const g of b.glows ?? []) {
         const a = g.alpha ?? 1, col = g.color ?? [1, 1, 1];

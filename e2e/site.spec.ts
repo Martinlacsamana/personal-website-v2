@@ -120,6 +120,24 @@ test("motion can be paused and the choice is remembered", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Play motion" })).toBeVisible();
 });
 
+test("staged About passages stay reachable, page by keyboard, and hold their place on pause", async ({ page }) => {
+  await page.goto("/background");
+  await live(page);
+  const theater = page.locator(".theater");
+  await expect(theater).toHaveAttribute("data-staged", "");
+  await expect(page.getByRole("heading", { level: 2 })).toHaveCount(await page.locator("main h2").count());
+  const shown = page.locator('.passage[data-state="on"]');
+  for (const id of ["love-title", "why-title", "roots-title"]) {
+    await page.keyboard.press("PageDown");
+    await expect(shown).toHaveAttribute("aria-labelledby", id);
+    await expect(shown).toHaveCSS("opacity", "1");
+  }
+  await openMenu(page);
+  await page.getByRole("button", { name: "Pause motion" }).click();
+  await expect(theater).not.toHaveAttribute("data-staged");
+  await expect(page.locator("#roots-title")).toBeInViewport();
+});
+
 test("reduced motion starts paused", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");

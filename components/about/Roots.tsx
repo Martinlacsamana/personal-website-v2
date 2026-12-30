@@ -7,7 +7,7 @@ export function Roots() {
   const { roots, mission } = about;
   return (
     <>
-      <section aria-labelledby="roots-title" className="passage passage-roots" {...beat(NIGHT.roots)} data-slots="1.6">
+      <section aria-labelledby="roots-title" className="passage passage-roots" {...beat(NIGHT.roots)} data-slots="2.4">
         <svg width="0" height="0" className="absolute" aria-hidden="true" focusable="false">
           {/* Warms the cool cast of the family photo. */}
           <filter id="warm" colorInterpolationFilters="sRGB">

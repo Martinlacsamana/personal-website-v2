@@ -50,6 +50,8 @@ uniform sampler2D uNoise, uBase, uOrm, uNormal, uDusk, uDay, uNight;
 uniform highp sampler2DShadow uShadow;
 uniform vec3 uKey, uKeyCol, uRim, uRimCol, uSky, uGround, uBand, uUnder;
 uniform vec3 uAxis, uSide, uFace; // the hull's long axis, one side across it, and the side facing the viewer
+uniform vec2 uSunAt; // the sun relative to the body
+uniform float uSunReach;
 uniform float uDawn; // 0..1 how strongly the hull is backlit by sunrise
 uniform float uLit; // which way across the key light falls, -1..1
 uniform vec4 uState;  // frost, base height, opacity, exposure
@@ -226,10 +228,20 @@ void main() {
 
   col = max(col, 0.0);
   if (uDawn > 0.0) {
-    // Warm the hull into the dawn and let its upper side fall into shadow.
-    float under = smoothstep(0.5, -0.7, g.y);
-    vec3 warm = vec3(lum(col)) * vec3(1.5, 0.95, 0.6) * 1.4 + vec3(0.9, 0.45, 0.18) * under * under * (0.3 + base) * ao;
-    col = mix(col, mix(col * vec3(1.3, 0.95, 0.7), warm, 0.6) * mix(0.45, 1.3, under), uDawn);
+    // Backlit by sunrise: the top sinks into the cool dark of the sky, the underside takes the sun's
+    // warmth, strongest nearest the disc, and the edges dissolve into the surrounding glow.
+    vec2 toSun = uSunAt - vP.xy;
+    float nearSun = exp(-length(toSun) / (uSunReach + 1e-3));
+    vec2 dir = normalize(toSun + vec2(0.0, -0.02));
+    float under = smoothstep(-0.1, 0.9, dot(normalize(g.xy + 1e-4), dir) * (1.0 - g.z * 0.6));
+    float edge = pow(1.0 - sat(dot(g, v)), 2.5);
+    float l = lum(col);
+    vec3 shade = vec3(0.55, 0.62, 0.9) * (l * 0.16 + 0.004);
+    vec3 sunlit = vec3(1.6, 0.75, 0.32) * (l * 1.6 + 0.25 * (0.3 + lum(base)) * ao) * (0.45 + 1.1 * nearSun);
+    vec3 graded = mix(shade, sunlit, under * under);
+    graded += vec3(1.4, 0.75, 0.4) * edge * under * (0.6 + 1.6 * nearSun);
+    graded += vec3(0.10, 0.14, 0.28) * edge * (1.0 - under) * 0.5;
+    col = mix(col, graded, uDawn);
   }
   // Roll off on the brightest channel so warm light stays warm.
   float peak = max(max(col.r, col.g), max(col.b, 1e-4));

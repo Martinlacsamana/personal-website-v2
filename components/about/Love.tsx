@@ -6,7 +6,7 @@ export function Love() {
   const { love, why } = about;
   return (
     <>
-      <section aria-labelledby="love-title" className="passage" data-slots="2">
+      <section aria-labelledby="love-title" className="passage" data-slots="1.6">
         <div className="shell">
           <div className="spine" {...beat(NIGHT.love)}>
             <p className="mb-3 font-serif text-lead italic text-ink-2">{about.bridge}</p>
@@ -14,7 +14,7 @@ export function Love() {
           </div>
           <ol className="spine mt-[5svh]">
             {love.examples.map((e, i) => (
-              <li key={e.lead} data-step="" {...beat(NIGHT.kind[Math.min(i, NIGHT.kind.length - 1)])} className="kindness">
+              <li key={e.lead} {...beat(NIGHT.kind[Math.min(i, NIGHT.kind.length - 1)])} className="kindness">
                 <span className="spark" aria-hidden="true" />
                 <p className="serif-lead max-w-[34rem] text-ink-2"><span className="text-ink">{e.lead}</span> {e.text}</p>
               </li>
@@ -22,7 +22,7 @@ export function Love() {
           </ol>
         </div>
       </section>
-      <section aria-labelledby="why-title" className="passage" data-slots="1.4" {...beat(NIGHT.window)}>
+      <section aria-labelledby="why-title" className="passage" data-slots="1.2" {...beat(NIGHT.window)}>
         <h2 id="why-title" className="sr-only">{why.heading}</h2>
         <div className="shell">
           <div className="spine">

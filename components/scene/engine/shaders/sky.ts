@@ -20,7 +20,8 @@ uniform sampler2D uNight;
 uniform sampler2D uGalaxy;
 uniform sampler2D uClouds;
 uniform vec4 uDeck;    // horizon y, width, height, opacity of the cloud sea
-uniform float uDeckX;  // horizontal offset of the cloud sea
+uniform vec4 uDeckMove; // horizontal offset, camera travel, height of the near bank, its opacity
+uniform float uDeckDim; // top of the page text below, which the deck darkens behind
 
 uniform vec4 uAir;     // dusk amount, compression, earth amount, atmosphere
 uniform vec4 uPlate;   // dusk left, width, height, drift
@@ -187,15 +188,33 @@ void main() {
   }
 
   if (uDeck.w > 0.0) {
-    // A sea of cloud seen from above. The plate's horizon sits 46% down its 720 of 1080 rows.
+    // A sea of cloud seen from above. The plate's horizon sits 46% down its 720 of 1120 rows.
+    float travel = uDeckMove.y;
     float v = 0.46 - (p.y - uDeck.x) / uDeck.z;
-    float u = 0.5 + (p.x - uDeckX) / uDeck.y;
-    // Nearer cloud slides past faster than the horizon.
-    float near = sat((v - 0.46) / 0.54);
-    u = 0.5 + (u - 0.5) * (1.0 - near * 0.08);
-    vec3 d = textureLod(uClouds, vec2(clamp(u, 0.002, 0.998), clamp(v, 0.004, 0.996) * (720.0 / 1080.0)), 0.0).rgb;
-    d *= exp(-max(-v, 0.0) * 3.0) * (1.0 - 0.6 * smoothstep(1.0, 1.5, v));
+    float u = 0.5 + (p.x - uDeckMove.x) / uDeck.y;
+    // Treat the sea as a ground plane: as the camera climbs, near cloud recedes faster than far.
+    float depth = max(v - 0.46, 0.0);
+    float lift = mix(0.62, 1.15, travel);
+    lift = mix(1.0, lift, smoothstep(0.0, 0.3, depth));
+    float vv = v > 0.46 ? 0.46 + depth * lift : v;
+    u = 0.5 + (u - 0.5) * min(lift, 1.0) * 0.95 + (travel - 0.5) * 0.08 * depth;
+    vec3 d = textureLod(uClouds, vec2(clamp(u, 0.002, 0.998), clamp(vv, 0.004, 0.994) * (720.0 / 1120.0)), 0.0).rgb;
+    d *= exp(-max(-v, 0.0) * 3.0) * (1.0 - 0.5 * smoothstep(0.95, 1.4, vv));
     d = d * 1.05 + vec3(0.02, 0.02, 0.03);
+    // Haze gathers toward the horizon as the air between grows.
+    d = mix(d, vec3(0.42, 0.36, 0.4), exp(-abs(v - 0.5) * 9.0) * 0.25 * travel);
+    if (uDeckMove.w > 0.0) {
+      // A nearer bank in the lower 400 rows falls away much faster.
+      float nh = uDeck.z * 0.62;
+      float nv = (uDeckMove.z - p.y) / nh;
+      if (nv > 0.0) {
+        float nu = 0.5 + (p.x - uDeckMove.x * 0.5) / (uDeck.y * 1.25) - travel * 0.06;
+        vec4 n = textureLod(uClouds, vec2(clamp(nu, 0.002, 0.998), (722.0 + clamp(nv, 0.0, 0.99) * 396.0) / 1120.0), 0.0);
+        d = d * (1.0 - n.a * uDeckMove.w) + n.rgb * 0.95 * uDeckMove.w;
+      }
+    }
+    // Keep text below the open sky readable.
+    d *= 1.0 - 0.75 * (1.0 - smoothstep(uDeckDim - 0.25, uDeckDim + 0.1, p.y));
     // The deck arrives from below and sinks away last, so the sky opens above it.
     c = mix(c, d, sat(uDeck.w * 1.6 - 0.6 * sat(p.y + 0.5)));
   }

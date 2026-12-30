@@ -804,7 +804,7 @@
   }
   @media (height < 34rem) { .portrait { width: 3rem; } }
 
-  .photo { border-radius: var(--radius-frame); filter: sepia(0.14) saturate(1.05) brightness(0.93) contrast(1.03); background: var(--color-mat); }
+  .photo { display: block; width: 100%; height: auto; border-radius: var(--radius-frame); filter: sepia(0.14) saturate(1.05) brightness(0.93) contrast(1.03); background: var(--color-mat); }
   .photo-warm { filter: url(#warm) sepia(0.12) brightness(0.92); }
 
   /* Reveal */
@@ -852,38 +852,43 @@
   .theater[data-staged] .theater-mark { display: block; position: absolute; top: calc(50svh + var(--slot) * var(--slot-h)); height: 0; }
   .theater-stage { position: relative; }
   .theater[data-staged] .theater-stage { position: sticky; top: 0; height: 100svh; overflow: clip; }
+  /* Hidden passages stay in the accessibility tree and findable. */
   .theater[data-staged] .passage {
-    position: absolute; inset: 41svh 0 auto; min-height: 0; padding: 0;
-    translate: 0 calc(-50% + var(--drift, 0) * 28px); opacity: var(--in, 1);
+    position: absolute; inset: var(--top, 12svh) 0 auto; min-height: 0; padding: 0;
     text-shadow: 0 1px 18px rgb(6 8 14 / 0.6);
+    transition: opacity 500ms ease 150ms, translate 700ms var(--ease-out) 150ms;
   }
-  .theater[data-staged] .passage:not(:first-child) { opacity: var(--in, 0); }
-  .theater[data-staged] .passage[data-off] { visibility: hidden; }
+  .theater[data-staged] .turns > p { transition: opacity 500ms ease 150ms, translate 700ms var(--ease-out) 150ms; }
+  .theater[data-staged] :is(.passage, [data-turn]):is([data-state="past"], [data-state="next"]) { opacity: 0; pointer-events: none; transition: opacity 300ms ease, translate 400ms ease; translate: 0 20px; }
+  .theater[data-staged] :is(.passage, [data-turn])[data-state="past"] { translate: 0 -20px; }
   .theater[data-staged] .prose-serif { font-size: clamp(1.0625rem, min(1.1rem + 0.3vw, 2.5svh), 1.375rem); line-height: 1.5; }
 
   /* Each kindness lights a point along one thread. */
-  .kindness { --k: var(--step, 1); position: relative; padding: 0 0 3.5rem 2.75rem; }
+  .kindness { position: relative; padding: 0 0 3.5rem 2.75rem; }
   .kindness:last-child { padding-bottom: 0; }
-  .kindness:not(:last-child)::before { content: ""; position: absolute; left: 0.5rem; top: 1.6em; bottom: -0.6em; width: 1px; background: linear-gradient(rgb(240 178 126 / 0.6), rgb(240 178 126 / 0.12)); transform-origin: top; scale: 1 var(--k); }
+  .kindness:not(:last-child)::before { content: ""; position: absolute; left: 0.5rem; top: 1.6em; bottom: -0.6em; width: 1px; background: linear-gradient(rgb(240 178 126 / 0.6), rgb(240 178 126 / 0.12)); transform-origin: top; }
   .spark { position: absolute; left: calc(0.5rem - 5px); top: 0.75em; width: 11px; height: 11px; border-radius: 50%; background: #ffe2c4; box-shadow: 0 0 14px 4px rgb(240 160 100 / 0.7), 0 0 60px 20px rgb(240 140 80 / 0.22); }
-  .kindness::after { content: ""; position: absolute; left: -8rem; top: -6rem; width: 17rem; height: 14rem; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, rgb(240 150 90 / 0.16), transparent); opacity: var(--k); }
+  .kindness::after { content: ""; position: absolute; left: -8rem; top: -6rem; width: 17rem; height: 14rem; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, rgb(240 150 90 / 0.16), transparent); }
   @media (width >= 48rem) { .kindness { padding: 0 0 5rem 4.5rem; } .spark { top: 1em; } .kindness::after { top: -5.5rem; } }
   .theater[data-staged] .kindness:not(:last-child) { padding-bottom: 2.5svh; }
   .theater[data-staged] .kindness p { font-size: clamp(1.25rem, min(1.2rem + 1vw, 3.3svh), 2rem); line-height: 1.25; }
-  .theater[data-staged] .kindness p { opacity: calc(0.12 + 0.88 * var(--k)); translate: 0 calc((1 - var(--k)) * 12px); }
-  .theater[data-staged] .spark { opacity: calc(0.25 + 0.75 * var(--k)); scale: calc(0.5 + 0.5 * var(--k)); }
+  /* Kindnesses arrive one after another once their passage is in. */
+  .theater[data-staged] .passage[data-state="on"] .kindness { animation: kindle 700ms var(--ease-out) both; }
+  .theater[data-staged] .kindness:nth-child(1) { animation-delay: 300ms; }
+  .theater[data-staged] .kindness:nth-child(2) { animation-delay: 900ms; }
+  .theater[data-staged] .kindness:nth-child(n + 3) { animation-delay: 1500ms; }
 
   .roots-pair { display: grid; align-items: center; gap: 3rem; }
   .roots-title { margin-bottom: 3svh; }
   @media (width >= 64rem) { .roots-pair { grid-template-columns: 5fr 6fr; gap: 5rem; } }
-  .theater[data-staged] .roots-photo img { max-height: 52svh; object-fit: cover; }
+  .theater[data-staged] .roots-photo .photo { max-height: 52svh; object-fit: cover; }
   @media (width < 64rem) {
     .theater[data-staged] .roots-pair { gap: 2.5svh; }
     .theater[data-staged] .roots-photo { order: -1; }
-    .theater[data-staged] .roots-photo img { height: 16svh; }
+    .theater[data-staged] .roots-photo .photo { height: clamp(7rem, 20svh, 16rem); object-position: 50% 45%; }
     .theater[data-staged] .passage-roots h2 { font-size: 2.25rem; margin-bottom: 1.5svh; }
-    .theater[data-staged] .turns { display: grid; font-size: clamp(0.9375rem, 2.1svh, 1.25rem); line-height: 1.42; }
-    .theater[data-staged] .turns > p { grid-area: 1 / 1; margin: 0; opacity: var(--step, 1); }
+    .theater[data-staged] .turns { display: grid; font-size: clamp(1rem, 2.2svh, 1.25rem); line-height: 1.45; }
+    .theater[data-staged] .turns > p { grid-area: 1 / 1; margin: 0; }
     .theater[data-staged] .kindness p { font-size: clamp(1.125rem, 2.7svh, 1.5rem); }
   }
 
@@ -906,6 +911,7 @@
   }
 }
 
+@keyframes kindle { from { opacity: 0; translate: 0 14px; } }
 @keyframes level { from { scale: 1 0.3; } to { scale: 1 1; } }
 @keyframes hero-out { to { opacity: 0; translate: 0 14svh; pointer-events: none; } }
 @keyframes spark { from { opacity: 0; scale: 0; } 60% { scale: 1.8; box-shadow: 0 0 24px 8px rgb(240 160 100 / 0.8); } }

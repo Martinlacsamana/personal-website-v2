@@ -13,8 +13,8 @@ export const metadata = pageMetadata({ title: `${about.title} | ${site.name}`, d
 
 /** Where each beat of the flight falls along the staged passages, in slots of scroll. */
 const MARKS: [number, number][] = [
-  [0, NIGHT.open], [0.95, NIGHT.love], [1.1, NIGHT.kind[0]], [1.6, NIGHT.kind[1]], [2.1, NIGHT.kind[2]],
-  [3.4, NIGHT.window], [4.6, NIGHT.roots], [5.3, NIGHT.hint], [6, NIGHT.dawn], [7.2, NIGHT.sunrise],
+  [0, NIGHT.open], [0.8, NIGHT.love], [1.0, NIGHT.kind[0]], [1.3, NIGHT.kind[1]], [1.6, NIGHT.kind[2]],
+  [3.0, NIGHT.window], [4.0, NIGHT.roots], [5.2, NIGHT.hint], [6.1, NIGHT.dawn], [7.2, NIGHT.sunrise],
 ];
 
 export default function About() {

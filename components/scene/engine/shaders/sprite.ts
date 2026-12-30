@@ -122,25 +122,23 @@ void main() {
     float relief = s.r / max(a, 0.05);
     // Faces turned toward the flame catch its light; thin edges let it through.
     vec2 toFlame = (uFlame - vPos) / uFire.z;
-    float near = uFire.w * exp(-dot(toFlame, toFlame) * 1.6);
+    float near = uFire.w * exp(-dot(toFlame, toFlame) * 1.8);
     float facing = 0.5;
     if (uLow < 0.5) {
       vec2 uvDir = normalize(toFlame + 1e-4) * uvStep;
-      float ahead = textureLod(uTex, vUv + uvDir * 0.012, 2.0).b;
-      facing = sat(0.5 + (a - ahead) * 3.0);
+      vec3 ahead = textureLod(uTex, vUv + uvDir * vec2(0.012, 0.02), 3.0).rgb;
+      facing = sat(0.5 + (a - ahead.b) * 2.5 + (relief - ahead.r / max(ahead.b, 0.05)) * 2.0);
     }
     float through = (1.0 - smoothstep(0.15, 0.9, a)) * a;
-    vec3 col = uAmbient * (s.r * (0.55 + 1.0 * relief) + a * 0.12) + fireRamp(s.g * 1.25 * light / max(a, 0.05)) * a;
-    col += fireRamp(near * (facing * 0.55 * relief + through * 1.3)) * a;
+    // Cool skylight from above, falling off toward the ground.
+    float high = sat((vPos.y - uFire.y) / uFire.z + 0.3);
+    vec3 col = uAmbient * vec3(0.85, 0.92, 1.15) * (s.r * (0.6 + 1.1 * relief) * mix(0.75, 1.15, high) + a * 0.12);
+    float fire = s.g * 1.25 * light / max(a, 0.05) + near * (facing * 0.7 * relief + through * 1.2);
+    // Roll the fire off so the billows keep their form close to the flame.
+    col += fireRamp(2.2 * (1.0 - exp(-fire * 0.6))) * a;
     // Afterglow from the sky behind catches the far side.
     col += vec3(0.5, 0.24, 0.12) * s.r * smoothstep(0.2, 1.4, o.x);
     c = vec4(col * vColor.rgb, a * vColor.a) * mask;
-  } else if (mode < 5.5) {
-    // A bank of cloud rushing past the lens, from the lower third of the atlas. vMode.y softens it.
-    float l = textureLod(uTex, vUv, vMode.y).r;
-    float d = smoothstep(0.05, 0.8, l) * vColor.a;
-    vec3 col = mix(vColor.rgb * vec3(0.3, 0.36, 0.55), vColor.rgb, smoothstep(0.1, 0.9, l));
-    c = vec4(col * d, d * 0.85);
   } else if (mode > 10.5) {
     // A photographed flame, churned by turbulence that streams down its length.
     float t = vUv.y;
@@ -165,15 +163,21 @@ void main() {
     g += (pow(abs(cos(ang * 3.0)), 120.0) * 0.35 + pow(abs(cos(ang * 5.0 + 1.0)), 160.0) * 0.15) * exp(-r * 11.0);
     c = vec4(vColor.rgb * g * edge, 0.0);
   } else if (mode > 8.5) {
-    // A structure washed by the engines' light, strongest on the side that faces them.
+    // Steelwork beside the engines: dark against the dusk, with fire catching the faces turned toward it.
     c = texture(uTex, vUv) * vColor;
     vec2 o = (vPos - uFlame) / uFire.z;
-    float light = uFire.w * exp(-dot(o, o) * 2.6);
-    // Edges of the steelwork facing the flame catch it; the rest stays in shadow.
-    float grain = dot(c.rgb, vec3(0.33)) / max(c.a, 0.05);
-    float rim = sat(c.a - texture(uTex, vUv - vec2(0.012, -0.004)).a);
-    float side = exp(-max(vLocal.x - 0.25, 0.0) * 5.0);
-    c.rgb += fireRamp(light * (grain * 2.2 + rim * 0.9) * (0.15 + 0.85 * side)) * c.a * vMode.y;
+    float light = uFire.w * exp(-dot(o * vec2(1.6, 0.8), o * vec2(1.6, 0.8)) * 2.2);
+    vec3 own = c.rgb / max(c.a, 0.05);
+    float grain = dot(own, vec3(0.33));
+    vec2 toward = normalize(vec2(-o.x, o.y) + 1e-4);
+    vec4 ahead = textureLod(uTex, vUv + toward * vec2(0.02, 0.008), 1.0);
+    float rim = sat((c.a - ahead.a) * 1.5);
+    float bevel = sat((grain - dot(ahead.rgb, vec3(0.33)) / max(ahead.a, 0.05)) * 6.0);
+    float side = exp(-max(vLocal.x - 0.3, 0.0) * 4.5);
+    // Keep the tower's own lamps and cool the rest into silhouette.
+    float lamp = smoothstep(0.55, 0.9, grain);
+    c.rgb = mix(mix(own, vec3(grain) * vec3(0.7, 0.75, 0.95), 0.7) * 0.8, own, lamp) * c.a;
+    c.rgb += fireRamp(light * (0.25 + grain * 1.6 + rim * 1.4 + bevel * 0.8) * (0.1 + 0.9 * side)) * c.a * vMode.y;
   } else if (mode > 7.5) {
     // A fleck of ice catching the light.
     vec2 q = abs(vUv * 2.0 - 1.0);

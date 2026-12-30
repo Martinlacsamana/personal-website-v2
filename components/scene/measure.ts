@@ -53,7 +53,7 @@ export function measure(width: number, height: number, text = false): Layout {
   };
   const staged = document.querySelector<HTMLElement>("[data-staged]");
   const marks = all(staged ? "[data-staged] > [data-beat]" : "[data-beat]");
-  // Staged passages are centered on their `top` and take turns along the track.
+  // Staged passages take turns along the track.
   const floors: [number, number][] = [];
   if (staged) {
     const passages = [...staged.querySelectorAll<HTMLElement>("[data-slots]")];
@@ -62,7 +62,7 @@ export function measure(width: number, height: number, text = false): Layout {
     const per = (bottom - top - passages[0].offsetParent!.clientHeight) / total;
     let at = top;
     for (const p of passages) {
-      const len = Number(p.dataset.slots) * per, low = p.offsetTop + p.offsetHeight / 2;
+      const len = Number(p.dataset.slots) * per, low = p.offsetTop + p.offsetHeight;
       floors.push([at + per * 0.15, low], [at + len - per * 0.15, low]);
       at += len;
     }

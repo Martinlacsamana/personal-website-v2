@@ -75,10 +75,8 @@ export const puffTrim = (i: number, flip = false): Vec4 => {
 };
 export const SHORE_TRIM: Vec4 = [0.1, 0.67, 0.93, 1];
 
-/** The cloud atlas: a sea of cloud seen from above, over one loose bank. */
+/** Shape of the sea of cloud at the top of the cloud atlas. A nearer bank fills the rest. */
 export const DECK_ASPECT = 720 / 1280;
-export const WISP_ASPECT = 360 / 1280;
-export const wisp = (flip = false): Vec4 => (flip ? [1, 722 / 1080, 0, 1] : [0, 722 / 1080, 1, 1]);
 
 export function mixLight(a: Lighting, b: Lighting, t: number): Lighting {
   if (t <= 0) return a;
