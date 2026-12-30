@@ -10,7 +10,7 @@ export type Video = {
 };
 
 /** Drawn, gently animated artwork for a category. */
-export type Motif = "audience" | "court" | "table" | "constellation" | "traces" | "bloom" | "laurel" | "frames" | "home" | "stage" | "timeline";
+export type Motif = "audience" | "court" | "table" | "constellation" | "traces" | "bloom" | "laurel" | "frames" | "home" | "stage";
 
 export type Accomplishment = {
   /** Unique, stable name for this entry. Other sections can link to it. */
@@ -59,8 +59,8 @@ export const accomplishments: Accomplishment[] = [
     id: "tennis",
     kind: "Tennis",
     title: "Three-time Gloucester County singles champion",
-    text: "Named the 2021 South Jersey Times Player of the Year. My favorite moments were the ones with my teammates.",
-    stats: [{ value: "69", label: "career wins" }],
+    text: "I finished with 69 career wins and was named the 2021 South Jersey Times Player of the Year. My favorite moments were the ones with my teammates.",
+    stats: [{ value: "3x", label: "county titles" }],
     motif: "court",
     link: { label: "NJ.com", href: "https://www.nj.com/highschoolsports/2021/06/south-jersey-times-boys-tennis-postseason-honors-2021.html" },
     featured: true,
@@ -74,11 +74,11 @@ export const accomplishments: Accomplishment[] = [
     link: { label: "Read the paper", href: "https://doi.org/10.3390/diagnostics16071023" },
   },
   {
-    id: "music-videos",
-    kind: "Video",
-    title: "Editing music videos as a teenager",
-    text: "I cut music video edits for my YouTube channel. This one is “That’s What I Like Spain Edition,” from 2017.",
-    motif: "timeline",
+    id: "dance-and-video",
+    kind: "Dance & entertainment",
+    title: "From the sixth-grade stage to music videos",
+    text: "I danced to “Uptown Funk” with a group at my sixth-grade talent show. As a teenager I kept going, editing music videos for my YouTube channel, like “That’s What I Like Spain Edition.”",
+    motif: "stage",
     video: { url: "https://www.youtube.com/watch?v=7ib-naTfFR0", embed: true, label: "Watch on YouTube" },
     featured: true,
   },
@@ -106,13 +106,6 @@ export const accomplishments: Accomplishment[] = [
     text: "A day of builders in New York putting real-time video agents to work.",
     motif: "frames",
     link: { label: "The event", href: "https://luma.com/vastnyc" },
-  },
-  {
-    id: "talent-show",
-    kind: "On stage",
-    title: "Dancing to “Uptown Funk” in sixth grade",
-    text: "A group dance at my school talent show.",
-    motif: "stage",
   },
   {
     id: "nebius-award",
