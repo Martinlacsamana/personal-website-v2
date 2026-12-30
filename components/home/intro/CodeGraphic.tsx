@@ -1,6 +1,6 @@
 "use client"
 import React from 'react'
-import TypewriterEffect from './typewriter'
+import TypewriterEffect from "./Typewriter"
 
 const CodeGraphic = () => {
     return (
