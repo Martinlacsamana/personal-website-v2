@@ -19,6 +19,14 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
         run: |
+          # Only the PR that first introduces the baseline is exempt.
+          if [ "$HEAD_REF" = "refactor/baseline" ] && [ "$SAME_REPO" = "true" ] \
+            && ! git cat-file -e "$BASE:e2e/support/guard.mjs" 2>/dev/null; then
+            echo "Baseline PR is exempt."
+            exit 0
+          fi
           git show "$BASE:e2e/support/guard.mjs" > "$RUNNER_TEMP/guard.mjs"
           node "$RUNNER_TEMP/guard.mjs" "$BASE" "$HEAD"

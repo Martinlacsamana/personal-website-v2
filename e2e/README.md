@@ -99,4 +99,12 @@ Defined once in `support/constants.ts`: per-pixel `threshold` 0.1 and at most 20
 - `npm run lint`, `npm run typecheck`, `npm run build`.
 - `npm run test:perf` compares transfer sizes and layout shift with `perf/baseline.json`. Add `-- --reference <dir>` (another checkout with a production build) to also enforce load timings, measured in alternation on the same machine. CI uses the pre-refactor commit as the reference.
 - `node e2e/recordings/record.mjs http://localhost:3100 <outDir>` records the main flows. The baseline recordings are in `recordings/`.
-- `node e2e/support/guard.mjs <base> <head>` fails if a change touches `e2e/`, the Playwright config, CI workflows, or the check scripts. CI runs it on PRs into `refactor/migration`.
+- `node e2e/support/guard.mjs <base> <head>` fails if a change touches `e2e/`, the Playwright config, CI workflows, or the check scripts. CI runs it on PRs into `refactor/migration`, except the PR that introduced the baseline.
+
+## Color scheme
+
+Specs run with `prefers-color-scheme: dark` unless they opt out with `test.use({ colorScheme: 'light' })` or `page.emulateMedia()`. `theme/` captures every route in both schemes.
+
+## Independence from source layout
+
+Specs reach the app only through the browser. They must not import app source or refer to source paths or component names.

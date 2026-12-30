@@ -42,11 +42,10 @@ export function installDriver(frozen: boolean) {
   const sleep = (ms: number) => new Promise<void>((r) => realTimeout(r, ms));
   const frames = async (count: number) => {
     for (let i = 0; i < count; i++) {
-      await new Promise<void>((r) => {
-        realTimeout(r, 100);
-        realRaf(() => r());
-      });
+      // Real frames deliver scroll, resize and intersection callbacks.
+      await new Promise<void>((r) => realRaf(() => r()));
     }
+    await sleep(0);
     await sleep(0);
   };
   const now = () => performance.now();
@@ -84,6 +83,10 @@ export function installDriver(frozen: boolean) {
   };
 
   if (frozen) {
+    // The gap between installing and pausing the clock varies per run. Start every page on the same tick.
+    const ticks = now();
+    clock.controller.runFor(16000 - (ticks % 16000));
+
     const nativeAnimate = Element.prototype.animate;
     Element.prototype.animate = function (...args: Parameters<Element["animate"]>) {
       const a = nativeAnimate.apply(this, args);
@@ -139,8 +142,11 @@ export function installDriver(frozen: boolean) {
   };
 
   const freeze = async () => {
-    for (let i = 0; i < 3; i++) {
+    let quiet = 0;
+    for (let i = 0; i < 20 && quiet < 2; i++) {
+      let finished = 0;
       for (const a of document.getAnimations()) {
+        if (Number.isFinite(endOf(a)) && a.playState !== "finished") finished++;
         starts.delete(a);
         if (Number.isFinite(endOf(a))) nativeFinish.call(a);
         else if (frozen) track(a, now());
@@ -151,6 +157,7 @@ export function installDriver(frozen: boolean) {
       }
       await frames(2);
       if (clock) await clock.controller.runFor(0);
+      quiet = finished ? 0 : quiet + 1;
     }
   };
 
