@@ -10,7 +10,7 @@ import SectionHeading from "./SectionHeading";
 const CARD_STAGGER = 0.15;
 const CARD_HOVER_LIFT = -6;
 
-const copyClassName = "text-base leading-relaxed text-copy md:text-lg";
+const copyClassName = "text-base/relaxed text-copy md:text-lg";
 
 function Card({ card, index }: { card: LoveCard; index: number }) {
   return (

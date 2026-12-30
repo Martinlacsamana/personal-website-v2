@@ -21,7 +21,7 @@ export default function ChildhoodPhoto() {
           {...reveal({ y: 20, duration: "base", delay: "base", inset: "shallow" })}
           className="max-w-2xl px-4 text-center"
         >
-          <p className="bg-linear-to-r/srgb from-copy-light via-foreground to-copy bg-clip-text text-xl font-light leading-relaxed tracking-tight text-transparent md:text-2xl">
+          <p className="bg-linear-to-r/srgb from-copy-light via-foreground to-copy bg-clip-text text-xl/relaxed font-light tracking-tight text-transparent md:text-2xl">
             &ldquo;My mission became clear: observe my role models, face the unknown, and make a
             difference where I can.&rdquo;
           </p>
