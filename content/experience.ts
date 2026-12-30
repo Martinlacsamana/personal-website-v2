@@ -105,13 +105,7 @@ export const experience: Experience[] = [
         title: "Field Engineer",
         start: "2026-08",
         end: "2026-11",
-        highlight: {
-          text: "Led a Grok Bot 101 session.",
-          stats: [
-            { value: "3k", label: "live viewers" },
-            { value: "114k", label: "views on YouTube" },
-          ],
-        },
+        highlight: { text: "Led a Grok Bot 101 session." },
       },
       { title: "Field Engineer II", start: "2026-11" },
     ],

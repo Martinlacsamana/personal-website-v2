@@ -8,7 +8,7 @@ import { Writing } from "@/components/home/Writing";
 import { Footer } from "@/components/layout/Footer";
 import { beat, gap, PHASES } from "@/components/scene/phases";
 import { Page } from "@/components/ui/Page";
-import { accomplishments } from "@/content/accomplishments";
+import { experience } from "@/content/experience";
 import { transmission } from "@/content/intro";
 
 export default function Home() {
@@ -19,10 +19,10 @@ export default function Home() {
       <Transmission />
       <Impact />
       <Experience />
+      <Technologies attached={experience.length > 0} />
       <div className="gap-window" {...gap} {...beat(PHASES.cutoff - 0.04)} aria-hidden="true" />
       <Accomplishments />
       <Writing />
-      {!accomplishments.length && <Technologies />}
     </Page>
   );
 }

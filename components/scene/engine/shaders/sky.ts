@@ -81,9 +81,7 @@ vec3 atmosphere(float s, float h) {
 }
 
 vec3 globe(float s, float depth) {
-  float deep = depth * uGlobe.y;
-  deep = deep < 0.3 ? deep : 0.3 + 0.3 * (1.0 - exp(-(deep - 0.3) / 0.3));
-  vec2 uv = vec2(0.5 + (s * uGlobe.y + uGlobe.x) / SPAN.x, deep / SPAN.y);
+  vec2 uv = vec2(0.5 + (s * uGlobe.y + uGlobe.x) / SPAN.x, depth * uGlobe.y / SPAN.y);
   vec3 day = texture(uDay, uv).rgb;
   vec3 night = texture(uNight, uv).rgb * uGlobe.z;
   float lum = dot(day, vec3(0.3, 0.6, 0.1));
@@ -110,6 +108,10 @@ vec3 globe(float s, float depth) {
       night += night * spot * 1.6 * flare + vec3(1.0, 0.55, 0.25) * spot * 0.16 * flare;
     }
   }
+  // Roll off the brightest cities so they keep their amber detail.
+  float peak = max(night.r, max(night.g, night.b));
+  if (peak > 0.5) night *= (0.5 + 0.45 * (1.0 - exp(-(peak - 0.5) / 0.45))) / peak;
+  night = mix(night, night * vec3(1.0, 0.85, 0.65), smoothstep(0.6, 1.6, peak));
   c += night * (1.0 - smoothstep(0.05, 0.4, l));
   c += day * vec3(0.4, 0.6, 1.0) * 0.045 * (1.0 - graze);
 

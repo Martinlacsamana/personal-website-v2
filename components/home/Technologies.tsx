@@ -15,23 +15,22 @@ function Groups() {
   );
 }
 
-/** A quiet footnote to the accomplishments. */
-export function TechnologyList() {
+/** A quiet footnote to the experience section, or a section of its own when there is none. */
+export function Technologies({ attached }: { attached: boolean }) {
   if (!technologies.length) return null;
+  if (!attached) {
+    return (
+      <Section id="technologies" {...sections.technologies} {...beat(PHASES.cutoff - 0.08)}>
+        <Groups />
+      </Section>
+    );
+  }
   return (
-    <div id="technologies" {...beat(PHASES.coast - 0.06)} className="mt-14 border-t border-line pt-8 md:mt-20">
-      <h3 className="mb-6 font-medium">{sections.technologies.title}</h3>
-      <Groups />
-    </div>
-  );
-}
-
-/** Stands alone when there are no accomplishments to follow. */
-export function Technologies() {
-  if (!technologies.length) return null;
-  return (
-    <Section id="technologies" {...sections.technologies} {...beat(PHASES.coast - 0.06)}>
-      <Groups />
-    </Section>
+    <section id="technologies" aria-labelledby="technologies-title" className="shell pb-[calc(var(--section)/2)]" {...beat(PHASES.cutoff - 0.08)}>
+      <div className="column border-t border-line pt-8">
+        <h2 id="technologies-title" className="mb-6 font-medium">{sections.technologies.title}</h2>
+        <Groups />
+      </div>
+    </section>
   );
 }

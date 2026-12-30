@@ -28,7 +28,7 @@ const K = {
   pan: [[0.15, 0.6], [0.5, 0.15], [0.75, -0.35], [1, -0.75]],
 } satisfies Record<string, Keys>;
 
-const NARROW_LIMB: Keys = [[0, -0.22], [0.2, -0.6], [0.27, -0.42], [0.48, -0.42], [0.54, -0.6], [0.66, -0.5], [0.7, -0.3], [0.76, -0.6], [0.92, -0.62], [1, -0.2]];
+const NARROW_LIMB: Keys = [[0, -0.22], [0.2, -0.6], [0.27, -0.42], [0.48, -0.42], [0.54, -0.6], [0.66, -0.5], [0.7, -0.3], [0.76, -0.6], [0.82, -0.6], [0.92, -0.3], [1, -0.2]];
 
 /** Height gained after ignition, in vehicle lengths. Accelerates, then settles into a slow climb. */
 export function liftoff(age: number) {
@@ -104,9 +104,9 @@ export function flight({ progress: f, time, age, earth }: Input, st: Stage): Fra
   else if (f < 0.2) limbY = mix(ground, -0.95, follow) + (track(NARROW_LIMB, 0.2) + 0.95) * smooth(0.15, 0.2, f) * follow;
   else limbY = track(NARROW_LIMB, f);
   // On narrow screens the Earth rises into the closing shot only behind the footer text.
-  if (!st.lane && f > 0.8) {
-    const held = Math.max(-0.75, Math.min(limbY, arrival ? arrival.top - 0.16 : -0.75));
-    limbY = mix(limbY, held, smooth(0.8, 0.9, f));
+  if (!st.lane && f > 0.78) {
+    const limit = Math.max(-0.75, Math.min(limbY, arrival ? arrival.top - 0.14 : -0.75));
+    limbY = mix(limbY, limit, smooth(0.78, 0.84, f));
   }
 
   const air = 1 - smooth(0.07, 0.28, sky);
@@ -122,7 +122,7 @@ export function flight({ progress: f, time, age, earth }: Input, st: Stage): Fra
   const laneX = st.contentRight + laneW * 0.5;
   const anchor = st.lane ? laneX - b.horizon[0] : 0;
   const sunS = dawn ? anchor + (st.lane ? -0.05 : half * 0.3) : anchor + track(K.sunAt, f) * (st.lane ? 1 : 0.6);
-  const rise = smooth(0.92, 1, f);
+  const rise = smooth(st.lane ? 0.92 : 0.88, 1, f);
   b.sunGain = dawn ? smooth(0.855, 0.96, f) : 1 - smooth(0.72, 0.84, f);
   b.sun = [sunS, mix(-0.02, 0.006, rise), track(K.reach, f), rise];
   b.light = [track(K.depth, f), track(K.warm, f), mix(mix(0.9, 1.1, smooth(0.3, 0.55, f)), 1.1, end), dawn ? 0.9 * rise : 0.5];
@@ -236,7 +236,7 @@ function narrowCraft(f: number, st: Stage, g: Gap | null, c: Craft, limb: number
   const reach = half + len * 0.28;
   if (g.at > 0.95) {
     // Arrival: glide in from the left and settle above the limb.
-    const t = easeOut((g.bottom + 1.1) / 0.6);
+    const t = easeOut((g.top + 0.45) / 0.4);
     const y = Math.min(Math.max(limb + 0.13, g.bottom + 0.1), g.top - 0.07) + Math.sin(time * 0.5) * 0.004;
     return t > 0 ? { ...c, at: [mix(-reach, 0, t), y], pivot: SHIP_MID, len, pitch: 1.45, scrim: 0 } : null;
   }

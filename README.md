@@ -69,11 +69,11 @@ Add an entry to `content/accomplishments.ts`. Only `id`, `kind`, and `title` are
   stats: [{ value: "26.2", label: "miles" }],
   image: { src: "/images/marathon.webp", alt: "Crossing the finish line", width: 1600, height: 1000, kind: "artwork" },
   link: { label: "Results", href: "https://example.com" },
-  wide: true,
+  featured: true,
 },
 ```
 
-`wide` spans two columns. `aside: true` sets a lighter, personal moment in the serif. Artwork fills the tile behind the text, and a screenshot sits above it.
+`featured` gives an entry a full row and larger figures. `aside: true` sets a lighter, personal moment in the serif. The grid balances its rows for any number of entries.
 
 ### Add writing
 
@@ -101,7 +101,7 @@ npm run capture   # in a second terminal
 - `engine/vehicle.ts` draws the vehicle that the home and 404 pages share. `engine/model.ts` loads `vehicle.glb` (or `vehicle-light.glb` on phones) once the scene is up, and the mesh in `engine/mesh.ts` stands in until then. `python3 scripts/vehicle/build.py public/scene` rebuilds both models.
 - `engine/controller.ts` runs the frame loop and smooths scrolling. `engine/assets.ts` loads textures and `engine/quality.ts` adapts resolution to the device. Add `?quality=0` through `?quality=3` to the URL to pin a tier, or `?textures=large` to force the desktop textures.
 
-After replacing a file in `public/scene/`, bump `ASSET_VERSION` in `engine/assets.ts`. The layouts of the smoke and cloud atlases are described in `engine/parts.ts`.
+After replacing a file in `public/scene/`, bump `ASSET_VERSION` in `engine/assets.ts`. The layouts of the smoke and cloud atlases are described in `engine/parts.ts`. Posters carry their own `?v=` in `app/globals.css`.
 
 Design tokens live at the top of `app/globals.css`.
 

@@ -1,7 +1,7 @@
 import { track } from "./engine/math";
 
 type Band = { top: number; bottom: number };
-export type Pass = Band & { at: number; pinned: boolean; caption: number };
+export type Pass = Band & { at: number; pinned: boolean; caption: number; hold: number };
 
 /** Page geometry in document pixels, read once per layout change. */
 export type Layout = {
@@ -61,7 +61,10 @@ export function measure(width: number, height: number): Layout {
     const pinned = el.dataset.gap === "pinned";
     const mid = (b.top + b.bottom) / 2 - height / 2;
     const caption = pinned ? (el.parentElement?.querySelector<HTMLElement>("[data-caption]")?.getBoundingClientRect().height ?? 0) : 0;
-    return { ...b, pinned, caption, at: progressAt(layout, mid) };
+    const end = el.dataset.gap === "end";
+    // The closing band rides inside a stage that may hold still for a while.
+    const hold = end ? Math.max(0, band(el.closest("footer") ?? el).bottom - b.bottom) : 0;
+    return { ...b, pinned, caption, hold, at: end ? 1 : progressAt(layout, mid) };
   });
   return layout;
 }

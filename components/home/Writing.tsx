@@ -10,7 +10,7 @@ const format = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "short
 export function Writing() {
   if (!writing.length) return null;
   return (
-    <Section id="writing" {...sections.writing} {...beat(PHASES.coast - 0.03)}>
+    <Section id="writing" {...sections.writing} {...beat(PHASES.coast - 0.04)}>
       <ul className="border-t border-line">
         {writing.map((w) => (
           <li key={w.href} className="border-b border-line">

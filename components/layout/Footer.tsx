@@ -1,4 +1,4 @@
-import { beat, gap, PHASES, stretch } from "@/components/scene/phases";
+import { beat, landing, PHASES, stretch } from "@/components/scene/phases";
 import { Arrow } from "@/components/ui/Icon";
 import { OutLink } from "@/components/ui/OutLink";
 import { site } from "@/content/site";
@@ -39,7 +39,7 @@ export function Footer({ arrival = false }: { arrival?: boolean }) {
   }
   return (
     <footer id="contact" className="finale">
-      <div className="pin-track" {...stretch(PHASES.coast, PHASES.orbit)} aria-hidden="true" />
+      <div className="pin-track" {...stretch(PHASES.coast + 0.02, PHASES.orbit)} aria-hidden="true" />
       <span className="pin-fallback" {...beat(PHASES.orbit)} aria-hidden="true" />
       <div className="finale-stage">
         <div className="shell">
@@ -53,7 +53,7 @@ export function Footer({ arrival = false }: { arrival?: boolean }) {
           </div>
           <div className="mt-8 space-y-1 text-small text-ink-3"><Legal /></div>
         </div>
-        <div className="arrival flex-1" {...gap} aria-hidden="true" />
+        <div className="arrival flex-1" {...landing} aria-hidden="true" />
       </div>
     </footer>
   );

@@ -89,8 +89,11 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
       heroRight: hero ? X(hero.right) : 0,
       heroTop: hero ? Y(hero.top) : -0.1,
       gaps: layout.gaps
-        .filter((g) => g.bottom > y - h * 0.5 && g.top < y + h * 1.5)
-        .map((g) => ({ top: Y(g.top - y), bottom: Y(g.bottom - y), at: g.at, pinned: g.pinned, caption: g.caption / h })),
+        .filter((g) => g.bottom + g.hold > y - h * 0.5 && g.top < y + h * 1.5)
+        .map((g) => {
+          const at = y - clamp(y - (g.bottom - h), 0, g.hold);
+          return { top: Y(g.top - at), bottom: Y(g.bottom - at), at: g.at, pinned: g.pinned, caption: g.caption / h };
+        }),
     };
   }
 

@@ -34,7 +34,7 @@ export const sections: Record<"experience" | "accomplishments" | "writing" | "te
   },
   accomplishments: {
     title: "Accomplishments",
-    subtitle: ["A few things I’ve done, ", { text: "on and off the clock", em: "strong" }, "."],
+    subtitle: ["A few things I’ve ", { text: "taught and built", em: "strong" }, "."],
   },
   writing: { title: "Writing" },
   technologies: { title: "Technologies used" },

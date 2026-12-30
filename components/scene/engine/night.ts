@@ -27,20 +27,22 @@ export function night({ progress: f, time, age, earth }: Input, st: Stage): Fram
   b.kindled = kindled * (1 - smooth(0.38, 0.46, f));
 
   const open = st.gaps.find((q) => !q.pinned);
+  let shown = earth;
   if (open) {
     // The Earth rises into the open band, fills the screen below it, and sinks away ahead of the next section.
     const rest = limb;
-    const risen = Math.max(rest, Math.min(open.top - 0.12, -0.12));
-    // Sink out of sight as the next heading climbs into view, then return.
-    const sunk = mix(risen, -0.68, smooth(-0.55, -0.1, open.bottom));
-    limb = mix(sunk, rest, smooth(0.6, 1, open.bottom));
+    const risen = Math.max(rest, Math.min(open.top - 0.1, st.stacked ? -0.2 : -0.18));
+    const leave = smooth(-0.5, -0.2, open.bottom);
+    const back = smooth(0.6, 1, open.bottom);
+    limb = mix(mix(risen, -0.62, leave), rest, back);
+    shown *= 1 - 0.8 * leave * (1 - back);
   }
 
   b.horizon = [0, limb, 2.6];
-  b.air = [0, 1, earth, mix(1, 1.2, dawn)];
+  b.air = [0, 1, shown, mix(1, 1.2, dawn)];
   b.sun = [mix(half * 0.9, st.stacked ? 0.05 : half * 0.35, dawn), mix(-0.03, 0.008, disc), mix(mix(0.3, 0.45, hint), 0.8, dawn), disc * 0.8];
   b.light = [mix(0.04, 0.12, dawn), mix(0.6, 1, hint), mix(0.5, 1.1, dawn), 0.8 * disc];
-  b.globe = [track(PAN, f) + Math.sin(time * 0.04) * 0.03, st.stacked ? 1.5 : 1, track(LIGHTS, f), 0.16 * (1 - 0.8 * disc)];
+  b.globe = [track(PAN, f) + Math.sin(time * 0.04) * 0.03, st.stacked ? 1.3 : 1, track(LIGHTS, f), 0.16 * (1 - 0.8 * disc)];
   b.shift = [0.3 + f * 0.5 + time * 0.002, 0.2 + f * 0.2];
   b.stars = [0.9, 0.02];
   b.window = [5, 6, 0.6 * smooth(0.1, 0.7, st.covered) * (1 - 0.6 * Math.min(1, b.kindled))];

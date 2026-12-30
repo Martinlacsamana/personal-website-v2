@@ -21,6 +21,8 @@ export const beat = (at: number) => ({ "data-beat": at.toFixed(3) });
 export const stretch = (from: number, to: number) => ({ "data-beat": from.toFixed(3), "data-beat-to": to.toFixed(3) });
 /** Marks an empty band where the scene may show through on narrow screens. */
 export const gap = { "data-gap": "" };
+/** The open band that closes the page. */
+export const landing = { "data-gap": "end" };
 
 /** Viewport width from which the vehicle flies beside the content. Matches `--breakpoint-lane`. */
 export const LANE_MIN_WIDTH = 1100;
