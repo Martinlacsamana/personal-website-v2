@@ -87,6 +87,17 @@ test("down arrow scrolls to the intro and the hero replays on return", async ({ 
   // On phones the floating audio player overlaps the arrow until the page moves a little.
   await scrollToY(page, 150);
   const { x, y } = await center(await scrollArrow(page));
+
+  // The color change is too small for the pixel tolerance to catch reliably.
+  const color = () =>
+    page.evaluate(([x, y]) => {
+      const el = document.elementFromPoint(x, y);
+      return el ? getComputedStyle(el).color : "";
+    }, [x, y]);
+  const resting = await color();
+  await page.mouse.move(x, y);
+  await expect.poll(color).not.toBe(resting);
+
   await page.mouse.click(x, y);
 
   await expect(intro(page)).toBeInViewport({ ratio: 1 });
