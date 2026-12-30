@@ -1,4 +1,3 @@
-import { experience } from "./experience";
 import type { ExternalLink, Photo } from "./types";
 
 /** Personal photos stay in the original storage buckets. */
@@ -8,9 +7,8 @@ export const photoHosts = {
 };
 
 const name = "Martin Lacsamana";
-const current = experience.findLast((job) => job.end === undefined);
-/** Follows the current role in experience.ts. Shown in the hero, titles, and link previews. */
-const role = current ? `${current.title} @ ${current.company}` : "";
+/** Shown in the hero, page titles, and link previews. */
+const role = "Field Engineer II @ SpaceX";
 const email = "martinlacsamana.dev@gmail.com";
 
 export const site = {
