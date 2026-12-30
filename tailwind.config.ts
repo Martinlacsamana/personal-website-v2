@@ -19,8 +19,10 @@ import {
 const config: Config = {
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
   theme: {
+    // Closed palette: only tokens and daisyUI theme colors compile.
+    colors: { transparent: "transparent", current: "currentColor", ...colors },
     extend: {
-      colors,
+      borderColor: { DEFAULT: colors.line },
       borderRadius,
       spacing,
       fontSize,
