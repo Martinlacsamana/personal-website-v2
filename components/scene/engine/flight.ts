@@ -126,7 +126,7 @@ export function flight({ progress: f, time, age, earth, tier }: Input, st: Stage
   }
 
   // The band is held back while text passes over it.
-  const quiet = st.lane ? 0 : smooth(0.48, 0.53, f) * (1 - smooth(0.64, 0.69, f) * (1 - smooth(0.72, 0.76, f))) * (1 - smooth(0.9, 0.96, f));
+  const quiet = st.lane ? 0 : smooth(0.45, 0.48, f) * (1 - clearance(g, BAND, 0.08));
   const air = 1 - smooth(0.07, 0.28, sky);
   const gone = st.lane ? smooth(0.03, 0.12, f) : follow;
   b.horizon = [st.lane ? Math.min(half * 0.25, st.contentRight) : 0, limbY, track(K.radius, sky)];
@@ -141,7 +141,7 @@ export function flight({ progress: f, time, age, earth, tier }: Input, st: Stage
   const anchor = st.lane ? laneX - b.horizon[0] : 0;
   const sunS = dawn ? (st.lane ? half * 0.12 - b.horizon[0] : -half * 0.2) : anchor + track(K.sunAt, f) * (st.lane ? 1 : 0.6);
   const rise = smooth(st.lane ? 0.89 : 0.88, 0.95, f);
-  b.sunGain = dawn ? 0.8 * smooth(0.75, 0.84, f) + 0.2 * smooth(0.86, 0.96, f) : 1 - smooth(0.68, 0.74, f);
+  b.sunGain = (dawn ? 0.8 * smooth(0.75, 0.84, f) + 0.2 * smooth(0.86, 0.96, f) : 1 - smooth(0.68, 0.74, f)) * (1 - 0.3 * quiet);
   b.sun = [sunS, mix(-0.02, 0.006, rise), track(K.reach, f), rise];
   b.light = [track(K.depth, f), track(K.warm, f), mix(mix(0.9, 1.1, smooth(0.3, 0.55, f)), 1.1, end), dawn ? 0.9 * rise : 0.5];
   const night = smooth(0.68, 0.78, f);
@@ -211,11 +211,12 @@ export function flight({ progress: f, time, age, earth, tier }: Input, st: Stage
   } else {
     c = narrowCraft(f, st, g, { at: start, pivot, len: size, pitch: 0, roll, lean, bloom: 2, opened, scrim: 0.7 }, limbY, time);
     const shade = 0.85 * smooth(0.5, 1.0, st.scroll) * (1 - 0.45 * smooth(0.74, 0.78, f) * (1 - smooth(0.82, 0.87, f)));
-    const win = g ? windowFor(g, shade) : ([5, 6, shade] as Vec3);
-    // The shallow band along the bottom stays clear between the open stretches.
-    const inView = g ? (g.pinned ? smooth(-0.5, -0.1, win[1]) * smooth(-0.6, -0.2, g.bottom) : smooth(0.9, 0.5, Math.abs(mid(g)))) : 0;
-    const band: Vec3 = [-5, BAND + 0.13, shade];
-    b.window = f < 0.3 || inView >= 1 || (g && g.at > 0.95) ? win : inView <= 0 ? band : [mix(band[0], Math.max(win[0], -1), inView), mix(band[1], win[1], inView), shade];
+    b.window = g ? windowFor(g, shade) : [5, 6, shade];
+    // The shallow band along the bottom shows faintly between the open stretches, dim enough for text to cross it.
+    if (f > 0.45) {
+      b.lift = [BAND + 0.13, 0.4 * smooth(0.45, 0.48, f)];
+      if (c) c = { ...c, alpha: (c.alpha ?? 1) * mix(1, mix(0.4, 1, clearance(g, c.at[1], 0.06)), smooth(0.45, 0.48, f)) };
+    }
     if (st.stacked) b.lowShade = [ground - 0.01, 0.8 * (1 - smooth(0.2, 0.6, st.scroll))];
     // Clouds stay in the open sky between the hero and the intro.
     const veil = 1 - smooth(0.45, 0.8, st.scroll);
@@ -244,6 +245,13 @@ export function flight({ progress: f, time, age, earth, tier }: Input, st: Stage
 
 const mid = (g: Gap) => (g.top + g.bottom) / 2;
 const nearest = (gaps: Gap[]) => gaps.reduce<Gap | null>((best, g) => (!best || Math.abs(mid(g)) < Math.abs(mid(best)) ? g : best), null);
+
+/** 0..1 how far a point at height `y` lies inside an open stretch, clear of the text around it. */
+function clearance(g: Gap | null, y: number, r: number) {
+  if (!g) return 0;
+  const [low, high] = windowFor(g, 0);
+  return smooth(-r, r, Math.min(y - low, high - y));
+}
 
 /** Top of a pinned stage on screen. */
 const stageTop = (g: Gap) => Math.min(g.top, Math.max(0.5, g.bottom + 1));

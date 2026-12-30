@@ -25,6 +25,8 @@ export type Backdrop = {
   glare: Vec4; // x, y, strength, warmth of an off-frame light
   shade: Vec2; // edge x, strength
   window: Vec3; // y0, y1, strength
+  /** Top of a band at the foot of the screen where part of the window's shade lifts: y, share lifted. */
+  lift?: Vec2;
   lowShade: Vec2;
   /** Overall strength of the sunlight, 1 by default. */
   sunGain?: number;
@@ -171,7 +173,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
     p.set("uRes", width, height);
     p.set("uHorizon", ...b.horizon, 0);
     p.set("uSun", ...b.sun);
-    p.set("uShade", ...b.shade, 0, 0);
+    p.set("uShade", ...b.shade, ...(b.lift ?? [0, 0]));
     p.set("uWindow", ...b.window, 0);
     p.set("uLowShade", ...b.lowShade);
     p.set("uView", ...b.shift, b.exposure, time);
