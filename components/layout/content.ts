@@ -5,6 +5,8 @@ export type SocialLink = {
   iconAlt: string;
 };
 
+export const LOGO = { src: "/mar-logo.png", alt: "Mar logo" };
+
 const ICON_HOST = "https://personal-website-company-images.s3.us-west-1.amazonaws.com";
 const GITHUB_URL = "https://github.com/Martinlacsamana";
 const EMAIL_URL = "mailto:martinlacsamana.dev@gmail.com";
