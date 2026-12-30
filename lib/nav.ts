@@ -1,6 +1,6 @@
 import { experience } from "@/content/experience";
 import { navLabels } from "@/content/intro";
-import { projects } from "@/content/projects";
+import { accomplishments } from "@/content/accomplishments";
 import { writing } from "@/content/writing";
 
 export type NavItem = { id: string; label: string };
@@ -9,7 +9,7 @@ export type NavItem = { id: string; label: string };
 export const homeSections: NavItem[] = (
   [
     ["experience", experience.length],
-    ["projects", projects.length],
+    ["accomplishments", accomplishments.length],
     ["writing", writing.length],
   ] as const
 )

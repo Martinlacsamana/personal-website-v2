@@ -15,7 +15,7 @@ function Groups() {
   );
 }
 
-/** A quiet footnote to the projects. */
+/** A quiet footnote to the accomplishments. */
 export function TechnologyList() {
   if (!technologies.length) return null;
   return (
@@ -26,7 +26,7 @@ export function TechnologyList() {
   );
 }
 
-/** Stands alone when there are no projects to follow. */
+/** Stands alone when there are no accomplishments to follow. */
 export function Technologies() {
   if (!technologies.length) return null;
   return (

@@ -24,7 +24,7 @@ Everything on the site comes from the typed files in `content/`. The build stops
 | --- | --- |
 | `content/site.ts` | Name, current role, links, music, tagline |
 | `content/experience.ts` | Work history, oldest first |
-| `content/projects.ts` | Projects, in display order |
+| `content/accomplishments.ts` | Accomplishments, in display order |
 | `content/writing.ts` | Essays and talks, newest first |
 | `content/intro.ts` | Opening lines, impact figure, section headings, technologies |
 | `content/about.ts` | The About page |
@@ -56,21 +56,24 @@ roles: [
 ],
 ```
 
-### Add a project
+### Add an accomplishment
 
-Add an entry to `content/projects.ts`. Each project opens into a focused view. `image` is the cover in the list, and `gallery` holds the screenshots shown in that view. Without an `image`, a drawn orbit is shown. After ten projects, the rest appear as a compact list without images.
+Add an entry to `content/accomplishments.ts`. Only `id`, `kind`, and `title` are required, and the grid reflows around new entries.
 
 ```ts
 {
-  id: "side-project",
-  title: "Side Project",
-  description: "One or two sentences.",
-  stack: ["Next.js"],
-  links: [{ kind: "code", href: "https://github.com/you/repo" }],
-  image: { src: "/images/side-cover.webp", alt: "Light rising in steps", width: 1152, height: 864, kind: "artwork" },
-  gallery: [{ src: "/images/side.webp", alt: "The home screen", width: 1600, height: 1000, kind: "screenshot" }],
+  id: "marathon",
+  kind: "Running",
+  title: "Finished my first marathon",
+  text: "One or two sentences.",
+  stats: [{ value: "26.2", label: "miles" }],
+  image: { src: "/images/marathon.webp", alt: "Crossing the finish line", width: 1600, height: 1000, kind: "artwork" },
+  link: { label: "Results", href: "https://example.com" },
+  wide: true,
 },
 ```
+
+`wide` spans two columns. `aside: true` sets a lighter, personal moment in the serif. Artwork fills the tile behind the text, and a screenshot sits above it.
 
 ### Add writing
 
@@ -107,5 +110,5 @@ Design tokens live at the top of `app/globals.css`.
 - Earth imagery: NASA Earth Observatory, [Blue Marble Next Generation](https://visibleearth.nasa.gov/collection/1484/blue-marble) and [Black Marble](https://earthobservatory.nasa.gov/features/NightLights) (public domain).
 - Clouds over Earth: derived from VIIRS imagery. We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS). [NASA Worldview](https://worldview.earthdata.nasa.gov/).
 - Milky Way: NASA/Goddard Space Flight Center Scientific Visualization Studio, [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851). Gaia DR2: ESA/Gaia/DPAC.
-- Sky, smoke, clouds, vapor, exhaust trail, tower, and project artwork: original images made for this site.
+- Sky, smoke, clouds, vapor, exhaust trail, tower, and cover artwork: original images made for this site.
 - Vehicle, exhaust, shoreline, water glints, and posters: rendered by this project's own code.

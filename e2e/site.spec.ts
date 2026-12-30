@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { accomplishments } from "../content/accomplishments";
 import { experience } from "../content/experience";
-import { projects } from "../content/projects";
 import { site } from "../content/site";
 import { writing } from "../content/writing";
 
@@ -12,7 +12,6 @@ test.beforeEach(async ({ page }) => {
   await page.route(/_next\/image\?url=https/, (r) => r.fulfill({ contentType: "image/png", body: PIXEL }));
 });
 
-const LIMIT = 10;
 const isMobile = () => test.info().project.name === "mobile";
 const scene = (page: Page) => page.locator(".scene");
 const live = (page: Page) => expect(scene(page)).toHaveAttribute("data-status", "live", { timeout: 30_000 });
@@ -36,7 +35,7 @@ test("home shows the role and all content", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(site.name);
   await expect(page.locator("[data-hero]")).toContainText(site.role);
   await expect(page.locator("[data-role]")).toHaveCount(experience.length);
-  await expect(page.locator("#projects article")).toHaveCount(Math.min(projects.length, LIMIT));
+  await expect(page.locator("#accomplishments article")).toHaveCount(accomplishments.length);
   await expect(page.locator("#writing")).toHaveCount(writing.length ? 1 : 0);
   await live(page);
   expect(errors).toEqual([]);
@@ -55,22 +54,22 @@ test("navigation keeps the same scene and music across pages", async ({ page }) 
   await expect(page.locator("canvas[data-kept]")).toHaveCount(1);
   expect(await page.evaluate(() => document.querySelector("audio")!.paused)).toBe(false);
 
-  test.skip(!projects.length);
-  await (await openMenu(page)).getByRole("link", { name: "Projects" }).click();
-  await expect(page).toHaveURL(/\/#projects$/);
-  await expect(page.locator("#projects-title")).toBeInViewport();
+  test.skip(!accomplishments.length);
+  await (await openMenu(page)).getByRole("link", { name: "Accomplishments" }).click();
+  await expect(page).toHaveURL(/\/#accomplishments$/);
+  await expect(page.locator("#accomplishments-title")).toBeInViewport();
 });
 
 test("a section link works repeatedly and the next page opens at the top", async ({ page }) => {
-  test.skip(!projects.length);
+  test.skip(!accomplishments.length);
   await page.goto("/");
   const go = async () => {
-    await (await openMenu(page)).getByRole("link", { name: "Projects" }).click();
-    await expect(page.locator("#projects-title")).toBeInViewport();
+    await (await openMenu(page)).getByRole("link", { name: "Accomplishments" }).click();
+    await expect(page.locator("#accomplishments-title")).toBeInViewport();
   };
   await go();
   await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
-  await expect(page.locator("#projects-title")).not.toBeInViewport();
+  await expect(page.locator("#accomplishments-title")).not.toBeInViewport();
   await go();
   await (await openMenu(page)).getByRole("link", { name: "About Me" }).click();
   await expect(page).toHaveURL(/\/background$/);
@@ -81,9 +80,9 @@ test("a section link works repeatedly and the next page opens at the top", async
 });
 
 test("Back returns to the previous section", async ({ page }) => {
-  test.skip(!projects.length || !experience.length);
+  test.skip(!accomplishments.length || !experience.length);
   await page.goto("/");
-  for (const [name, id] of [["Experience", "experience"], ["Projects", "projects"]]) {
+  for (const [name, id] of [["Experience", "experience"], ["Accomplishments", "accomplishments"]]) {
     await (await openMenu(page)).getByRole("link", { name }).click();
     await expect(page.locator(`#${id}-title`)).toBeInViewport();
   }
@@ -160,34 +159,6 @@ test("the motion toggle is docked in the header", async ({ page }) => {
   await live(page);
   await page.locator("header").getByRole("button", { name: "Pause motion" }).click();
   await expect(page.locator("header").getByRole("button", { name: "Play motion" })).toBeVisible();
-});
-
-test("project controls step through the row on phones", async ({ page }) => {
-  test.skip(!isMobile() || projects.length < 2);
-  await page.goto("/");
-  await expect(page.getByRole("button", { name: "Previous project" })).toBeDisabled();
-  await page.getByRole("button", { name: "Next project" }).click();
-  await expect(page.getByText(`2 / ${Math.min(projects.length, LIMIT)}`)).toBeVisible();
-});
-
-test("a project opens in full and steps to the next", async ({ page }) => {
-  test.skip(!projects.length);
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  const first = page.locator("#projects article button").first();
-  await first.click();
-  const view = page.getByRole("dialog");
-  await expect(view.getByRole("heading")).toHaveText(projects[0].title);
-  await expect(view).toContainText(projects[0].description);
-  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
-  expect(violations.map((v) => `${v.id}: ${v.nodes[0].target}`)).toEqual([]);
-  if (projects.length > 1) {
-    await view.getByRole("button", { name: "Next project" }).click();
-    await expect(view.getByRole("heading")).toHaveText(projects[1].title);
-  }
-  await page.keyboard.press("Escape");
-  await expect(view).toBeHidden();
-  await expect(first).toBeFocused();
 });
 
 test("the stage follows the role in view", async ({ page }) => {

@@ -27,14 +27,14 @@ export const impact = {
   experienceId: "superlative",
 };
 
-export const sections: Record<"experience" | "projects" | "writing" | "technologies", { title: string; subtitle?: RichText }> = {
+export const sections: Record<"experience" | "accomplishments" | "writing" | "technologies", { title: string; subtitle?: RichText }> = {
   experience: {
     title: "Work experience",
     subtitle: ["Striving to develop ", { text: "impactful", em: "strong" }, " tech."],
   },
-  projects: {
-    title: "Projects",
-    subtitle: ["From ", { text: "passion projects", em: "strong" }, " to quick builds."],
+  accomplishments: {
+    title: "Accomplishments",
+    subtitle: ["A few things I’ve done, ", { text: "on and off the clock", em: "strong" }, "."],
   },
   writing: { title: "Writing" },
   technologies: { title: "Technologies used" },
@@ -48,4 +48,4 @@ export const technologies: { group: string; items: string[] }[] = [
 ];
 
 /** Labels in the navigation. */
-export const navLabels = { experience: "Experience", projects: "Projects", writing: "Writing" };
+export const navLabels = { experience: "Experience", accomplishments: "Accomplishments", writing: "Writing" };

@@ -1,15 +1,15 @@
+import { Accomplishments } from "@/components/home/Accomplishments";
 import { Experience } from "@/components/home/Experience";
 import { Hero } from "@/components/home/Hero";
 import { Impact } from "@/components/home/Impact";
-import { Projects } from "@/components/home/Projects";
 import { Technologies } from "@/components/home/Technologies";
 import { Transmission } from "@/components/home/Transmission";
 import { Writing } from "@/components/home/Writing";
 import { Footer } from "@/components/layout/Footer";
 import { beat, gap, PHASES } from "@/components/scene/phases";
 import { Page } from "@/components/ui/Page";
+import { accomplishments } from "@/content/accomplishments";
 import { transmission } from "@/content/intro";
-import { projects } from "@/content/projects";
 
 export default function Home() {
   return (
@@ -20,9 +20,9 @@ export default function Home() {
       <Impact />
       <Experience />
       <div className="gap-window" {...gap} {...beat(PHASES.cutoff - 0.04)} aria-hidden="true" />
-      <Projects />
+      <Accomplishments />
       <Writing />
-      {!projects.length && <Technologies />}
+      {!accomplishments.length && <Technologies />}
     </Page>
   );
 }

@@ -1,5 +1,5 @@
+import { accomplishments } from "@/content/accomplishments";
 import { experience } from "@/content/experience";
-import { projects } from "@/content/projects";
 import { writing } from "@/content/writing";
 import { rolesOf } from "./experience";
 
@@ -11,7 +11,7 @@ export function validateContent() {
   const unique = (file: string, ids: string[]) =>
     ids.forEach((id, i) => ids.indexOf(id) !== i && problems.push(`${file}: duplicate id "${id}"`));
   unique("experience.ts", experience.map((e) => e.id));
-  unique("projects.ts", projects.map((p) => p.id));
+  unique("accomplishments.ts", accomplishments.map((p) => p.id));
   for (const job of experience) {
     const roles = rolesOf(job);
     if (!roles.length) problems.push(`experience.ts: "${job.id}" has an empty roles list`);
