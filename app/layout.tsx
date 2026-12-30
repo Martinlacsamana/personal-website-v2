@@ -11,7 +11,7 @@ import { homeSections } from "@/lib/nav";
 import "./globals.css";
 
 const sans = Mona_Sans({ subsets: ["latin"], axes: ["wdth"], variable: "--font-mona" });
-const serif = Newsreader({ subsets: ["latin"], style: ["normal", "italic"], axes: ["opsz"], variable: "--font-newsreader" });
+const serif = Newsreader({ subsets: ["latin"], style: ["normal", "italic"], axes: ["opsz"], variable: "--font-newsreader", preload: false });
 const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: "400", variable: "--font-plex", preload: false });
 
 export const metadata: Metadata = {
