@@ -1,22 +1,24 @@
 import { coverageAt, measure, progressAt, type Layout } from "../measure";
 import { PHASES, type ShotName } from "../phases";
-import { flightProgress, sceneStore } from "../store";
-import { direct, type Input, type Stage } from "./director";
+import { DEPART_SECONDS, flightProgress, sceneStore } from "../store";
+import { direct } from "./director";
 import { clamp, smooth } from "./math";
-import { createRenderer, type Frame, type Renderer, type TextureName } from "./renderer";
+import { createRenderer, type Frame, type Renderer, type Sprite, type TextureName } from "./renderer";
+import type { Input, Stage } from "./shot";
 
 /** Pixel budget for each quality tier. */
 const TIERS = [0.4e6, 0.8e6, 1.5e6, 2.6e6];
 const STILLS = [PHASES.liftoff, PHASES.ascent, PHASES.bloom, 0.43, 0.6, 0.8, PHASES.orbit];
+const NIGHT_STILLS = [0, 0.3, 0.5, 0.7, 1];
 const SETTLED = 30;
 const INTRO_KEY = "launched";
 const SAMPLE = 24;
 
-const LAUNCH: TextureName[] = ["dusk", "smoke", "smoke-dark", "smoke-front", "trail", "tower", "shore", "flame", "glints", "plume", "vehicle"];
+const LAUNCH: TextureName[] = ["dusk", "smoke", "deck", "trail", "tower", "shore", "glints"];
 const NEEDS: Record<ShotName, TextureName[]> = {
   flight: [...LAUNCH, "galaxy"],
   night: ["galaxy"],
-  lost: ["galaxy", "drift", "far-earth"],
+  lost: ["galaxy", "far-earth"],
 };
 
 function seenIntro() {
@@ -29,11 +31,12 @@ function seenIntro() {
   }
 }
 
-async function loadBitmap(file: string) {
+async function fetchBlob(file: string) {
   const res = await fetch(`/scene/${file}.webp`);
   if (!res.ok) throw new Error(`Failed to load ${file}`);
-  return createImageBitmap(await res.blob(), { premultiplyAlpha: "premultiply" });
+  return res.blob();
 }
+const decode = (blob: Blob) => createImageBitmap(blob, { premultiplyAlpha: "premultiply" });
 
 export type Controller = { dispose: () => void };
 
@@ -47,7 +50,9 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
   const coarse = matchMedia("(pointer: coarse)").matches;
   let tier = fixed ?? (renderer.software ? 0 : coarse ? 1 : 2);
   const ceiling = renderer.software ? 1 : coarse ? 2 : 3;
-  const plateSize = renderer.software || coarse ? 1536 : 3072;
+  const light = renderer.software || coarse;
+  const plateSize = light ? 1536 : 4096;
+  const fileFor = (name: TextureName) => (name === "dusk" ? `dusk-${light ? 1280 : 2560}` : name);
 
   let layout: Layout = measure(1, 1);
   let shot: ShotName | null = null;
@@ -55,7 +60,7 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
   let time = 20, age = 0, progress = 0, velocity = 0, covered = 0, earth = 0;
   let homeward = 0, depart = 0;
   const pointer = [0, 0], pointerTarget = [0, 0];
-  let fade = 1, fadeTime = 0.8, still = -1;
+  let fade = 1, fadeTime = 0.8, dip = false, still = -1;
   let raf = 0, last = 0, disposed = false, live = false;
   let lastFrame: Frame | null = null;
   let samples: number[] = [], fast = 0, locked = false;
@@ -65,7 +70,7 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
   function load(name: TextureName) {
     let job = loading.get(name);
     if (!job) {
-      job = loadBitmap(name).then((img) => {
+      job = fetchBlob(fileFor(name)).then(decode).then((img) => {
         if (!disposed) renderer.load(name, img);
         img.close();
       });
@@ -82,6 +87,17 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
 
   const ready = (s: ShotName) => NEEDS[s].every((n) => renderer.has(n)) && (s !== "night" || globe === "home");
 
+  const plates = new Map<string, Promise<Blob[]>>();
+  function fetchPlates(want: string) {
+    let job = plates.get(want);
+    if (!job) {
+      job = Promise.all(["day", "night"].map((k) => fetchBlob(`${want}-${k}-${plateSize}`)));
+      job.catch(() => plates.delete(want));
+      plates.set(want, job);
+    }
+    return job;
+  }
+
   function prepare(s: ShotName) {
     Promise.all(NEEDS[s].map((n) => load(n))).then(request, fail);
     if (s === "lost") return;
@@ -90,7 +106,7 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
     if (globe === want) return;
     globe = "";
     earth = 0;
-    Promise.all([loadBitmap(`${want}-day-${plateSize}`), loadBitmap(`${want}-night-${plateSize}`)]).then(([day, night]) => {
+    fetchPlates(want).then((blobs) => Promise.all(blobs.map(decode))).then(([day, night]) => {
       if (!disposed && wanted === want) {
         renderer.load("day", day);
         renderer.load("night", night);
@@ -101,6 +117,12 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
       day.close();
       night.close();
     }, fail);
+  }
+
+  /** Fetches what the home page needs ahead of leaving for it. */
+  function prefetchHome() {
+    NEEDS.flight.forEach((n) => load(n).catch(() => loading.delete(n)));
+    fetchPlates("earth").catch(() => {});
   }
 
   function resize() {
@@ -129,20 +151,20 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
       heroTop: hero ? Y(hero.top) : -0.1,
       gaps: layout.gaps
         .filter((g) => g.bottom > y - h * 0.5 && g.top < y + h * 1.5)
-        .map((g) => ({ top: Y(g.top - y), bottom: Y(g.bottom - y), at: g.at, pinned: g.pinned })),
+        .map((g) => ({ top: Y(g.top - y), bottom: Y(g.bottom - y), at: g.at, pinned: g.pinned, caption: g.caption / h })),
     };
   }
 
-  function crossfade(seconds: number) {
+  function crossfade(seconds: number, throughDark = false) {
     if (!lastFrame) return;
     renderer.snapshot(lastFrame);
     fade = 0;
     fadeTime = seconds;
+    dip = throughDark;
   }
 
   function nearestStill(p: number) {
-    if (shot !== "flight") return Math.round(p * 3) / 3;
-    return STILLS.reduce((a, b) => (Math.abs(b - p) < Math.abs(a - p) ? b : a));
+    return (shot === "flight" ? STILLS : NIGHT_STILLS).reduce((a, b) => (Math.abs(b - p) < Math.abs(a - p) ? b : a));
   }
 
   function frame(now: number) {
@@ -175,7 +197,8 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
       age += dt;
       // Long jumps cut ahead and settle over the last stretch.
       if (Math.abs(target - progress) > 0.25) progress = target - Math.sign(target - progress) * 0.06;
-      const k = 10;
+      // Narrow layouts tie the vehicle to the page, so it follows the scroll closely.
+      const k = layout.width < 1100 ? 22 : 9;
       const steps = Math.max(1, Math.ceil(dt / 0.016));
       for (let i = 0; i < steps; i++) {
         const h = dt / steps;
@@ -185,8 +208,8 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
       progress = clamp(progress);
       const ease = 1 - Math.exp(-dt * 6);
       covered += (coverTarget - covered) * ease;
-      homeward = clamp(homeward + (s.homeward || s.departing ? dt * 1.4 : -dt * 0.8));
-      depart = s.departing ? clamp(depart + dt * 1.6) : 0;
+      homeward = clamp(homeward + (s.homeward ? dt * 1.6 : s.departing ? 0 : -dt * 0.8));
+      depart = s.departing ? clamp(depart + dt / DEPART_SECONDS) : 0;
       pointer[0] += (pointerTarget[0] - pointer[0]) * ease * 0.5;
       pointer[1] += (pointerTarget[1] - pointer[1]) * ease * 0.5;
       adapt(raw);
@@ -197,7 +220,18 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
     const input: Input = { progress, time, age, depart, earth, homeward: smooth(0, 1, homeward), pointer: [pointer[0], pointer[1]] };
     try {
       lastFrame = direct(shot, input, stage(y));
-      renderer.render(lastFrame, smooth(0, 1, fade));
+      if (dip && fade < 1) {
+        // Pass through darkness into the new shot.
+        const k = smooth(0.3, 1, fade);
+        const b = lastFrame.backdrop;
+        b.exposure *= k;
+        b.shift = [b.shift[0], b.shift[1] + (1 - k) * 0.2];
+        if (lastFrame.bodies) lastFrame.bodies = lastFrame.bodies.map((v) => ({ ...v, alpha: (v.alpha ?? 1) * k }));
+        const dim = (list: Sprite[]) => list.map((v) => ({ ...v, alpha: (v.alpha ?? 1) * k }));
+        lastFrame.sprites = dim(lastFrame.sprites);
+        if (lastFrame.front) lastFrame.front = dim(lastFrame.front);
+        renderer.render(lastFrame, smooth(0, 0.4, fade));
+      } else renderer.render(lastFrame, smooth(0, 1, fade));
     } catch (err) {
       console.error(err);
       fail();
@@ -235,6 +269,7 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
 
   function sync() {
     const s = sceneStore.get();
+    if (shot === "lost" && (s.homeward || s.departing)) prefetchHome();
     if (s.paused !== paused) {
       paused = s.paused;
       still = -1;
@@ -245,7 +280,7 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
       const prev = shot;
       shot = s.shot;
       if (shot) {
-        if (prev) crossfade(paused ? 0.3 : 0.9);
+        if (prev) crossfade(paused ? 0.3 : 0.9, !paused);
         else lastFrame = null;
         layout = measure(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight);
         progress = progressAt(layout, scrollY);

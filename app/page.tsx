@@ -14,7 +14,7 @@ export default function Home() {
   return (
     <Page footer={<Footer arrival />}>
       <Hero next={transmission.lines.length ? "intro" : "impact"} />
-      <div className="h-[25svh] lane:h-[40svh]" aria-hidden="true" />
+      <div className="h-[40svh] lane:h-[10svh]" aria-hidden="true" />
       <Transmission />
       <Impact />
       <Experience />

@@ -24,13 +24,17 @@ uniform vec4 uPlate;   // dusk left, width, height, drift
 uniform vec4 uGlobe;   // pan, zoom, night gain, galaxy gain
 uniform vec4 uView;    // star shift xy, exposure, time
 uniform vec4 uFire;    // x, y, strength, unused
+uniform vec4 uLight;   // depth daylight reaches, warmth, surface exposure, glint
+uniform vec4 uGlare;   // x, y, strength, warmth of a light off frame
 
 const float HORIZON = 481.0 / 720.0;
-const vec2 SPAN = vec2(3.2, 0.6);
+const vec2 SPAN = vec2(2.8, 0.6);
 
+// Daylight spreads along the limb and a limited way toward the viewer.
 float daylight(float s, float depth) {
-  float d = abs(s - uSun.x);
-  return exp(-sq(d / uSun.z)) * exp(-depth / (0.2 + uSun.z * 0.6));
+  float d = (s - uSun.x) / uSun.z;
+  float e = depth / uLight.x;
+  return exp(-(d * d + e * e));
 }
 
 vec3 duskSky(vec2 p, float h) {
@@ -39,7 +43,8 @@ vec3 duskSky(vec2 p, float h) {
   float v = HORIZON * (1.0 - k) - 0.004;
   vec3 c = textureLod(uDusk, vec2(u + uPlate.w * smoothstep(0.05, 0.25, k), max(v, 0.01)), 0.0).rgb;
   c *= exp(-max(k - 1.0, 0.0) * 2.5);
-  return c * 0.92;
+  // Slightly deeper and cooler than the source plate.
+  return mix(vec3(dot(c, vec3(0.3, 0.6, 0.1))), c, 0.9) * vec3(0.84, 0.85, 0.9);
 }
 
 vec3 duskSea(vec2 p, float depth) {
@@ -55,18 +60,21 @@ vec3 duskSea(vec2 p, float depth) {
 
 vec3 atmosphere(float s, float h) {
   float d = abs(s - uSun.x);
-  float lit = exp(-sq(d / (uSun.z * 1.5)));
-  float core = exp(-sq(d / (uSun.z * 0.45)));
-  float H = 0.011 * uAir.w;
-  // Layered limb: amber at the bottom near the sun, then pale, then deep blue.
-  vec3 blue = vec3(0.16, 0.42, 1.0);
-  vec3 c = blue * exp(-h / (H * 3.2)) * (0.10 + 0.5 * lit);
-  c += mix(blue, vec3(0.55, 0.75, 1.0), 0.5) * exp(-h / H) * (0.12 + 0.85 * lit);
-  c += vec3(0.85, 0.92, 1.0) * exp(-h / (H * 0.35)) * lit * 0.7;
-  float warm = exp(-h / (H * 0.7)) * core;
-  c = mix(c, vec3(1.0, 0.55, 0.22) * (0.6 + 0.6 * core), sat(warm * 1.1));
-  c += vec3(1.0, 0.8, 0.5) * exp(-abs(h - H * 0.8) / (H * 0.4)) * core * 0.35;
-  c += vec3(0.05, 0.12, 0.07) * exp(-sq((h - H * 3.0) / (H * 0.5))) * (1.0 - lit) * 0.5;
+  float lit = exp(-sq(d / (uSun.z * 1.4)));
+  float core = exp(-sq(d / (uSun.z * 0.5))) * uLight.y;
+  float H = 0.012 * uAir.w;
+  vec3 blue = vec3(0.14, 0.38, 1.0);
+  vec3 c = blue * exp(-h / (H * 6.0)) * (0.05 + 0.22 * lit);
+  c += blue * exp(-h / (H * 2.4)) * (0.1 + 0.5 * lit);
+  c += vec3(0.4, 0.65, 1.0) * exp(-h / H) * (0.1 + 0.8 * lit);
+  c += vec3(0.85, 0.92, 1.0) * exp(-h / (H * 0.4)) * lit * 0.6 * (1.0 - core * 0.6);
+  // Twilight grades from deep orange through gold into the blue.
+  float x = h / H;
+  vec3 warm = mix(vec3(1.0, 0.36, 0.12), vec3(1.0, 0.72, 0.4), smoothstep(0.0, 1.6, x));
+  warm = mix(warm, vec3(0.75, 0.6, 0.75), smoothstep(1.2, 3.5, x));
+  c = mix(c, warm * (0.5 + 0.7 * core) * exp(-x * 0.35), sat(core * 1.2 * exp(-x * 0.45)));
+  c += vec3(1.0, 0.5, 0.25) * exp(-x * 0.18) * core * 0.12;
+  c += vec3(0.05, 0.12, 0.07) * exp(-sq((x - 3.2) / 0.6)) * (1.0 - lit) * 0.45;
   return c;
 }
 
@@ -74,16 +82,32 @@ vec3 globe(float s, float depth) {
   vec2 uv = vec2(0.5 + (s * uGlobe.y + uGlobe.x) / SPAN.x, depth * uGlobe.y / SPAN.y);
   vec3 day = texture(uDay, uv).rgb;
   vec3 night = texture(uNight, uv).rgb * uGlobe.z;
+  float lum = dot(day, vec3(0.3, 0.6, 0.1));
+  day = mix(vec3(lum), day, 0.8);
   float l = daylight(s, depth);
-  vec3 tint = mix(vec3(1.0, 0.62, 0.42), vec3(1.0), smoothstep(0.15, 0.7, l));
-  vec3 c = day * tint * pow(l, 0.8) * 1.05 + night * (1.0 - smoothstep(0.0, 0.35, l));
+  // Low sun leaves only the brightest cloud tops lit, in warm light.
+  float tops = smoothstep(0.25, 0.75, lum);
+  float graze = smoothstep(0.0, 0.5, l);
+  float amount = mix(l * (0.3 + 0.9 * tops), l, graze);
+  vec3 tint = mix(vec3(1.0, 0.5, 0.28), vec3(1.0, 0.8, 0.62), smoothstep(0.05, 0.35, l));
+  tint = mix(tint, vec3(1.0, 0.98, 0.96), smoothstep(0.3, 0.8, l) * (1.0 - uLight.y * 0.5));
+  vec3 c = day * tint * amount * uLight.z;
+  c += night * (1.0 - smoothstep(0.05, 0.4, l));
+  c += day * vec3(0.5, 0.65, 1.0) * 0.05 * (1.0 - graze);
+
   float d = abs(s - uSun.x);
-  float lit = exp(-sq(d / (uSun.z * 1.5)));
-  float core = exp(-sq(d / (uSun.z * 0.45)));
-  float edge = exp(-depth / 0.012);
-  c += vec3(0.3, 0.5, 1.0) * edge * (0.1 + 0.6 * lit);
-  c += vec3(0.12, 0.25, 0.6) * exp(-depth / 0.06) * lit * 0.35;
-  c = mix(c, vec3(1.0, 0.6, 0.3), sat(exp(-depth / 0.008) * core * 0.8));
+  float lit = exp(-sq(d / (uSun.z * 1.4)));
+  float core = exp(-sq(d / (uSun.z * 0.5))) * uLight.y;
+  // Sun glint on open water.
+  float water = sat((day.b - day.r) * 6.0) * (1.0 - tops);
+  c += vec3(1.0, 0.8, 0.6) * water * exp(-sq(d / (0.08 + depth * 0.8))) * exp(-depth * 7.0) * uLight.w * 0.5;
+
+  // Distance haze toward the limb.
+  float haze = exp(-depth / 0.07);
+  vec3 air = mix(vec3(0.02, 0.04, 0.1), vec3(0.32, 0.5, 0.85), lit * sat(0.25 + l));
+  air = mix(air, vec3(0.95, 0.55, 0.3), core * exp(-depth / 0.03) * 0.8);
+  c = mix(c, air, haze * 0.75);
+  c += mix(vec3(0.3, 0.5, 1.0), vec3(1.0, 0.6, 0.3), sat(core)) * exp(-depth / 0.01) * (0.08 + 0.5 * lit);
   return c * (1.0 - smoothstep(0.45, 0.75, depth * uGlobe.y) * 0.8);
 }
 
@@ -97,8 +121,9 @@ void main() {
   if (uAir.x < 0.999) {
     vec3 above = c, below = c;
     if (h > -aa) {
-      vec2 g = (p + uView.xy * 0.5) / vec2(2.6, 1.46);
-      above += textureLod(uGalaxy, vec2(g.x + 0.5, 0.5 - g.y), 0.0).rgb * uGlobe.w;
+      vec2 g = (p + uView.xy * 0.5) / vec2(2.4, 1.35);
+      float wash = mix(1.0, smoothstep(0.15, 1.1, length(p - sunPos())), uSun.w);
+      above += textureLod(uGalaxy, vec2(g.x + 0.5, 0.5 - g.y), 0.0).rgb * uGlobe.w * wash;
       above += atmosphere(s, max(h, 0.0)) * uAir.z;
     }
     if (h < aa) below = mix(c, globe(s, max(-h, 0.0)), uAir.z);
@@ -108,11 +133,13 @@ void main() {
       vec2 o = p - sunPos();
       float r = length(o);
       float up = smoothstep(-0.004, 0.006, h);
-      vec3 sun = vec3(1.0, 0.97, 0.9) * (1.0 - smoothstep(0.006, 0.012, r)) * 3.0;
-      sun += vec3(1.0, 0.85, 0.65) * exp(-r * 45.0) * 1.2;
-      sun += vec3(1.0, 0.6, 0.35) * exp(-r * 14.0) * 0.3;
-      sun += vec3(1.0, 0.75, 0.55) * exp(-abs(o.y) * 500.0) * exp(-abs(o.x) * 7.0) * 0.35;
-      c += sun * uSun.w * mix(0.4, 1.0, up);
+      vec3 sun = vec3(1.0, 0.97, 0.9) * (1.0 - smoothstep(0.005, 0.011, r)) * 3.0 * up;
+      sun += vec3(1.0, 0.85, 0.65) * exp(-r * 40.0) * 1.1;
+      sun += vec3(1.0, 0.62, 0.38) * exp(-r * 10.0) * 0.4;
+      sun += vec3(0.9, 0.6, 0.5) * exp(-r * 3.2) * 0.14;
+      sun += vec3(1.0, 0.7, 0.45) * exp(-abs(h) * 60.0) * exp(-abs(o.x) * 4.0) * 0.25;
+      sun += vec3(1.0, 0.78, 0.6) * exp(-abs(o.y) * 450.0) * exp(-abs(o.x) * 6.0) * 0.3;
+      c += sun * uSun.w * mix(0.55, 1.0, up);
     }
   }
 
@@ -120,14 +147,22 @@ void main() {
     vec3 d = h > 0.0 ? duskSky(p, h) : duskSea(p, -h);
     // The upper sky and the sea thin out first; the band on the horizon lingers.
     float gone = 1.0 - uAir.x;
-    float keep = h > 0.0 ? exp(-h * 7.0 * gone) : exp(h * 10.0 * gone);
-    float a = sat(uAir.x * 1.3) * keep;
-    c = c * (1.0 - a) + d * a * mix(1.0, 0.8, gone);
+    float keep = h > 0.0 ? exp(-h * 6.0 * gone) : exp(h * 8.0 * gone);
+    float a = sat(uAir.x * 1.25) * keep;
+    // As the air thins the sky deepens toward blue from the top down.
+    d *= mix(vec3(1.0), vec3(0.6, 0.75, 1.1), gone * smoothstep(0.0, 0.3, h));
+    c = c * (1.0 - a) + d * a;
   }
 
   if (uFire.z > 0.0) {
     vec2 o = (p - uFire.xy) * vec2(0.8, 1.0);
     c += vec3(1.0, 0.5, 0.2) * exp(-length(o) * 5.0) * 0.16 * uFire.z;
+  }
+
+  if (uGlare.z > 0.0) {
+    float r = length(p - uGlare.xy);
+    vec3 g = mix(vec3(0.55, 0.7, 1.0), vec3(1.0, 0.85, 0.7), uGlare.w);
+    c += g * (exp(-r * 9.0) * 0.8 + exp(-r * 2.6) * 0.16) * uGlare.z;
   }
 
   c *= uView.z;
@@ -145,6 +180,7 @@ export const STAR_VS = `${SHARED}
 in vec4 aStar; // x, y, brightness, warmth
 uniform vec4 uView;
 uniform vec3 uStars; // gain, minimum height above the limb, point scale
+uniform vec4 uGlare;
 out vec4 vColor;
 void main() {
   vec2 span = vec2(3.0, 1.6);
@@ -152,7 +188,8 @@ void main() {
   float h = horizon(p).x;
   float b = aStar.z * uStars.x * smoothstep(uStars.y, uStars.y + 0.25, h);
   b *= 1.0 - sat(shade(p) * 1.6);
-  b *= mix(1.0, smoothstep(0.1, 0.7, length(p - sunPos())), uSun.w);
+  b *= mix(1.0, 0.5 * smoothstep(0.2, 1.0, length(p - sunPos())), uSun.w);
+  b *= mix(1.0, smoothstep(0.1, 0.8, length(p - uGlare.xy)), sat(uGlare.z));
   vColor = vec4(mix(vec3(0.78, 0.86, 1.0), vec3(1.0, 0.88, 0.76), aStar.w), 1.0) * min(b, 1.5);
   gl_PointSize = uStars.z * (2.0 + min(b, 1.0) * 2.5);
   gl_Position = vec4(p * 2.0 / vec2(uRes.x / uRes.y, 1.0), 0.0, 1.0);

@@ -9,6 +9,9 @@ export type SceneState = {
   departing: boolean;
 };
 
+/** Length of the flight home from the lost shot. */
+export const DEPART_SECONDS = 1.3;
+
 const MOTION_KEY = "motion";
 let state: SceneState = { shot: null, paused: false, status: "loading", homeward: false, departing: false };
 const initial = state;

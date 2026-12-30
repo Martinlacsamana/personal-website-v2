@@ -118,15 +118,32 @@
   .stack { display: flex; flex-wrap: wrap; overflow: hidden; }
   .stack li { position: relative; margin-right: 1.25rem; white-space: nowrap; }
   .stack li::before { content: "·"; position: absolute; left: -0.75rem; }
-  .impact { position: relative; height: 190svh; }
-  .impact-track { position: absolute; inset: 0; }
-  .impact-beat { display: none; height: 1px; }
-  .impact-stage { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; justify-content: flex-start; padding-top: calc(var(--header) + 4svh); }
-  @media (width >= 68.75rem), (height < 34rem) {
-    .gap-window, .impact-track { display: none; }
-    .impact-beat { display: block; }
-    .impact { height: auto; padding-block: 45svh 75svh; }
-    .impact-stage { position: static; height: auto; padding-top: 0; }
+  /* Pinned stretches hold their text while the flight plays out. */
+  .intro, .impact { position: relative; }
+  .pin-track { position: absolute; inset: 0; pointer-events: none; }
+  .pin-fallback { position: absolute; inset: 0; display: none; pointer-events: none; }
+  .intro .pin-track { display: none; }
+  .intro .pin-fallback { display: block; }
+  .intro-stage { padding-block: calc(var(--section) / 2); }
+  .impact { height: 240svh; }
+  .impact-stage { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; }
+  .impact-caption { padding-top: calc(var(--header) + 4svh); }
+  @media (width >= 68.75rem) {
+    .gap-window, .intro .pin-fallback { display: none; }
+    .intro .pin-track { display: block; }
+    .intro { height: 170svh; }
+    .impact { height: 220svh; }
+    .intro-stage { position: sticky; top: 0; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; padding-block: var(--header); }
+    .impact-stage { justify-content: center; }
+    .impact-caption { padding-top: 0; }
+  }
+  @media (height < 34rem) {
+    .gap-window, .pin-track, .intro .pin-track { display: none; }
+    .pin-fallback { display: block; }
+    .intro, .impact { height: auto; }
+    .impact { padding-block: 20svh; }
+    .intro-stage, .impact-stage { position: static; height: auto; min-height: 0; }
+    .impact-caption { padding-top: 0; }
   }
 
   /* Type */
