@@ -2,7 +2,7 @@ import type { Locator, Page } from '../support/harness';
 import { settle, snap, test } from '../support/harness';
 import {
   calloutBlock, centerOn, experienceCard, experiences, linkTo, mealsCallout, pointAt,
-  projectCard, projects, terminalBlock, viewportWidth,
+  projectCard, projects,
 } from './content';
 
 const [, unlinked, , , current] = experiences;
@@ -29,14 +29,12 @@ test.beforeEach(async ({ page }) => {
   await settle(page);
 });
 
-test('full page', async ({ page }) => {
-  await snap(page, 'full-page');
-  if (viewportWidth(page) >= 1024) {
-    // The terminal colors follow the system theme. One width is enough to cover that.
-    await page.emulateMedia({ colorScheme: 'light' });
-    await centerOn(terminalBlock(page));
-    await snap(page, 'terminal-light-scheme', terminalBlock(page));
-  }
+// The theme follows the OS color scheme, so both are pinned explicitly.
+test('full page in both color schemes', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await snap(page, 'full-page-dark');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await snap(page, 'full-page-light');
 });
 
 test('hover and focus states', async ({ page }) => {

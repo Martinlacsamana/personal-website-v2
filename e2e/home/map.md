@@ -26,12 +26,14 @@ Breakpoints that matter here: 640px (experience order flips) and 768px (experien
 
 Keyboard tab order follows source order on every width: the four linked roles oldest first, then the seven project links. The meals callout, the carousel, and the project badges have no keyboard interaction.
 
-The terminal's colors shift slightly with the system color scheme.
+The hero heading is 36px below 640px and 48px from there up.
+
+The theme follows the OS color scheme. Between light and dark, the terminal's background and first line shift slightly, and the canvas behind the page (visible on overscroll) switches between white and dark gray.
 
 ## Coverage
 
 - `home.e2e.spec.ts`: content, ordering, layout columns, hover labels, the callout scroll, and outbound links by mouse and keyboard.
-- `home.visual.spec.ts`: the full page plus hover and keyboard focus states.
+- `home.visual.spec.ts`: the full page in dark and light color schemes, plus hover and keyboard focus states.
 - `home.motion.spec.ts`: typewriter, carousel drift and hover, scroll reveal, and hover transitions (desktop only, since timing does not vary by width). Carousel captures use the whole viewport because the logos overflow their container.
 
 ## Outbound links

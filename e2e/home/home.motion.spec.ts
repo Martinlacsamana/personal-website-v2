@@ -36,8 +36,11 @@ test('carousel drift and hover fade', async ({ page }) => {
 
 test('scroll reveal key frames', async ({ page }) => {
   await page.goto('/');
-  const first = experiences[viewportWidth(page) < 640 ? 0 : 4];
-  await centerOn(experienceCard(page, first));
+  const first = experienceCard(page, experiences[viewportWidth(page) < 640 ? 0 : 4]);
+  // Refresh measured positions, then bring in only the first card so the stagger can't vary.
+  await page.evaluate(() => window.dispatchEvent(new Event('resize')));
+  await advance(page, 100);
+  await first.evaluate((el) => el.scrollIntoView({ block: 'end', behavior: 'instant' }));
   await markTime(page);
   await snapAt(page, 'experience-reveal-700', 700);
   await snapAt(page, 'experience-reveal-2500', 2500);

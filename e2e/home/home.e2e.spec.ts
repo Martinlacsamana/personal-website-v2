@@ -15,8 +15,13 @@ test('shows the hero, terminal, experience, and projects', async ({ page }) => {
 
   await test.step('hero and terminal', async () => {
     await expect(page).toHaveTitle('Martin Lacsamana | Software Engineer');
-    await expect(page.getByText('Introducing', { exact: true })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Martin Lacsamana', level: 1 })).toBeVisible();
+    const intro = page.getByText('Introducing', { exact: true });
+    const name = page.getByRole('heading', { name: 'Martin Lacsamana', level: 1 });
+    await expect(intro).toBeVisible();
+    await expect(name).toBeVisible();
+    await expect(intro).toHaveCSS('font-size', width < 640 ? '14px' : '16px');
+    await expect(name).toHaveCSS('font-size', width < 640 ? '36px' : '48px');
+    await expect(name).toHaveCSS('line-height', width < 640 ? '40px' : '48px');
     await expect(page.getByText(role)).toBeVisible();
     await expect(page.getByRole('img', { name: 'Martin Lacsamana' })).toBeVisible();
     await expect(page.getByText('(AI-generated)')).toBeVisible();
@@ -27,6 +32,19 @@ test('shows the hero, terminal, experience, and projects', async ({ page }) => {
       const { y } = await box(page.getByText(line));
       expect(y).toBeGreaterThan(previousTop);
       previousTop = y;
+    }
+  });
+
+  await test.step('theme follows the OS color scheme', async () => {
+    // These shifts are too subtle for the pixel tolerance to catch reliably.
+    const schemes = {
+      dark: { canvas: 'oklch(0.253267 0.015896 252.418)', terminal: 'oklch(0.746477 0.0216 264.436)' },
+      light: { canvas: 'oklch(1 0 0)', terminal: 'oklch(0.894994 0.011585 252.096)' },
+    } as const;
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      await expect(page.locator('html')).toHaveCSS('background-color', schemes[colorScheme].canvas);
+      await expect(page.getByText(terminalLines[0])).toHaveCSS('color', schemes[colorScheme].terminal);
     }
   });
 
