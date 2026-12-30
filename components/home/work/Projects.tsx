@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from "react"
 import { ExternalLink, Github, Globe, PlayCircle } from "lucide-react"
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "./card"
+import { Badge } from "./badge"
 
 interface Project {
   id: string

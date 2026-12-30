@@ -1,7 +1,7 @@
 "use client"
 
 import { motion } from "framer-motion"
-import { LampDemo } from "@/components/ui/lamp"
+import { LampDemo } from "./lamp"
 
 export default function Hero({
   title = "Behind the Computer",
