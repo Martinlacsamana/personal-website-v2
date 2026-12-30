@@ -80,11 +80,11 @@ roles: [
 },
 ```
 
-- Cards appear in the order you list them, on every screen. Change `size` to give a card more or less room. Every `large` card stays clearly bigger than the others, and in a `large` card the other highlights are featured too.
+- Cards appear in the order you list them, on every screen. Change `size` to give a card more or less room. Wherever cards sit side by side, every `large` card stays clearly bigger than the others. On phones, order and type size carry that weight. In a `large` card the other highlights are featured too.
 - `desktopLayout` at the end of the file sketches the desktop arrangement. Each number is a card's place in the list. Repeat it across or down to stretch that card, and keep the numbers in reading order. When you add or remove a card, update the sketch or leave it: if the counts differ, the cards flow in rows by themselves.
 - Move a highlight from one card's list to another's to regroup, or start a new card with it.
 - Leave `label` off a lead figure when the title finishes the phrase, as in "12 pieces played".
-- `kind: "photo"` and `"artwork"` fill the frame. `"screenshot"` sets a capture or clipping on a lit stage. `focus` keeps the subject in frame, `credit` is listed under the mosaic, `contain` keeps a wordmark whole, and `inset` pins a second, smaller picture to the corner.
+- `kind: "photo"` and `"artwork"` fill the frame. `"screenshot"` sets a capture or clipping on a lit stage. `focus` keeps the subject in frame, `credit` is listed under the mosaic, `contain` keeps a wordmark whole, `cutout` marks a subject on a transparent background, and `inset` adds a second, smaller picture.
 - `video` takes a YouTube link and plays in a shared viewer, pausing the site's music. Nothing loads from YouTube until the visitor presses play. Use `link` for videos on other sites.
 - `more` holds extra text, points, a chart, or images behind the card's button.
 - Give a highlight an `id` to link straight to it. `quote` and `serif` on a card set text in the serif.

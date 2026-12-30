@@ -305,8 +305,9 @@ async function openMosaic(page: Page) {
 }
 
 const boxes = (page: Page) => page.locator("#mosaic [data-card]").evaluateAll((els) => els.map((el) => {
-  const { left, top, right, bottom, width, height } = el.getBoundingClientRect();
-  return { id: el.id, size: el.querySelector<HTMLElement>(".card")!.dataset.size, left, top, right, bottom, width, area: width * height };
+  const { left, top } = el.getBoundingClientRect();
+  const card = el.querySelector<HTMLElement>(".card")!;
+  return { id: el.id, size: card.dataset.size, left, top, area: card.offsetWidth * card.offsetHeight };
 }));
 
 async function atWidth(page: Page, width: number) {
@@ -315,8 +316,8 @@ async function atWidth(page: Page, width: number) {
   return boxes(page);
 }
 
-test("Grok Bot 101 is clearly one of the two largest cards at every width", async ({ page }) => {
-  test.skip(accomplishments.find((a) => a.id === "grok-bot-101")?.size !== "large");
+test("Grok Bot 101 is clearly one of the two largest cards wherever cards sit side by side", async ({ page }) => {
+  test.skip(isMobile() || accomplishments.find((a) => a.id === "grok-bot-101")?.size !== "large");
   await openMosaic(page);
   for (const width of widths()) {
     const cards = (await atWidth(page, width)).sort((a, b) => b.area - a.area);
@@ -326,6 +327,22 @@ test("Grok Bot 101 is clearly one of the two largest cards at every width", asyn
     for (const big of cards.filter((c) => c.size === "large")) {
       for (const c of cards.filter((c) => c.size !== "large")) expect(big.area / c.area, `${big.id} against ${c.id} at ${width}px`).toBeGreaterThan(1.15);
     }
+  }
+});
+
+test("in a single column large cards keep their natural height and lead with bigger type", async ({ page }) => {
+  test.skip(!isMobile());
+  await openMosaic(page);
+  for (const width of widths()) {
+    await atWidth(page, width);
+    const { stretched, large, other } = await page.locator("#mosaic").evaluate((grid) => {
+      const cards = [...grid.querySelectorAll<HTMLElement>(".card")];
+      const biggest = (big: boolean) => Math.max(0, ...cards.filter((c) => (c.dataset.size === "large") === big)
+        .flatMap((c) => [...c.querySelectorAll(".card-stats dd, .card-figure")]).map((f) => parseFloat(getComputedStyle(f).fontSize)));
+      return { stretched: cards.filter((c) => c.style.getPropertyValue("--floor")).length, large: biggest(true), other: biggest(false) };
+    });
+    expect(stretched).toBe(0);
+    if (large && other) expect(large, `at ${width}px`).toBeGreaterThan(other * 1.25);
   }
 });
 

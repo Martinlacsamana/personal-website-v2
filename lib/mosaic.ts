@@ -3,7 +3,7 @@ export type CardSize = "large" | "medium" | "small";
 /** Cards shown in a single column before "Show more". */
 export const FOLDED = 3;
 
-/** How much larger in area every large card is than any other card. */
+/** How much larger in area every large card is than any other card, wherever cards sit side by side. */
 export const LEAD = 1.2;
 
 /** A card's place on the grid, in tracks. */

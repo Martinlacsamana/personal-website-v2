@@ -10,7 +10,9 @@ export type CardImage = WorkImage & {
   credit?: string;
   /** Shows the whole picture inside its frame, for wordmarks and logos. */
   contain?: boolean;
-  /** A smaller picture pinned to a corner of this one, such as a speaker's camera. */
+  /** The subject is cut out on a transparent background, so it can stand in open sky. */
+  cutout?: boolean;
+  /** A second, smaller picture shown with this one. */
   inset?: CardImage;
 };
 
@@ -70,7 +72,10 @@ export const accomplishments: Accomplishment[] = [
           { value: "114k", label: "views on YouTube" },
           { value: "3k", label: "live viewers" },
         ],
-        image: { src: "/images/highlights/grok-bot-presenting.webp", alt: "The Why Grok Bot slide from the session", width: 1280, height: 724, kind: "screenshot", credit: "Grok Bot / SpaceXAI", inset: { src: "/images/highlights/grok-bot-speaker.webp", alt: "Martin Lacsamana presenting on camera", width: 286, height: 190, kind: "photo" } },
+        image: {
+          src: "/images/highlights/grok-bot-host.webp", alt: "Martin Lacsamana speaking into a microphone", width: 470, height: 512, kind: "photo", cutout: true, credit: "Cursor Workshops",
+          inset: { src: "/images/highlights/grok-bot-team.webp", alt: "Three Grok Bot characters from the session’s Meet the team slide", width: 383, height: 451, kind: "artwork", cutout: true, credit: "Grok Bot / SpaceXAI" },
+        },
         video: { url: "https://www.youtube.com/watch?v=8xXhE25vJZY", title: "Grok Bot 101" },
       },
     ],

@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { beat, PHASES } from "@/components/scene/phases";
 import { Arrow } from "@/components/ui/Icon";
 import { OutLink } from "@/components/ui/OutLink";
+import { ScrollCue } from "@/components/ui/ScrollCue";
 import { Section } from "@/components/ui/Section";
 import { accomplishments, desktopLayout, type Accomplishment, type CardImage, type Highlight, type Stat } from "@/content/accomplishments";
 import { sections } from "@/content/intro";
@@ -61,14 +62,22 @@ function Cover({ item, sizes, children }: { item: Highlight; sizes: string; chil
   );
 }
 
-/** A large card built around one video: the frame runs edge to edge and the figures sit in its dark lower band. */
-function Stage({ item, video, image, sizes, children }: { item: Highlight; video: NonNullable<ReturnType<typeof videoOf>>; image: CardImage; sizes: string; children: ReactNode }) {
+/** A large card built around one video: the speaker stands in open sky and the figures sit beneath. */
+function Stage({ item, video, image, children }: { item: Highlight; video: NonNullable<ReturnType<typeof videoOf>>; image: CardImage; children: ReactNode }) {
   return (
-    <div className="stage" style={{ "--ratio": (image.width / image.height).toFixed(3) } as CSSProperties}>
+    <div className="stage">
       <PlayButton {...video} label="Play video">
-        <span className="stage-glow" aria-hidden="true"><Image src={image.src} alt="" fill sizes="8rem" /></span>
-        <span className="stage-frame"><Pic image={image} sizes={sizes} /></span>
-        {image.inset && <span className="stage-inset"><Pic image={image.inset} sizes="14rem" /></span>}
+        <span className="stage-sky">
+          <svg className="stage-orbit" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+            <g transform="rotate(-16 330 200)">
+              <ellipse cx="330" cy="200" rx="290" ry="92" />
+              <ellipse cx="330" cy="200" rx="210" ry="150" />
+              <circle cx="560" cy="256" r="4" />
+            </g>
+          </svg>
+          {image.inset && <span className="stage-inset" data-cutout={image.inset.cutout || undefined} style={{ "--ratio": (image.inset.width / image.inset.height).toFixed(3) } as CSSProperties}><Pic image={image.inset} sizes="(min-width: 700px) 16rem, 40vw" /></span>}
+          <span className="stage-figure" data-cutout={image.cutout || undefined} style={{ "--ratio": (image.width / image.height).toFixed(3) } as CSSProperties}><Pic image={image} sizes="(min-width: 700px) 30rem, 80vw" /></span>
+        </span>
       </PlayButton>
       <div className="stage-copy">
         {children}
@@ -122,19 +131,20 @@ function Card({ card, sizes }: { card: Accomplishment; sizes: string }) {
   if (card.size === "large" && video && lead.image && !lead.link && !rest.length && !card.quote && !more) {
     return (
       <article id={lead.id} className="card" data-size={card.size} data-stage="" aria-labelledby={`${card.id}-theme`}>
+        {theme}
         <div className="card-inner">
-          <Stage item={lead} video={video} image={lead.image} sizes={sizes}>{theme}{figures}{!joined && title}</Stage>
+          <Stage item={lead} video={video} image={lead.image}>{figures}{!joined && title}</Stage>
         </div>
       </article>
     );
   }
   return (
     <article id={lead.id} className="card" data-size={card.size} data-featured={big || undefined} data-serif={card.serif || undefined} data-bare={covered ? undefined : ""} aria-labelledby={`${card.id}-theme`}>
+      {theme}
       <div className="card-inner">
         <div className="card-head">
-          {covered && <Cover item={lead} sizes={sizes}>{over ? <div className="cover-copy">{theme}{figures}</div> : undefined}</Cover>}
+          {covered && <Cover item={lead} sizes={sizes}>{over ? <div className="cover-copy">{figures}</div> : undefined}</Cover>}
           <div className="card-lead">
-            {!over && theme}
             {!over && figures}
             {!joined && title}
             {video && !lead.title.includes(video.title) && <PlayCaption {...video} />}
@@ -156,21 +166,25 @@ function Card({ card, sizes }: { card: Accomplishment; sizes: string }) {
 }
 
 const area = (c: Cell) => `${c.row + 1} / ${c.col + 1} / span ${c.rows} / span ${c.cols}`;
+/** On wide screens cards sit at uneven heights and drift apart slightly with the scroll. */
+const LOOSE = [[0, 0], [3, 24], [0, 10], [5, -18], [1.5, 20], [2, -14], [6, 16]];
+
 export function Accomplishments() {
   if (!accomplishments.length) return null;
   const kinds = accomplishments.map((a) => a.size);
   const { cells, cols } = mosaic(kinds, desktopLayout);
   const halves = pairs(kinds);
-  const credits = [...new Set(accomplishments.flatMap((a) => a.highlights.map((h) => h.image?.credit)).filter(Boolean))];
+  const credits = [...new Set(accomplishments.flatMap((a) => a.highlights.flatMap((h) => [h.image?.credit, h.image?.inset?.credit])).filter(Boolean))];
   return (
     <Section id="accomplishments" wide {...sections.accomplishments} {...beat(PHASES.cutoff)}>
+      <ScrollCue />
       <Mosaic count={accomplishments.length} style={{ "--cols": cols } as CSSProperties}>
         {accomplishments.map((a, i) => {
           const share = (cells[i].cols / cols) * (a.size === "small" ? 0.45 : 1);
           const sizes = `(min-width: 1100px) ${Math.ceil(share * 100)}vw, (min-width: 700px) ${halves[i].cols === 2 ? 100 : 50}vw, 100vw`;
           return (
             <div key={a.id} id={a.id} tabIndex={-1} data-card={i} data-fold={i >= FOLDED || undefined}
-              style={{ "--area": area(cells[i]), "--half": area(halves[i]) } as CSSProperties}>
+              style={{ "--area": area(cells[i]), "--half": area(halves[i]), "--drop": `${LOOSE[i % LOOSE.length][0]}rem`, "--drift": LOOSE[i % LOOSE.length][1] } as CSSProperties}>
               <Card card={a} sizes={sizes} />
             </div>
           );

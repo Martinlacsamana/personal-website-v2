@@ -57,18 +57,17 @@ export function Figure({ value }: { value: string }) {
 type View = { kind: "video"; id: string; url: string; title: string } | { kind: "more"; card: Accomplishment };
 const ViewContext = createContext<(v: View) => void>(() => {});
 
-/** Grows large cards wherever they would not clearly outweigh the rest. */
+/** Where cards sit side by side, grows large cards that would not clearly outweigh the rest. */
 function keepLead(grid: HTMLElement) {
-  const cards = [...grid.querySelectorAll<HTMLElement>("[data-card]")];
-  const large = cards.filter((c) => c.querySelector('[data-size="large"]'));
+  const cards = [...grid.querySelectorAll<HTMLElement>("[data-card] > .card")];
+  cards.forEach((c) => c.style.removeProperty("--floor"));
+  if (getComputedStyle(grid).gridTemplateColumns.split(" ").length < 2) return;
+  const large = cards.filter((c) => c.dataset.size === "large");
   const others = cards.filter((c) => !large.includes(c));
   if (!large.length || !others.length) return;
-  grid.dataset.measuring = "";
-  cards.forEach((c) => c.style.removeProperty("--floor"));
   const most = Math.max(...others.map((c) => c.offsetWidth * c.offsetHeight)) * LEAD;
   const floors = large.map((c) => (c.offsetWidth * c.offsetHeight < most ? Math.ceil(most / c.offsetWidth) : 0));
   large.forEach((c, i) => floors[i] && c.style.setProperty("--floor", `${floors[i]}px`));
-  delete grid.dataset.measuring;
 }
 
 /** Brings cards in as they scroll into view, folds long lists on phones, and hosts the shared viewer. */
