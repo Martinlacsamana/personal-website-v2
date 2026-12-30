@@ -1,8 +1,8 @@
 import { cn } from "@/lib/utils";
 import AudioPlayerContent, { playerButtonClass, type AudioPlayerProps } from "./AudioPlayerContent";
 
-export default function AudioPlayer({ isPlaying, onToggle, visible }: AudioPlayerProps) {
-  if (!visible) return null;
+export default function AudioPlayer({ isPlaying, onToggle, shown }: AudioPlayerProps) {
+  if (!shown) return null;
 
   return (
     <button

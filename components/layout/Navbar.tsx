@@ -58,7 +58,7 @@ export default function Navbar() {
             <HomeLink pill={pill} />
           </div>
 
-          <AudioPlayer isPlaying={isPlaying} onToggle={toggle} visible={!pill} />
+          <AudioPlayer isPlaying={isPlaying} onToggle={toggle} shown={!pill} />
 
           <div className="flex flex-1 justify-end whitespace-nowrap font-extralight">
             <ul className={cn("menu menu-horizontal px-1", pill && "menu-sm py-0")}>
@@ -70,7 +70,7 @@ export default function Navbar() {
           </div>
         </nav>
       </div>
-      <FloatingAudioPlayer isPlaying={isPlaying} onToggle={toggle} visible={pill} />
+      <FloatingAudioPlayer isPlaying={isPlaying} onToggle={toggle} shown={pill} />
     </>
   );
 }

@@ -6,7 +6,7 @@ import { TRACK } from "./content";
 export type AudioPlayerProps = {
   isPlaying: boolean;
   onToggle: () => void;
-  visible: boolean;
+  shown: boolean;
 };
 
 /** Classes shared by the inline and floating player buttons. */
