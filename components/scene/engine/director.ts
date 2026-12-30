@@ -182,7 +182,7 @@ function flight({ progress: f, time, age, earth }: Input, st: Stage): Frame {
     size = clamp(Math.min((0.4 - ground) / 2.8, st.aspect * 0.32), 0.08, 0.2);
     padX = half * 0.5;
   } else {
-    const free = half - st.heroRight;
+    const free = Math.min(half - st.heroRight, 1.1);
     size = clamp(free * 0.27, 0.13, 0.21);
     ground = -0.22;
     padX = Math.min(st.heroRight + free * 0.5, half - size * 1.6);
@@ -196,11 +196,11 @@ function flight({ progress: f, time, age, earth }: Input, st: Stage): Frame {
   const sky = st.lane ? f : Math.max(f, tilt * 0.16);
   const limbY = (st.lane ? track(K.limb, f) : track(NARROW_LIMB, f)) + (ground + 0.22) * (1 - (st.lane ? smooth(0, 0.14, f) : tilt));
   const air = 1 - smooth(0.05, 0.25, sky);
-  b.horizon = [st.lane ? half * 0.25 : 0, limbY, track(K.radius, sky)];
+  b.horizon = [st.lane ? Math.min(half * 0.25, st.contentRight) : 0, limbY, track(K.radius, sky)];
   b.air = [air, 1 + smooth(0.03, 0.24, sky) * 2.2, smooth(0.1, 0.22, sky) * earth, mix(2.2, 1, smooth(0.2, 0.6, f))];
   b.plate = fitDusk(half, ground, padX, time);
   const end = smooth(0.88, 1, f);
-  const sunS = track(K.sunAt, f) * (st.lane ? Math.min(half, 0.9) : half * 0.8) - b.horizon[0] * 0.8;
+  const sunS = st.lane ? st.contentRight - 0.3 + track(K.sunAt, f) * 0.75 - b.horizon[0] * 0.8 : track(K.sunAt, f) * half * 0.8;
   b.sun = [sunS, mix(-0.03, 0.008, smooth(0.93, 1, f)), track(K.reach, f), smooth(0.93, 0.99, f)];
   b.globe = [mix(-0.4, 0.2, f) + Math.sin(time * 0.02) * 0.01, mix(0.8, 1, smooth(0.2, 1, f)), 1, 0.3 * smooth(0.2, 0.4, f)];
   b.shift = [f * 0.08, f * 0.5];
@@ -307,10 +307,10 @@ function night({ progress: f, time, age, earth }: Input, st: Stage): Frame {
   const half = st.aspect / 2;
   const rise = easeOut(age / 3);
   const dawn = smooth(0.6, 1, f);
-  const limb = mix(st.stacked ? -0.3 : -0.2, -0.56, smooth(0, 0.2, f)) + dawn * 0.3 - (1 - rise) * 0.05;
+  const limb = mix(st.stacked ? -0.3 : -0.2, -0.56, smooth(0, 0.2, f)) + dawn * 0.26 - (1 - rise) * 0.05;
   b.horizon = [0, limb, 2.5];
   b.air = [0, 1, earth, 1];
-  b.sun = [mix(half * 0.8, 0, dawn), mix(-0.03, 0.008, smooth(0.8, 1, f)), mix(0.28, 0.7, dawn), smooth(0.85, 1, f)];
+  b.sun = [mix(half * 0.95, 0, dawn), mix(-0.03, 0.008, smooth(0.8, 1, f)), mix(st.stacked ? 0.18 : 0.28, 0.7, dawn), smooth(0.85, 1, f)];
   b.globe = [mix(-0.3, 0.3, f) + Math.sin(time * 0.02) * 0.01, 1, 1.1, 0.35];
   b.shift = [0.6, 0.2 + f * 0.3];
   b.window = [5, 6, 0.85 * smooth(0.1, 0.7, st.covered)];
@@ -321,7 +321,7 @@ const DRIFT_FRAMES = 24;
 function driftFrame(i: number, at: Vec2, h: number, pitch: number, alpha: number): Sprite {
   const k = ((i % DRIFT_FRAMES) + DRIFT_FRAMES) % DRIFT_FRAMES;
   const u = (k % 8) / 8, v = Math.floor(k / 8) / 3;
-  return { tex: "drift", uv: [u, v, u + 1 / 8, v + 1 / 3], at, size: [h * 0.4, h], angle: pitch, alpha };
+  return { tex: "drift", uv: [u, v, u + 1 / 8, v + 1 / 3], at, size: [h * 0.4, h], angle: pitch, alpha, color: [0.85, 0.85, 0.88] };
 }
 
 function lost({ time, age, pointer, homeward, depart }: Input, st: Stage): Frame {
@@ -333,7 +333,7 @@ function lost({ time, age, pointer, homeward, depart }: Input, st: Stage): Frame
   b.shade = st.stacked ? [0, 0] : [st.heroRight, 0.7];
   if (st.stacked) b.lowShade = [st.heroTop + 0.04, 0.8];
   b.shift = [-0.5 + time * 0.002 + pointer[0] * 0.01, 0.3 + pointer[1] * 0.01];
-  b.stars = [1.2, 0];
+  b.stars = [0.9, 0];
   b.exposure = mix(0.4, 1, easeOut(age / 1.5));
   const out: Sprite[] = [];
 

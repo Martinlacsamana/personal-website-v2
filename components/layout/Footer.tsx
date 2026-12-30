@@ -18,7 +18,7 @@ function Legal() {
 export function Footer({ arrival = false }: { arrival?: boolean }) {
   const [user, domain] = site.email.split("@");
   const links = (
-    <ul className="flex flex-wrap gap-x-8">
+    <ul className="flex flex-wrap gap-x-6 sm:gap-x-8">
       {site.links.map((l) => (
         <li key={l.href}>
           <OutLink href={l.href} className="link"><span className="link-text">{l.label}</span><Arrow dir="out" /></OutLink>
@@ -28,7 +28,7 @@ export function Footer({ arrival = false }: { arrival?: boolean }) {
   );
   if (!arrival) {
     return (
-      <footer id="contact" className="bg-linear-to-b from-transparent to-night/90 pt-10 pb-20 text-small text-ink-2" data-clear="">
+      <footer id="contact" className="pt-4 pb-[34svh] text-small text-ink-2" data-clear="">
         <div className="shell flex flex-col items-center gap-3 text-center">
           {links}
           <div><Legal /></div>

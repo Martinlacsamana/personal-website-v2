@@ -16,7 +16,7 @@ export function Hero({ next }: { next: string }) {
           </h1>
           <div className="hero-meta">
             <figure className="flex items-center gap-4">
-              <div className="portrait aspect-[4/5] w-14 shrink-0 sm:w-20">
+              <div className="portrait">
                 <Image src={site.portrait.src} alt={site.portrait.alt} fill sizes="96px" preload />
               </div>
               <figcaption className="order-2 flex flex-col">

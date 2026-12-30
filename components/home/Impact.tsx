@@ -12,13 +12,13 @@ export function Impact() {
         <span className="absolute inset-x-0 top-0 h-svh" {...beat(0.25)} />
         <span className="absolute inset-x-0 bottom-0 h-svh" {...beat(0.47)} />
       </div>
-      <span className="absolute inset-x-0 top-[38%] hidden h-px lane:block" {...beat(PHASES.bloom)} aria-hidden="true" />
-      <span className="absolute inset-x-0 top-[66%] hidden h-px lane:block" {...beat(PHASES.separation + 0.04)} aria-hidden="true" />
+      <span className="absolute inset-x-0 impact-beat top-[38%]" {...beat(PHASES.bloom)} aria-hidden="true" />
+      <span className="absolute inset-x-0 impact-beat top-[66%]" {...beat(PHASES.separation + 0.04)} aria-hidden="true" />
       <div className="impact-stage shell">
         <div className="column" data-reveal>
           <h2 id="impact-title" className="display">
             <span className="block text-lead tracking-normal text-ink-2 [font-stretch:100%]">{impact.lead}</span>{" "}
-            <span className="my-3 block text-[clamp(2.5rem,min(12.5vw,1.5rem+6vw),7.5rem)] leading-none whitespace-nowrap text-accent tabular-nums">{impact.figure}</span>{" "}
+            <span className="my-3 block text-[clamp(2.5rem,min(12.5vw,1.5rem+6vw,16svh),7.5rem)] leading-none whitespace-nowrap text-accent tabular-nums">{impact.figure}</span>{" "}
             <span className="block text-lead tracking-normal text-ink-2 [font-stretch:100%]">{impact.tail}</span>
           </h2>
           {linked && (
