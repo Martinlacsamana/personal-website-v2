@@ -16,16 +16,10 @@ import {
 } from "./styles/tokens";
 
 const config: Config = {
-  // Class-based so leftover `dark:` utilities stay inactive.
-  darkMode: ["class"],
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
   theme: {
     extend: {
-      colors: {
-        ...colors,
-        // Temporary alias until components/about migrates.
-        "martin-cyan": colors.brand.cyan,
-      },
+      colors,
       borderRadius,
       spacing,
       fontSize,
@@ -37,10 +31,6 @@ const config: Config = {
       transitionProperty,
       keyframes,
       animation,
-      backgroundImage: {
-        // Temporary alias until components/about migrates.
-        "gradient-conic": "conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops))",
-      },
     },
   },
   plugins: [

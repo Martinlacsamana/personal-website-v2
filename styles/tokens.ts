@@ -55,7 +55,6 @@ export const spacing = {
   75: "18.75rem",
   100: "25rem",
   112: "28rem",
-  120: "30rem",
   experience: "550px",
   callout: "479px",
   bleed: "50vw",
