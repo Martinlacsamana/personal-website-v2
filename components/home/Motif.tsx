@@ -80,6 +80,16 @@ const ART: Record<Name, () => ReactNode> = {
     <g className="m-bob" style={at(1)}><path d="M112 160v-36l22-7v36" /><circle cx={106} cy={162} r={7} className="m-dot" /><circle cx={128} cy={155} r={7} className="m-dot" /></g>
     <g className="m-bob" style={at(0)}><path d="M280 150v-36l22-7v36" /><circle cx={274} cy={152} r={7} className="m-dot" /><circle cx={296} cy={145} r={7} className="m-dot" /></g>
   </>,
+  // A microphone over an open book, with sound on either side.
+  mic: () => <>
+    <rect x={180} y={30} width={40} height={76} rx={20} className="m-fill" />
+    <path d="M166 84a34 34 0 0 0 68 0 M200 118v30 M184 148h32" />
+    {[1, 2, 3].map((i) => <g key={i} className="m-pulse" style={at(i)}>
+      <path d={`M${160 - i * 20} ${50 - i * 6}q${-14} ${26 + i * 6} 0 ${52 + i * 12}`} />
+      <path d={`M${240 + i * 20} ${50 - i * 6}q14 ${26 + i * 6} 0 ${52 + i * 12}`} />
+    </g>)}
+    <path d="M200 180c-25-14-60-14-90-6v40c30-8 65-8 90 6 25-14 60-14 90-6v-40c-30-8-65-8-90 6Zm0 0v40" className="m-faint" />
+  </>,
   // A house with two small helpers inside.
   home: () => <>
     <path d="M110 115L200 40l90 75 M130 100v105h140V100" className="m-faint" />

@@ -10,17 +10,19 @@ export type Video = {
 };
 
 /** Drawn, gently animated artwork for a category. */
-export type Motif = "audience" | "court" | "table" | "constellation" | "traces" | "bloom" | "laurel" | "frames" | "home" | "stage";
+export type Motif = "audience" | "court" | "table" | "constellation" | "traces" | "bloom" | "laurel" | "frames" | "home" | "stage" | "mic";
 
 export type Accomplishment = {
   /** Unique, stable name for this entry. Other sections can link to it. */
   id: string;
-  /** A word or two above the title, such as "Teaching", "Sports", or "Off the clock". */
+  /** A word or two above the title, such as "Teaching", "Tennis", or "Off the clock". */
   kind: string;
   title: string;
   text?: string;
   /** Figures set large, such as "114k" or "84,000+". The first one leads. */
   stats?: { value: string; label: string }[];
+  /** An award set prominently beside the figures. */
+  honor?: { title: string; detail?: string };
   /** Photos and artwork fill the tile behind the text. Screenshots sit above it. Also the poster for a video. */
   image?: WorkImage;
   /** Drawn artwork, used when there is no `image`. Also stands in as a video poster. */
@@ -59,8 +61,9 @@ export const accomplishments: Accomplishment[] = [
     id: "tennis",
     kind: "Tennis",
     title: "Three-time Gloucester County singles champion",
-    text: "I finished with 69 career wins and was named the 2021 South Jersey Times Player of the Year. My favorite moments were the ones with my teammates.",
+    text: "I finished high school with 69 wins. My favorite moments were the ones with my teammates.",
     stats: [{ value: "3x", label: "county titles" }],
+    honor: { title: "Player of the Year", detail: "South Jersey Times, 2021" },
     motif: "court",
     link: { label: "NJ.com", href: "https://www.nj.com/highschoolsports/2021/06/south-jersey-times-boys-tennis-postseason-honors-2021.html" },
     featured: true,
@@ -98,6 +101,14 @@ export const accomplishments: Accomplishment[] = [
     stats: [{ value: "$2M", label: "raised" }],
     motif: "bloom",
     link: { label: "Bleacher Report", href: "https://bleacherreport.com/articles/10022322-shaquille-oneal-raises-2m-for-his-foundation-with-sale-of-nft-collection" },
+  },
+  {
+    id: "starting-chapter",
+    kind: "Podcast",
+    title: "My podcast, The Starting Chapter",
+    text: "I started it in 2019, at 15, to give kids a platform to share their stories. I ran it, mixed it myself, and posted it on Instagram.",
+    motif: "mic",
+    link: { label: "Watch the teaser", href: "https://www.linkedin.com/posts/martin-lacsamana_thecomeupteam2019-whatsyourstory-happyhustling-activity-6515748395083190272-tcxa" },
   },
   {
     id: "hack-nyc",
