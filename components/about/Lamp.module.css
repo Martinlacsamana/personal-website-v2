@@ -1,7 +1,7 @@
 .coneLeft {
   background-image: conic-gradient(
     from 70deg at center top,
-    theme("colors.cyan.500"),
+    var(--color-cyan-500),
     transparent,
     transparent
   );
@@ -12,18 +12,18 @@
     from 290deg at center top,
     transparent,
     transparent,
-    theme("colors.cyan.500")
+    var(--color-cyan-500)
   );
 }
 
 .fadeUp {
-  mask-image: linear-gradient(to top, theme("colors.foreground"), transparent);
+  mask-image: linear-gradient(to top, var(--color-foreground), transparent);
 }
 
 .fadeRight {
-  mask-image: linear-gradient(to right, theme("colors.foreground"), transparent);
+  mask-image: linear-gradient(to right, var(--color-foreground), transparent);
 }
 
 .fadeLeft {
-  mask-image: linear-gradient(to left, theme("colors.foreground"), transparent);
+  mask-image: linear-gradient(to left, var(--color-foreground), transparent);
 }

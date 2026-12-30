@@ -7,19 +7,19 @@
 }
 
 .cyan {
-  --glow-core: theme("colors.brand.cyan / 28%");
-  --glow-edge: theme("colors.brand.cyan / 0%");
+  --glow-core: color-mix(in srgb, var(--color-brand-cyan) 28%, transparent);
+  --glow-edge: color-mix(in srgb, var(--color-brand-cyan) 0%, transparent);
 }
 
 .pink {
-  --glow-core: theme("colors.brand.pink / 28%");
-  --glow-edge: theme("colors.brand.pink / 0%");
+  --glow-core: color-mix(in srgb, var(--color-brand-pink) 28%, transparent);
+  --glow-edge: color-mix(in srgb, var(--color-brand-pink) 0%, transparent);
   opacity: 0.7;
 }
 
 .purple {
-  --glow-core: theme("colors.brand.purple / 28%");
-  --glow-edge: theme("colors.brand.purple / 0%");
+  --glow-core: color-mix(in srgb, var(--color-brand-purple) 28%, transparent);
+  --glow-edge: color-mix(in srgb, var(--color-brand-purple) 0%, transparent);
 }
 
 .hero .cyan {
