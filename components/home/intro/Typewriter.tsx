@@ -57,26 +57,12 @@ export default function Typewriter({
     return () => clearTimeout(timeoutId);
   }, [text, typingSpeed, hasStarted, pauseAt, pauseDuration, cursorLingerDuration]);
 
+  const showCursor = hasStarted && !isCursorHidden;
+
   return (
-    <>
-      <span>
-        {text.slice(0, typedCount)}
-        <span className={isCursorHidden || !hasStarted ? "hidden" : "cursor"}>|</span>
-      </span>
-      <style jsx>{`
-        .cursor {
-          opacity: 1;
-          animation: blinkCursor 0.75s steps(40) infinite;
-        }
-
-        @keyframes blinkCursor {
-          50% { opacity: 0; }
-        }
-
-        .hidden {
-          display: none;
-        }
-      `}</style>
-    </>
+    <span>
+      {text.slice(0, typedCount)}
+      <span className={showCursor ? "animate-blink" : "hidden"}>|</span>
+    </span>
   );
 }
