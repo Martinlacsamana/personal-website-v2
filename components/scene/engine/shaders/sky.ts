@@ -1,4 +1,4 @@
-import { SHARED } from "./shared";
+import { MAX_GLOWS, SHARED } from "./shared";
 
 export const FULLSCREEN = `
 out vec2 vUv;
@@ -27,8 +27,10 @@ uniform vec4 uFire;    // x, y, strength, unused
 uniform vec4 uLight;   // depth daylight reaches, warmth, surface exposure, glint
 uniform float uSunGain;
 uniform float uKindled;
-uniform vec2 uFloor; // y where the planet has dissolved, and over what height
 uniform vec4 uGlare;   // x, y, strength, warmth of a light off frame
+uniform float uGlowCount;
+uniform vec4 uGlowAt[${MAX_GLOWS}];    // center and inverse half size of a wide glow
+uniform vec4 uGlowCol[${MAX_GLOWS}];   // its light and how much the shade holds it back
 
 const float HORIZON = 481.0 / 720.0;
 const vec2 SPAN = vec2(3.2, 0.6);
@@ -141,14 +143,13 @@ void main() {
 
   if (uAir.x < 0.999) {
     vec3 above = c, below = c;
-    float planet = uFloor.y > 0.0 ? uAir.z * smoothstep(uFloor.x, uFloor.x + uFloor.y, p.y) : uAir.z;
     if (h > -aa) {
       vec2 g = (p + uView.xy * 0.5) / vec2(2.4, 1.35);
       float wash = mix(1.0, smoothstep(0.15, 1.1, length(p - sunPos())), uSun.w);
       above += textureLod(uGalaxy, vec2(g.x + 0.5, 0.5 - g.y), 0.0).rgb * uGlobe.w * wash;
-      above += atmosphere(s, max(h, 0.0)) * planet;
+      above += atmosphere(s, max(h, 0.0)) * uAir.z;
     }
-    if (h < aa) below = mix(c, globe(s, max(-h, 0.0)), planet);
+    if (h < aa) below = mix(c, globe(s, max(-h, 0.0)), uAir.z);
       c = mix(below, above, smoothstep(-aa, aa, h));
 
     if (uSun.w > 0.0) {
@@ -199,6 +200,13 @@ void main() {
   c = c * (1.0 - k * 0.6) / (1.0 + k * lum * 3.0);
   vec2 v = vUv - 0.5;
   c *= 1.0 - dot(v, v) * 0.45;
+  // Wide glows, added as sprites would add them but without covering the screen again.
+  for (int i = 0; i < ${MAX_GLOWS}; i++) {
+    if (float(i) >= uGlowCount) break;
+    vec2 o = (p - uGlowAt[i].xy) * uGlowAt[i].zw;
+    float r2 = dot(o, o);
+    if (r2 < 1.0) c += uGlowCol[i].rgb * exp(-r2 * 5.0) * (1.0 - smoothstep(0.6, 1.0, sqrt(r2))) * (1.0 - k * uGlowCol[i].w);
+  }
   float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   outColor = vec4(c + (n - 0.5) / 255.0, 1.0);
 }`;

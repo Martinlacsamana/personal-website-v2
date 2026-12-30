@@ -39,6 +39,8 @@ export type Input = {
   depart: number;
   /** 0..1 arrival of the Earth imagery. */
   earth: number;
+  /** Quality tier, 0 (cheapest) to 3. */
+  tier: number;
 };
 
 export const backdrop = (): Backdrop => ({

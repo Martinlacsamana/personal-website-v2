@@ -64,7 +64,7 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
 
   function resize() {
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
-    const scale = Math.min(devicePixelRatio || 1, 2, Math.sqrt(quality.pixels() / (w * h)));
+    const scale = Math.min(devicePixelRatio || 1, 2, Math.sqrt(quality.pixels() / (w * h))) * Math.sqrt(quality.probe());
     renderer.resize(w * scale, h * scale);
     fade = 1;
     remeasure();
@@ -90,7 +90,7 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
       heroRight: hero ? X(hero.right) : 0,
       heroTop: hero ? Y(hero.top) : -0.1,
       gaps: layout.gaps
-        .filter((g) => g.bottom + g.hold > y - h * 0.5 && g.top < y + h * 1.5)
+        .filter((g) => (shot === "night" && g.pinned) || (g.bottom + g.hold > y - h * 0.5 && g.top < y + h * 1.5))
         .map((g) => {
           const at = y - clamp(y - (g.bottom - h), 0, g.hold);
           return { top: Y(g.top - at), bottom: Y(g.bottom - at), at: g.at, pinned: g.pinned, caption: g.caption / h };
@@ -176,7 +176,7 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
     flightProgress.set(progress);
     fade = Math.min(1, fade + dt / fadeTime);
 
-    const input: Input = { progress, time, age, depart, earth, homeward: smooth(0, 1, homeward), pointer: [pointer[0], pointer[1]], spin };
+    const input: Input = { progress, time, age, depart, earth, homeward: smooth(0, 1, homeward), pointer: [pointer[0], pointer[1]], spin, tier: quality.tier() };
     try {
       lastFrame = direct(shot, input, stage(y));
       if (dip && fade < 1) renderThroughDark(renderer, lastFrame, fade);
@@ -222,7 +222,7 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
         still = -1;
         last = 0;
         age = paused || (shot === "flight" && (seenIntro() || progress > 0.02)) ? SETTLED : 0;
-        assets.prepare(shot);
+        assets.prepare(shot, progress <= 0.02 && scrollY < layout.height * 0.1);
       }
     }
     request();

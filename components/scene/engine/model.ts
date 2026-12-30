@@ -162,15 +162,15 @@ export function createModelPass(gl: WebGL2RenderingContext, model: Model, noise:
     const L = b.light;
     const deep = sky.horizon[1] < -10;
     const earth = deep ? 0 : sky.air[2];
-    const key = norm(L.key);
-    let rim = norm(L.rim);
+    let key = norm(L.key), rim = norm(L.rim);
     if (earth > 0) {
       const s = sunAt(sky);
       const dx = s[0] - b.at[0], dy = s[1] - b.at[1], d = Math.hypot(dx, dy) || 1;
       const pull = earth * (sky.sunGain ?? 1) * mix(0.35, 0.8, sky.sun[3]);
       const toward = (v: Vec3): Vec3 => norm(mix3(v, norm([dx / d, dy / d, v[2]]), pull));
-      // Only the rim follows the sun; the key holds its side so the form stays readable.
+      // The rim follows the sun. The key holds its side so the form stays readable, until the sun is in frame.
       rim = toward(rim);
+      key = norm(mix3(key, toward(key), sky.sun[3] * 0.7));
     }
     // Light space: looking along -key in model coordinates.
     const z = scale3(unapply(rot, key), -1);
@@ -181,9 +181,13 @@ export function createModelPass(gl: WebGL2RenderingContext, model: Model, noise:
     return { key, rim, srot, box, deep, earth };
   }
 
+  /** Light space of the shadow map last rendered. */
+  let cast: { srot: Mat3; box: [number, number, number, number] } | null = null;
+
   /** Renders the shadow map for one body. Leaves the framebuffer changed. */
   function castShadow(pl: Placement, sky: Backdrop) {
     const { srot, box } = lighting(pl, sky);
+    cast = { srot, box };
     bind(7, noise);
     gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFb);
     gl.disable(gl.SCISSOR_TEST);
@@ -203,7 +207,9 @@ export function createModelPass(gl: WebGL2RenderingContext, model: Model, noise:
   function draw(pl: Placement, sky: Backdrop, around: Surroundings) {
     const { body: b, rot, frame, exposure } = pl;
     const L = b.light;
-    const { key, rim, srot, box, deep, earth } = lighting(pl, sky);
+    const lit = lighting(pl, sky);
+    const { key, rim, deep, earth } = lit;
+    const { srot, box } = cast ?? lit;
     prog.use();
     bind(0, noise);
     bind(4, around.dusk); bind(5, around.day); bind(6, around.night);

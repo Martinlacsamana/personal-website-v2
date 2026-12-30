@@ -1,4 +1,5 @@
 import { track } from "./engine/math";
+import { LANE_MIN_WIDTH, PHASES } from "./phases";
 
 type Band = { top: number; bottom: number };
 export type Pass = Band & { at: number; pinned: boolean; caption: number; hold: number };
@@ -53,7 +54,15 @@ export function measure(width: number, height: number, text = false): Layout {
   for (const el of marks) {
     const { top, bottom } = band(el);
     const at = Number(el.dataset.beat);
-    if (el.dataset.beatTo) {
+    const to = Number(el.dataset.beatTo);
+    if (el.dataset.beatTo && width >= LANE_MIN_WIDTH && at < PHASES.separation && to > PHASES.separation && to < PHASES.burn) {
+      // A short hold: open the plume on the way in and give separation most of the stretch and a little beyond.
+      const prev = beats[beats.length - 1];
+      const lead = Math.max(top - height * 0.45, prev ? prev[0] + height * 0.3 : 0);
+      add(lead, at);
+      add(top + (bottom - height - top) * 0.3, PHASES.separation);
+      add(bottom - height + height * 0.08, to);
+    } else if (el.dataset.beatTo) {
       add(top, at);
       add(bottom - height, Number(el.dataset.beatTo));
     } else {

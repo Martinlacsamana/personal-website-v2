@@ -1,5 +1,5 @@
 import { clamp, easeOut, mix, mix3, smooth, type Vec2, type Vec3, type Vec4 } from "./math";
-import { CLOUD, CLOUD_ANCHOR, CLOUD_ASPECT, gas, glow, puff, standing } from "./parts";
+import { CLOUD, CLOUD_ANCHOR, CLOUD_ASPECT, CLOUD_TRIM, gas, glow, puff, puffTrim, SHORE_TRIM, standing } from "./parts";
 import { Mode, type Sprite } from "./renderer";
 
 export const FIRE: Vec3 = [1, 0.5, 0.2];
@@ -25,6 +25,10 @@ export type Site = {
   glint: number;
   /** 0..1 how far the climb has carried the camera away. */
   away: number;
+  /** Wide glows for the backdrop pass. */
+  glows: Sprite[];
+  /** Draw half the billows and puffs. */
+  low: boolean;
 };
 
 /** Pieces of the wide cloud, as [center x, center y, half width, half height, depth]. */
@@ -41,9 +45,12 @@ const FRONT: [number, number, number, number, number][] = [
   [-0.3, 0.08, 0.55, 1, 0.1], [0.35, 0.1, 0.6, 1, 0.4], [0.95, 0.1, 0.6, 1, 1.2], [0.02, 0.02, 0.45, 1, 0],
 ];
 
+/** The billows kept at the cheapest tier: one on each side and one in the middle. */
+const LOW_BILLOWS = [1, 3, 4];
+
 /** Returns the light the engines throw on the smoke. */
 export function launchSite(back: Sprite[], front: Sprite[], s: Site): Vec4 {
-  const { pad: [x, y], size, time, thrust, nozzle, pitch, trail, glint, away } = s;
+  const { pad: [x, y], size, time, thrust, nozzle, pitch, trail, glint, away, glows, low } = s;
   const age = Math.max(0, s.age - IGNITE);
   const flick = 0.93 + Math.sin(time * 17) * 0.04 + Math.sin(time * 29) * 0.03;
   // The first surge of light as the engines catch.
@@ -59,17 +66,18 @@ export function launchSite(back: Sprite[], front: Sprite[], s: Site): Vec4 {
 
   // Reflections.
   if (glint > 0) {
-    back.push({ tex: "smoke", mode: Mode.mirror, at: [left + W / 2, y - H * 0.4], size: [W * mix(0.4, 1, grow), H * 0.8], uv: [0, CLOUD[3] * 0.95, 1, 0.1], alpha: 0.5 * glint * grow, color: [0.8, 0.8, 0.9] });
     for (let i = 0; i < 8; i++) {
       const t = i / 8, h = size * 0.24;
       back.push({ tex: "glints", at: [x, y - h * (i + 0.5)], size: [size * (0.4 + t * 1.6), h], uv: [0, t * 2 - time * 0.03, 1, t * 2 + 0.25 - time * 0.03], add: true, color: [1, 0.6, 0.3], alpha: hold * surge * Math.pow(1 - t, 1.5) * flick * glint });
     }
-    back.push(glow([x, y - size * 0.1], [size * 2.8, size * 0.5], FIRE, 0.26 * hold * surge * glint));
-    back.push(glow([x, y - size * 0.7], [size * 0.6, size * 1.6], FIRE, 0.14 * hold * surge * glint));
+    glows.push(glow([x, y - size * 0.1], [size * 2.8, size * 0.5], FIRE, 0.26 * hold * surge * glint));
+    glows.push(glow([x, y - size * 0.7], [size * 0.6, size * 1.6], FIRE, 0.14 * hold * surge * glint));
   }
 
   const shoreW = size * 9;
-  back.push(standing("shore", [x, y - shoreW * (10 / 2048)], shoreW, shoreW * (160 / 2048)));
+  back.push(standing("shore", [x, y - shoreW * (10 / 2048)], shoreW, shoreW * (160 / 2048), 0.5, { trim: SHORE_TRIM }));
+
+  if (glint > 0) back.push({ tex: "smoke", mode: Mode.mirror, at: [left + W / 2, y - H * 0.4], size: [W * mix(0.4, 1, grow), H * 0.8], uv: [0, CLOUD[3] * 0.95, 1, 0.1], alpha: 0.5 * glint * grow, color: [0.8, 0.8, 0.9] });
 
   // Exhaust column from the pad up to the engines.
   if (trail > 0 && rise > size * 0.3) {
@@ -86,18 +94,18 @@ export function launchSite(back: Sprite[], front: Sprite[], s: Site): Vec4 {
     }
   }
 
-  back.push(glow([x, y + size * 0.3], [size * 4, size * 2.4], FIRE, 0.28 * hold * flick));
+  glows.push(glow([x, y + size * 0.3], [size * 4, size * 2.4], FIRE, 0.28 * hold * flick));
 
   // The cloud grows outward from the pad, the nearest billows first.
   const swell = 1 + 0.08 * (1 - Math.exp(-age / 30)) + away * 0.25;
   const core = mix(0.3, 1, grow) * swell;
-  back.push({ tex: "smoke", mode: Mode.smoke, uv: CLOUD, params: [0, 0.1, 0.004], at: [x + (left + W / 2 - x) * core, y + (top - H / 2 - y) * core], size: [W * core, H * core * mix(0.7, 1, grow)], alpha: smooth(0.6, 3.5, age) * 0.85, color: [0.85, 0.85, 0.9] });
+  back.push({ tex: "smoke", mode: Mode.smoke, uv: CLOUD, trim: CLOUD_TRIM, params: [0, 0.1, 0.004], at: [x + (left + W / 2 - x) * core, y + (top - H / 2 - y) * core], size: [W * core, H * core * mix(0.7, 1, grow)], alpha: smooth(0.6, 3.5, age) * (low ? 1 : 0.85), color: low ? [1, 0.97, 0.97] : [0.85, 0.85, 0.9] });
 
   BILLOWS.forEach(([u, v, hw, hh, depth], i) => {
     const fx = left + u * W, fy = top - v * H;
     const dist = Math.abs(fx - x) / size;
     const g = easeOut((age - dist * 1.1) / 3.5);
-    if (g <= 0) return;
+    if (g <= 0 || (low && !LOW_BILLOWS.includes(i))) return;
     const k = mix(0.25, 1, g) * swell;
     const amp = size * (0.015 + depth * 0.04);
     const at: Vec2 = [x + (fx - x) * k + Math.sin(time * 0.21 + i * 1.7) * amp, y + (fy - y) * k + Math.cos(time * 0.17 + i * 2.3) * amp * 0.6 + amp];
@@ -112,14 +120,14 @@ export function launchSite(back: Sprite[], front: Sprite[], s: Site): Vec4 {
 
   const roll = (list: Sprite[], set: typeof PUFFS, seed: number, tint: Vec3) => set.forEach(([px, py, ps, depth, delay], i) => {
     const g = easeOut((age - delay) / 3);
-    if (g <= 0) return;
+    if (g <= 0 || (low && i % 2 === 0)) return;
     // Each puff cycles slowly outward and up, fading at both ends of its run.
     const life = (time * (0.025 + depth * 0.015) + i * 0.29 + seed) % 1;
     const dir = px < 0 ? -1 : 1;
     const fade = smooth(0, 0.25, life) * (1 - smooth(0.7, 1, life));
     const r = ps * size * mix(0.3, 1, g) * mix(0.85, 1.2, life) * swell;
     const at: Vec2 = [x + (px * mix(0.2, 1, g) + dir * (life - 0.5) * 0.25) * size * swell, y + (py + life * 0.12) * size * mix(0.5, 1, g)];
-    list.push({ tex: "smoke", mode: Mode.smoke, at, size: [r * 1.25, r], uv: puff(i + Math.round(seed * 10), dir < 0), angle: dir * (life - 0.5) * 0.5, params: [0, i * 0.21 + seed, dir * 0.004], alpha: clamp(g * 3) * fade * 0.75, color: tint });
+    list.push({ tex: "smoke", mode: Mode.smoke, at, size: [r * 1.25, r], uv: puff(i + Math.round(seed * 10), dir < 0), trim: puffTrim(i + Math.round(seed * 10), dir < 0), angle: dir * (life - 0.5) * 0.5, params: [0, i * 0.21 + seed, dir * 0.004], alpha: clamp(g * 3) * fade * 0.75, color: tint });
   });
   roll(back, PUFFS, 0.1, [0.95, 0.92, 0.95]);
 
@@ -146,7 +154,7 @@ export function launchSite(back: Sprite[], front: Sprite[], s: Site): Vec4 {
 
   roll(front, FRONT, 0.5, [0.8, 0.75, 0.8]);
   // Light spilling through the cloud around the flame.
-  front.push(glow([x, y + size * 0.25], [size * 2.6, size * 1.1], FIRE, 0.1 * hold * surge * flick));
+  glows.push(glow([x, y + size * 0.25], [size * 2.6, size * 1.1], FIRE, 0.1 * hold * surge * flick));
   if (surge > 1.01) front.push(glow([x, y + size * 0.1], [size * 2.2, size * 0.05], [1, 0.75, 0.5], (surge - 1) * 0.8));
   front.push(glow([x, y + size * 0.15], size * 1.1, FIRE, 0.3 * hold * flick));
   // The flame blooms where it meets the cloud.

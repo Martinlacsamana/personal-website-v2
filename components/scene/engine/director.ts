@@ -6,6 +6,10 @@ import type { Frame } from "./renderer";
 import type { Input, Stage } from "./shot";
 
 export function direct(name: ShotName, input: Input, stage: Stage): Frame {
+  return { ...directShot(name, input, stage), low: input.tier === 0 };
+}
+
+function directShot(name: ShotName, input: Input, stage: Stage): Frame {
   switch (name) {
     case "flight": return flight(input, stage);
     case "night": return night(input, stage);

@@ -1,9 +1,9 @@
 import { PHASES } from "../phases";
 import { bloomAt, craft, openness, staged, thrustAt, type Craft } from "./craft";
 import { FIRE, ignition, launchSite, RELEASE, SMOKE_AMBIENT } from "./launch";
-import { clamp, easeOut, mix, smooth, track, type Keys, type Vec2, type Vec3, type Vec4 } from "./math";
+import { clamp, mix, smooth, track, type Keys, type Vec2, type Vec3, type Vec4 } from "./math";
 import { SHIP_MID } from "./mesh";
-import { along, cloudLayer, CLOUDS_ASPECT, glow, LIGHT, mixLight } from "./parts";
+import { along, CLOUDS_ASPECT, glow, LIGHT, mixLight } from "./parts";
 import { Mode, type Frame, type Sprite } from "./renderer";
 import { backdrop, type Gap, type Input, type Stage } from "./shot";
 import type { Body, Lighting } from "./vehicle";
@@ -17,7 +17,7 @@ const K = {
   height: [[0.1, 0.12], [0.16, 0.08], [0.22, 0.16], [0.3, 0.22], [0.36, 0.22], [0.42, 0.16], [0.47, 0.13], [0.55, -0.08], [0.7, 0.18], [0.8, 0.02], [0.9, 0.0]],
   drift: [[0.1, -0.05], [0.3, 0.1], [0.36, 0.12], [0.42, 0.06], [0.47, 0.08], [0.55, 0.0], [0.7, 0.15], [0.8, 0.05], [0.9, 0.05]],
   // The camera closes in through the clouds, for separation, and again for the finale.
-  size: [[0, 1], [0.08, 1.05], [0.15, 1.75], [0.2, 1.6], [0.28, 1.05], [0.32, 1.1], [0.37, 1.45], [0.42, 1.9], [0.47, 1.85], [0.56, 1.6], [0.7, 1.7], [0.84, 2.0], [1, 3.5]],
+  size: [[0, 1], [0.06, 1.05], [0.12, 1.6], [0.22, 1.6], [0.3, 1.05], [0.32, 1.1], [0.37, 1.45], [0.42, 1.9], [0.47, 1.85], [0.56, 1.6], [0.7, 1.7], [0.84, 2.0], [1, 3.5]],
   // Keeps the steel flank and the edge of the heat shield toward the camera.
   roll: [[0, 2.1], [0.1, 2.15], [0.3, 2.3], [0.45, 2.35], [0.6, 2.25], [0.75, 2.4], [0.88, 2.25], [1, 2.3]],
   lean: [[0, 0], [0.08, 0.05], [0.16, 0.3], [0.28, 0.12], [0.42, -0.2], [0.55, 0.15], [0.7, 0.25], [0.84, 0.1], [1, 0.3]],
@@ -51,39 +51,45 @@ function lightAt(f: number): Lighting {
   let l = mixLight(LIGHT.dusk, LIGHT.high, smooth(0.08, 0.26, f));
   l = mixLight(l, LIGHT.day, smooth(0.42, 0.56, f));
   l = mixLight(l, LIGHT.night, smooth(0.68, 0.78, f));
-  return mixLight(l, LIGHT.dawn, smooth(0.88, 1, f));
+  // Swing the key around the side on its way down to the rising sun.
+  l = mixLight(l, { ...LIGHT.dawn, key: [1, 0, 0.2] }, smooth(0.86, 0.91, f));
+  return mixLight(l, LIGHT.dawn, smooth(0.91, 0.95, f));
 }
 
-/** [start, layer, scale, x, opacity, in front]. Nearer layers are larger and pass faster. */
+/** [start, layer, scale, opacity, haze, in front]. Nearer decks are taller, softer, and pass faster. */
 const DECKS: [number, number, number, number, number, boolean][] = [
-  [0.0, 0, 1.3, 0.2, 0.7, false],
-  [0.2, 1, 1.4, 0.3, 0.75, false],
-  [0.35, 0, 1.9, 0.25, 0.7, true],
-  [0.5, 2, 2.2, 0.2, 1, true],
+  [0.0, 0, 1.0, 0.65, 0, false],
+  [0.2, 1, 1.1, 0.75, 0.15, false],
+  [0.4, 2, 1.4, 0.45, 1, true],
+];
+/** The same passage with two decks, for the cheapest tier. */
+const LOW_DECKS: typeof DECKS = [
+  [0.1, 1, 1.15, 0.85, 0.15, false],
+  [0.4, 2, 1.4, 0.45, 1, true],
 ];
 
-/** Cloud layers that sweep down past the camera during the climb. `t` runs 0..1 over the passage. */
-function decks(back: Sprite[], front: Sprite[], t: number, aspect: number, scrim: number) {
+/** Cloud decks that sweep down past the camera during the climb, the last a thin haze over the lens. `t` runs 0..1 over the passage. */
+function decks(back: Sprite[], front: Sprite[], glows: Sprite[], t: number, aspect: number, scrim: number, low: boolean) {
   if (t <= 0 || t >= 1) return;
-  const first = back.length;
-  DECKS.forEach(([start, layer, scale, x, alpha, near], i) => {
-    const k = (t - start) / 0.5;
+  const set = low ? LOW_DECKS : DECKS;
+  set.forEach(([start, layer, scale, alpha, haze, near], i) => {
+    const k = (t - start) / 0.6;
     if (k <= 0 || k >= 1) return;
-    const w = Math.max(aspect, 0.9) * scale, h = w * CLOUDS_ASPECT;
+    // Each deck spans the screen; the layer inside keeps its proportions.
+    const w = aspect * 1.3, span = Math.max(aspect, 1) * 1.3 * scale, h = span * CLOUDS_ASPECT;
     // Low sun gilds the tops; the highest deck cools toward the upper air.
-    const warm = 1 - (i / (DECKS.length - 1)) * 0.6;
+    const warm = 1 - (i / (set.length - 1)) * 0.6;
     const color: Vec3 = [mix(0.65, 1.15, warm), mix(0.7, 0.82, warm), mix(1, 0.66, warm)];
-    const at: Vec2 = [x * aspect, mix(0.5 + h / 2, -0.5 - h / 2, k)];
-    (near ? front : back).push({
-      tex: "clouds", mode: Mode.cloud, at, size: [w, h * 0.8],
-      uv: cloudLayer(layer, i === 2), color, alpha, scrim,
-    });
-    if (i === 1) back.splice(first, 0, { ...glow([aspect * 0.4, at[1] + h * 0.2], [aspect * 1.2, h * 2.2], [1, 0.6, 0.35], 0.22 * Math.sin(k * Math.PI)), scrim });
+    const at: Vec2 = [0, mix(0.5 + h / 2, -0.5 - h / 2, k)];
+    (near ? front : back).push({ tex: "clouds", mode: Mode.cloud, at, size: [w, h], uv: [0, 0, w / span, 1], params: [layer, 0.17 + i * 0.31, haze], color, alpha, scrim });
+    if (layer === 1) glows.push({ ...glow([aspect * 0.4, at[1] + h * 0.2], [aspect * 1.2, h * 2.2], [1, 0.6, 0.35], 0.22 * Math.sin(k * Math.PI)), scrim });
   });
 }
 
-export function flight({ progress: f, time, age, earth }: Input, st: Stage): Frame {
+export function flight({ progress: f, time, age, earth, tier }: Input, st: Stage): Frame {
   const b = backdrop();
+  const glows: Sprite[] = (b.glows = []);
+  const low = tier === 0;
   const out: Sprite[] = [], front: Sprite[] = [], bodies: Body[] = [];
   const half = st.aspect / 2;
 
@@ -128,8 +134,8 @@ export function flight({ progress: f, time, age, earth }: Input, st: Stage): Fra
   const laneW = Math.min(half - st.contentRight, 0.7);
   const laneX = st.contentRight + laneW * 0.5;
   const anchor = st.lane ? laneX - b.horizon[0] : 0;
-  const sunS = dawn ? anchor + (st.lane ? -laneW * 0.12 : half * 0.25) : anchor + track(K.sunAt, f) * (st.lane ? 1 : 0.6);
-  const rise = smooth(st.lane ? 0.9 : 0.88, st.lane ? 0.97 : 1, f);
+  const sunS = dawn ? anchor + (st.lane ? -laneW * 0.12 : -half * 0.2) : anchor + track(K.sunAt, f) * (st.lane ? 1 : 0.6);
+  const rise = smooth(st.lane ? 0.89 : 0.88, 0.95, f);
   b.sunGain = dawn ? smooth(0.855, 0.96, f) : 1 - smooth(0.72, 0.84, f);
   b.sun = [sunS, mix(-0.02, 0.006, rise), track(K.reach, f), rise];
   b.light = [track(K.depth, f), track(K.warm, f), mix(mix(0.9, 1.1, smooth(0.3, 0.55, f)), 1.1, end), dawn ? 0.9 * rise : 0.5];
@@ -159,12 +165,13 @@ export function flight({ progress: f, time, age, earth }: Input, st: Stage): Fra
     let y = mix(start[1], track(K.height, f), go);
     // Cross in front of the rising sun and settle just beyond it.
     const [sunX, sunY] = sun;
-    const cross = smooth(0.91, 1, f);
+    const cross = clamp((f - 0.91) / 0.09);
     const ship = len * 0.43;
-    const restX = Math.min(sunX + ship * 0.36, half - ship * 0.65);
-    const restY = Math.min(sunY + ship * 0.36, (arrival?.top ?? 0.1) - ship * 0.3);
-    x = mix(x, mix(sunX - ship * 0.6, restX, cross), end);
-    y = mix(y, mix(sunY + ship * 0.06, Math.max(restY, sunY + 0.06), cross), end) + Math.sin(time * 0.5) * 0.004 * smooth(0.75, 0.9, f);
+    const restX = Math.min(sunX + ship * 0.42, half - ship * 0.65);
+    const restY = Math.max(Math.min(sunY + ship * 0.32, (arrival?.top ?? 0.1) - ship * 0.3), sunY + 0.06);
+    x = mix(x, mix(sunX - (restX - sunX), restX, mix(cross, smooth(0, 1, cross), 0.5)), end);
+    // Level with the disc through the middle of the crossing, then climbing away.
+    y = mix(y, mix(sunY + 0.005, restY, smooth(0.5, 1, cross)) - 0.02 * (1 - smooth(0, 0.5, cross)), end) + Math.sin(time * 0.5) * 0.004 * smooth(0.75, 0.9, f);
     let shown = len, pitch = track(K.pitch, f), edge = mix(st.contentRight, Math.min(st.contentRight, x - ship * 0.9), end);
     if (st.dock) {
       // Swing into the opening beside the current role.
@@ -177,18 +184,21 @@ export function flight({ progress: f, time, age, earth }: Input, st: Stage): Fra
     }
     // Give way to a section that spans the corridor: ride ahead of it, glide out, and come back in beneath it.
     const reach = ship * 0.45;
+    let clear = 1;
     for (const wide of st.blocks ?? []) {
-      const away = smooth(0, 1, Math.min((wide.top - (y - reach)) / 0.45 + 0.35, ((y + reach) - wide.bottom) / 0.45 + 0.35));
+      const center = (wide.top + wide.bottom) / 2 - y, above = center < 0;
+      const away = smooth(-0.2, 0.25, above ? wide.top - (y - reach) : y + reach - wide.bottom);
       if (away <= 0) continue;
-      const above = wide.top < y + reach && (wide.top + wide.bottom) / 2 < y;
       y = above ? Math.max(y, Math.min(wide.top + reach, 0.36)) : Math.min(y, Math.max(wide.bottom - reach, -0.36));
       x = mix(x, half + ship * 0.8, away);
       pitch = mix(pitch, 1.4, away);
+      // Fully gone before the switch to the other side.
+      clear = Math.min(clear, (1 - smooth(0.55, 0.95, away)) * smooth(0.02, 0.15, Math.abs(center)));
     }
     const dist = mix(1.8, 1.3, smooth(0.08, 0.4, f));
-    c = { at: [x, y], pivot, len: shown, pitch, roll, lean, dist, bloom: mix(4, 3, smooth(0.3, 0.38, f)) * Math.min(1, 0.32 / shown), opened, gain: mix(1, 0.6, st.dock?.amount ?? 0), scrim: 0.85 * smooth(0.04, 0.1, f), wake: [laneX - laneW * 0.7, limbY + 0.08] };
+    c = { at: [x, y], pivot, len: shown, pitch, roll, lean, dist, bloom: mix(4, 3, smooth(0.3, 0.38, f)) * Math.min(1, 0.32 / shown), opened, gain: mix(1, 0.6, st.dock?.amount ?? 0), scrim: 0.85 * smooth(0.04, 0.1, f), wake: [laneX - laneW * 0.7, limbY + 0.08], alpha: clear };
     b.shade = [edge, 0.85 * smooth(0.03, 0.1, f) * (1 - 0.7 * end)];
-    decks(out, front, (f - 0.05) / 0.2, st.aspect, 0.9);
+    decks(out, front, glows, (f - 0.04) / 0.24, st.aspect, 0.9, low);
   } else {
     c = narrowCraft(f, st, g, { at: start, pivot, len: size, pitch: 0, roll, lean, bloom: 2, opened, scrim: 0.7 }, limbY, time);
     const shade = 0.85 * smooth(0.5, 1.0, st.scroll);
@@ -196,9 +206,9 @@ export function flight({ progress: f, time, age, earth }: Input, st: Stage): Fra
     if (st.stacked) b.lowShade = [ground - 0.01, 0.8 * (1 - smooth(0.2, 0.6, st.scroll))];
     // Clouds stay in the open sky between the hero and the intro.
     const before = out.length, ahead = front.length;
-    decks(out, front, (st.scroll - 0.1) / 0.9, st.aspect, 0);
+    decks(out, front, glows, (st.scroll - 0.1) / 0.9, st.aspect, 0, low);
     const veil = 1 - smooth(0.35, 0.7, st.scroll);
-    for (const d of [...out.slice(before), ...front.slice(ahead)]) d.alpha = (d.alpha ?? 1) * veil;
+    for (const d of [...out.slice(before), ...front.slice(ahead), ...glows]) d.alpha = (d.alpha ?? 1) * veil;
   }
 
   // The launch site stays planted on the horizon.
@@ -209,7 +219,7 @@ export function flight({ progress: f, time, age, earth }: Input, st: Stage): Fra
     b.fire = [nozzle[0], nozzle[1], thrustOn * air * (1 - openness(f))];
     firelight = launchSite(out, front, {
       pad: [padX, limbY], size, age, time, thrust: thrustOn, nozzle, pitch: c.pitch,
-      trail: smooth(RELEASE + 0.3, RELEASE + 2.5, age) * (1 - smooth(0.6, 1, gone)), glint: st.stacked ? 0.3 : 1, away: gone,
+      trail: smooth(RELEASE + 0.3, RELEASE + 2.5, age) * (1 - smooth(0.6, 1, gone)), glint: st.stacked ? 0.3 : 1, away: gone, glows, low,
     });
   }
   if (c) craft(out, bodies, c, f, thrust, lightAt(f), time, gone < 1 ? limbY : -9);
@@ -249,19 +259,19 @@ function narrowCraft(f: number, st: Stage, g: Gap | null, c: Craft, limb: number
 
   if (g.pinned) {
     // In from the left edge above the limb, across the open stage, and out to the right as it unpins.
-    const t = clamp((held(g) + 0.25) / 1.3);
+    const t = clamp((held(g) + 0.25) / 1.55);
     if (t <= 0 || t >= 1) return null;
     const top = stageTop(g) - g.caption, floor = Math.max(stageTop(g) - 1, limb);
     const room = top - floor;
-    const len = clamp(Math.min(st.aspect * 0.5, room * 0.45), 0.12, 0.26) * mix(1, 1.15, smooth(0.34, 0.42, f));
+    const len = clamp(Math.min(st.aspect * 0.48, room * 0.45), 0.12, 0.26);
     const reach = half + len * 0.6;
     // Arrive quickly and linger near center for the bloom and separation.
-    const e = track([[0, 0], [0.25, 0.55], [0.75, 0.66], [1, 1]], t);
+    const e = track([[0, 0], [0.21, 0.48], [0.55, 0.53], [0.78, 0.6], [1, 1]], t);
     const x = mix(-reach, reach, e);
     const y0 = floor + room * 0.45, y1 = floor + room * 0.75;
     const y = mix(y0, y1, 1 - (1 - e) * (1 - e));
     const pitch = Math.min(1.2, Math.atan2(reach * 2, (y1 - y0) * 3 * (1 - e) + 0.25));
-    const opened = smooth(0.12, 0.3, t) * (1 - smooth(PHASES.separation - 0.03, PHASES.separation - 0.005, f));
+    const opened = smooth(0.1, 0.25, t) * (1 - smooth(PHASES.separation - 0.03, PHASES.separation - 0.005, f));
     return { ...c, at: [x, y], len, pitch, opened, bloom: clamp((y - floor) / len * 1.1, 0.8, 1.8), scrim: 0.6, gain: 0.75 };
   }
 
@@ -270,10 +280,16 @@ function narrowCraft(f: number, st: Stage, g: Gap | null, c: Craft, limb: number
   const reach = half + len * 0.28;
   if (g.at > 0.95) {
     // Arrival: glide in from the left across the rising sun and settle above the limb.
-    const t = easeOut((g.top + 0.45) / 0.4);
+    const t = (g.top + 0.45) / 0.4;
+    if (t <= 0) return null;
     const big = Math.min(len * 1.4, Math.max(len, (g.top - limb) * 2.2));
-    const y = Math.min(Math.max(limb + big * 0.3, g.bottom + 0.1), g.top - big * 0.16) + Math.sin(time * 0.5) * 0.004;
-    return t > 0 ? { ...c, at: [mix(-reach, 0, t), y], pivot: SHIP_MID, len: big, pitch: 1.2, scrim: 0 } : null;
+    const rest = Math.min(Math.max(limb + big * 0.3, g.bottom + 0.1), g.top - big * 0.16);
+    // In from the left, across the disc, and up to rest.
+    const k = clamp((f - 0.9) / 0.1);
+    const sunX = -half * 0.2;
+    const x = track([[0, -reach], [0.55, sunX], [1, half * 0.15]], k);
+    const y = mix(limb + 0.01, rest, smooth(0.55, 1, k)) + Math.sin(time * 0.5) * 0.004;
+    return k > 0 ? { ...c, at: [x, Math.min(y, g.top - big * 0.16)], pivot: SHIP_MID, len: big, pitch: 1.25, scrim: 0 } : null;
   }
   // A pass: cross the band while it moves through the middle of the screen.
   const t = (mid(g) + 0.3) / 0.6;

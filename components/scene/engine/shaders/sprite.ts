@@ -35,6 +35,7 @@ uniform vec4 uFire;   // x, y, reach, strength of the light on the smoke
 uniform vec2 uFlame;  // where the engines are
 uniform vec3 uAmbient;
 uniform float uScrim;
+uniform float uLow;
 out vec4 outColor;
 
 vec3 fireRamp(float f) {
@@ -58,7 +59,7 @@ vec3 exhaust() {
   vec3 flame = mix(vec3(1.0, 0.55, 0.2), vec3(1.0, 0.32, 0.08), k) * body * (0.55 + 1.1 * fine) * 1.3 + vec3(1.0, 0.85, 0.6) * core * 1.6;
   flame += vec3(1.0, 0.4, 0.12) * exp(-r * r * 0.2) * (1.0 - k) * 0.2;
   vec2 edge = abs(vLocal * 2.0 - 1.0);
-  float border = 1.0 - smoothstep(0.8, 1.0, edge.x);
+  float border = (1.0 - smoothstep(0.8, 1.0, edge.x)) * (1.0 - smoothstep(0.55, 1.0, k));
   if (open <= 0.0) return flame * border;
 
   // Thin-air plume: the same column opening into a soft, uneven bell of sunlit gas.
@@ -120,10 +121,12 @@ void main() {
     // Faces turned toward the flame catch its light; thin edges let it through.
     vec2 toFlame = (uFlame - vPos) / uFire.z;
     float near = uFire.w * exp(-dot(toFlame, toFlame) * 1.6);
-    vec2 dir = normalize(toFlame + 1e-4);
-    vec2 uvDir = dir * uvStep;
-    float ahead = textureLod(uTex, vUv + uvDir * 0.012, 2.0).b;
-    float facing = sat(0.5 + (a - ahead) * 3.0);
+    float facing = 0.5;
+    if (uLow < 0.5) {
+      vec2 uvDir = normalize(toFlame + 1e-4) * uvStep;
+      float ahead = textureLod(uTex, vUv + uvDir * 0.012, 2.0).b;
+      facing = sat(0.5 + (a - ahead) * 3.0);
+    }
     float through = (1.0 - smoothstep(0.15, 0.9, a)) * a;
     vec3 col = uAmbient * (s.r * (0.7 + 0.6 * relief) + a * 0.16) + fireRamp(s.g * 1.25 * light / max(a, 0.05)) * a;
     col += fireRamp(near * (facing * 0.55 * relief + through * 1.3)) * a;
@@ -132,10 +135,30 @@ void main() {
     c = vec4(col * vColor.rgb, a * vColor.a) * mask;
   } else if (mode < 5.5) {
     // Clouds: premultiplied shading and coverage. Lit tops take the tint, undersides stay cool.
-    vec2 t = texture(uTex, vUv).rg;
-    float l = t.r / max(t.g, 0.02);
-    vec3 col = mix(vColor.rgb * vec3(0.35, 0.4, 0.6), vColor.rgb, l * l);
-    c = vec4(col * t.g, t.g * vColor.a * 0.7);
+    // vMode.y is the layer, vMode.z a seed, vMode.w how far the deck has dissolved into haze.
+    float layer = vMode.y, seed = vMode.z, haze = vMode.w;
+    vec2 q = vUv;
+    vec2 n = texture(uNoise, vec2(q.x * 1.3 + seed, q.y * 0.5 + seed * 0.7)).rg;
+    float fine = texture(uNoise, vec2(q.x * 4.0 - seed, q.y * 1.6 + uTime * 0.01)).b;
+    // Two offset copies of the layer close the gaps between its puffs.
+    float band = layer / 3.0;
+    vec2 warp = (n - 0.5) * vec2(0.03, 0.02);
+    float v = band + clamp(q.y * 0.8 + 0.08 + warp.y, 0.01, 0.99) / 3.0;
+    float u1 = fract(q.x * 0.9 + seed + warp.x), u2 = fract(0.55 - q.x * 0.75 + seed * 1.7);
+    vec2 a = textureLod(uTex, vec2(u1, v), 1.0 + haze * 3.5).rg * smoothstep(0.05, 0.3, min(u1, 1.0 - u1) * 2.0);
+    vec2 b = textureLod(uTex, vec2(u2, v), 2.0 + haze * 3.0).rg * smoothstep(0.05, 0.3, min(u2, 1.0 - u2) * 2.0);
+    vec2 t = a + b * (1.0 - a.g) * 0.8;
+    // A soft body underneath joins them and melts the flat base away.
+    float top = q.y + (n.x - 0.5) * 0.6 + (fine - 0.5) * 0.12;
+    float body = smoothstep(0.3, 0.6, top) * (1.0 - smoothstep(0.55, 1.0, q.y + (n.y - 0.5) * 0.3));
+    body *= 0.3 + 0.7 * n.y * (0.6 + fine * 0.8);
+    float bodyLight = mix(0.95, 0.3, smoothstep(0.35, 0.8, top)) * (0.6 + 0.8 * n.y);
+    float d = t.g + body * (1.0 - t.g);
+    float l = (t.r + bodyLight * body * (1.0 - t.g)) / max(d, 0.02);
+    d *= (1.0 - smoothstep(0.65, 1.0, q.y)) * smoothstep(0.0, 0.15, q.y);
+    d = sat(d) * vColor.a;
+    vec3 col = mix(vColor.rgb * vec3(0.4, 0.45, 0.65), vColor.rgb, sat(l * l * 1.1));
+    c = vec4(col * d, d * 0.75);
   } else if (mode > 9.5) {
     // A hard sun: core, halo, a horizontal streak, and a few thin rays.
     vec2 q = vUv * 2.0 - 1.0;
@@ -176,4 +199,14 @@ void main() {
   }
   if (uScrim > 0.0) c *= 1.0 - shade(vPos) * uScrim;
   outColor = c;
+}`;
+
+/** Lays the reduced-resolution layer over the canvas. */
+export const LAYER_FS = `
+in vec2 vUv;
+uniform sampler2D uTex;
+uniform vec4 uBox; // uv bounds of the drawn region
+out vec4 outColor;
+void main() {
+  outColor = texture(uTex, clamp(vUv, uBox.xy, uBox.zw));
 }`;

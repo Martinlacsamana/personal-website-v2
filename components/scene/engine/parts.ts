@@ -61,9 +61,17 @@ export const puff = (i: number, flip = false): Vec4 => {
   return flip ? [u + 0.25, 448 / 768, u, 1] : [u, 448 / 768, u + 0.25, 1];
 };
 
-/** One of the three cloud layers in the atlas. */
+/** Where each piece of the atlases holds anything, with room for the flow. */
+export const CLOUD_TRIM: Vec4 = [0.06, 0.08, 0.97, 0.97];
+const PUFF_TRIMS: Vec4[] = [[0.1, 0.2, 0.98, 0.95], [0.02, 0.22, 0.93, 0.95], [0.1, 0.03, 0.98, 0.78], [0.05, 0, 0.88, 0.78]];
+export const puffTrim = (i: number, flip = false): Vec4 => {
+  const [l, t, r, b] = PUFF_TRIMS[i % 4];
+  return flip ? [1 - r, t, 1 - l, b] : [l, t, r, b];
+};
+export const SHORE_TRIM: Vec4 = [0.1, 0.67, 0.93, 1];
+
+/** Shape of one of the three cloud layers in the atlas. */
 export const CLOUDS_ASPECT = 400 / 1280;
-export const cloudLayer = (i: number, flip = false): Vec4 => (flip ? [1, i / 3, 0, (i + 1) / 3] : [0, i / 3, 1, (i + 1) / 3]);
 
 export function mixLight(a: Lighting, b: Lighting, t: number): Lighting {
   if (t <= 0) return a;
@@ -94,7 +102,8 @@ export const LIGHT = {
     sky: [0.012, 0.016, 0.03], ground: [0.04, 0.06, 0.12], band: [0.3, 0.45, 0.9], under: [0, 0, 0], frost: 0,
   },
   dawn: {
-    key: [-0.4, 0.8, 0.45], keyCol: [3.0, 2.6, 2.3], rim: [0.15, -1, -0.35], rimCol: [5.5, 3.2, 1.7],
-    sky: [0.015, 0.02, 0.04], ground: [0.08, 0.06, 0.06], band: [0.9, 0.55, 0.35], under: [0, 0, 0], frost: 0,
+    // Backlit: the sun rakes the underside and the face toward the camera falls into shade.
+    key: [0.25, -0.9, 0.05], keyCol: [3.6, 2.5, 1.7], rim: [0.15, -1, -0.35], rimCol: [6.0, 3.5, 1.9],
+    sky: [0.03, 0.04, 0.075], ground: [0.1, 0.075, 0.07], band: [0.8, 0.55, 0.4], under: [0, 0, 0], frost: 0,
   },
 } satisfies Record<string, Lighting>;

@@ -10,6 +10,8 @@ const NEEDS: Record<ShotName, TextureName[]> = {
   night: ["galaxy"],
   lost: ["galaxy", "far-earth"],
 };
+/** What the opening launch needs. The rest of the flight's textures follow once it is up. */
+const LAUNCH: TextureName[] = ["dusk", "smoke", "trail", "tower", "shore", "glints"];
 const GLOBE: Partial<Record<ShotName, string>> = { flight: "earth", night: "home" };
 const VEHICLE: ShotName[] = ["flight", "lost"];
 
@@ -32,7 +34,7 @@ export function createAssets(renderer: Renderer, light: boolean, on: { ready: ()
   const fileFor = (name: TextureName) => (name === "dusk" ? `dusk-${light ? 1280 : 2560}` : name);
   const loading = new Map<string, Promise<void>>();
   const plates = new Map<string, Promise<Blob[]>>();
-  let shot: ShotName | null = null, globe = "", wanted = "", disposed = false, modeled = false;
+  let shot: ShotName | null = null, globe = "", wanted = "", disposed = false, modeled = false, staged = false;
 
   function load(name: TextureName) {
     let job = loading.get(name);
@@ -69,31 +71,45 @@ export function createAssets(renderer: Renderer, light: boolean, on: { ready: ()
     }, () => { modeled = false; });
   }
 
+  function loadGlobe(s: ShotName) {
+    const want = GLOBE[s];
+    if (!want) return;
+    wanted = want;
+    if (globe === want) return;
+    globe = "";
+    fetchPlates(want).then((blobs) => Promise.all(blobs.map(decode))).then(([day, night]) => {
+      if (!disposed && wanted === want) {
+        renderer.load("day", day);
+        renderer.load("night", night);
+        globe = want;
+        on.globe(s);
+        on.ready();
+      }
+      day.close();
+      night.close();
+    }, () => wanted === want && shot === s && on.fail());
+  }
+
   return {
     get globe() { return globe; },
-    ready: (s: ShotName) => NEEDS[s].every((n) => renderer.has(n)) && (s !== "night" || globe === GLOBE.night),
-    prepare(s: ShotName) {
+    ready: (s: ShotName) => (s === "flight" && staged ? LAUNCH : NEEDS[s]).every((n) => renderer.has(n)) && (s !== "night" || globe === GLOBE.night),
+    /** `atLaunch` brings the opening shot up first and fetches what the climb needs afterward. */
+    prepare(s: ShotName, atLaunch = false) {
       shot = s;
-      Promise.all(NEEDS[s].map(load)).then(() => {
-        on.ready();
-        if (VEHICLE.includes(s)) loadModel();
-      }, () => shot === s && on.fail());
-      const want = GLOBE[s];
-      if (!want) return;
-      wanted = want;
-      if (globe === want) return;
-      globe = "";
-      fetchPlates(want).then((blobs) => Promise.all(blobs.map(decode))).then(([day, night]) => {
-        if (!disposed && wanted === want) {
-          renderer.load("day", day);
-          renderer.load("night", night);
-          globe = want;
-          on.globe(s);
+      staged = atLaunch && s === "flight";
+      const fail = () => shot === s && on.fail();
+      const rest = () => {
+        Promise.all(NEEDS[s].map(load)).then(() => {
           on.ready();
-        }
-        day.close();
-        night.close();
-      }, () => wanted === want && shot === s && on.fail());
+          if (VEHICLE.includes(s)) loadModel();
+        }, fail);
+        loadGlobe(s);
+      };
+      if (!staged) return rest();
+      Promise.all(LAUNCH.map(load)).then(() => {
+        on.ready();
+        if (shot === s && !disposed) rest();
+      }, fail);
     },
     /** Fetches what a shot needs ahead of arriving there. */
     prefetch(s: ShotName) {

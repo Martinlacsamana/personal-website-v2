@@ -129,11 +129,15 @@ vec3 env(vec3 r, float rough) {
   float along = dot(r, uAxis);
   // The sources have ends, so highlights swell and fade down the length of the hull.
   float reach = 1.0 - smoothstep(0.5, 0.95, abs(along));
-  float swell = 0.75 + 0.35 * cos((vLocal.y - 0.85) * 14.0 + along * 3.0);
+  float swell = (0.75 + 0.35 * cos((vLocal.y - 0.85) * 14.0 + along * 3.0))
+    // A key from behind leaves only a thin edge of light on the steel.
+    * mix(0.5, 1.0, smoothstep(-0.1, 0.35, uKey.z));
   vec3 key = mix(uKeyCol, vec3(lum(uKeyCol)), 0.35);
   vec3 near = key * swell * (strip(around, 0.95, 0.13, rough) * 0.6 + strip(around, 1.6, 0.05, rough) * 0.7 + strip(around, 1.0, 0.7, 0.6) * 0.06);
   vec3 far = uRimCol * strip(around, 2.0, 0.18, rough) * mix(0.5, 1.0, uWorld.w) + uBand * strip(around, 1.2, 0.25, rough) * 0.25;
   c += mix(far, near, lit) * reach;
+  // Backlight wraps along the edge nearest the sun.
+  c += uRimCol * reach * strip(around, 2.3, 0.3, rough) * lit * (1.0 - smoothstep(-0.1, 0.35, uKey.z)) * 0.5;
   return c;
 }
 

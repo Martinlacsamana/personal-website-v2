@@ -1,3 +1,6 @@
+/** How many wide glows the backdrop pass can carry. */
+export const MAX_GLOWS = 5;
+
 /** Uniforms and helpers shared by the sky and star passes. */
 export const SHARED = `
 uniform vec2 uRes;

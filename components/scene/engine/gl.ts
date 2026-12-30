@@ -1,6 +1,8 @@
 export type Program = {
   use: () => void;
   set: (name: string, ...v: number[]) => void;
+  /** Sets a vec4 array from packed values. */
+  vec4s: (name: string, v: Float32Array) => void;
   /** Sets a mat3 from a row-major array. */
   mat3: (name: string, m: number[]) => void;
   ready: () => void;
@@ -33,6 +35,10 @@ export function createProgram(gl: WebGL2RenderingContext, vertex: string, fragme
     },
     use: () => gl.useProgram(prog),
     attrib: (name) => gl.getAttribLocation(prog, name),
+    vec4s(name, v) {
+      const l = loc(name);
+      if (l) gl.uniform4fv(l, v);
+    },
     mat3(name, m) {
       const l = loc(name);
       if (l) gl.uniformMatrix3fv(l, true, m);

@@ -22,6 +22,8 @@ export type Craft = {
   opened: number;
   /** Where a lingering exhaust trail leads, if anywhere. */
   wake?: Vec2;
+  /** Fades the whole craft, exhaust included. */
+  alpha?: number;
 };
 
 const rand = random(4);
@@ -33,7 +35,7 @@ export const SEP_SPAN = 0.07;
 export const bloomAt = (f: number) => smooth(0.17, 0.3, f) * (1 - smooth(PHASES.separation - 0.03, PHASES.separation - 0.005, f));
 export const separation = (f: number) => clamp((f - PHASES.separation) / SEP_SPAN);
 /** Separation as staged: the first moments play slowly, then the booster falls away. */
-export const staged = (f: number) => track([[0, 0], [0.55, 0.3], [1, 1]], separation(f));
+export const staged = (f: number) => track([[0, 0], [0.5, 0.35], [1, 1]], separation(f));
 
 /** How open the exhaust is: 0 a flame in dense air, 1 a plume in vacuum. */
 export const openness = (f: number) => smooth(0.1, 0.24, f);
@@ -44,6 +46,16 @@ export function thrustAt(f: number) {
 }
 
 export function craft(out: Sprite[], bodies: Body[], c: Craft, f: number, thrust: number, light: Lighting, time: number, floor: number) {
+  const alpha = c.alpha ?? 1;
+  if (alpha <= 0.002) return;
+  const s0 = out.length, b0 = bodies.length;
+  draw(out, bodies, c, f, thrust, light, time, floor);
+  if (alpha >= 1) return;
+  for (let i = s0; i < out.length; i++) out[i] = { ...out[i], alpha: (out[i].alpha ?? 1) * alpha };
+  for (let i = b0; i < bodies.length; i++) bodies[i] = { ...bodies[i], alpha };
+}
+
+function draw(out: Sprite[], bodies: Body[], c: Craft, f: number, thrust: number, light: Lighting, time: number, floor: number) {
   const { at, pivot, len, pitch, roll, lean, dist, scrim } = c;
   const split = f >= PHASES.separation;
   const sep = staged(f);

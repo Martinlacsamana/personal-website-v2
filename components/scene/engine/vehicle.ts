@@ -42,7 +42,9 @@ export function createVehiclePass(gl: WebGL2RenderingContext, noise: WebGLTextur
   const vao = gl.createVertexArray();
   const ms = gl.createFramebuffer(), resolved = gl.createFramebuffer();
   const texture = createTexture(gl);
-  let ready = false;
+  let ready = false, tick = 0;
+  /** The body whose shadow map is still valid. */
+  let cast: string | null = null;
   let model: ReturnType<typeof createModelPass> | null = null;
 
   /** Swaps in the authored model. The built-in mesh stays if that fails. */
@@ -80,8 +82,9 @@ export function createVehiclePass(gl: WebGL2RenderingContext, noise: WebGLTextur
   }
 
   /** `pixels` and `aspect` describe the canvas. Bodies outside it come back as null. */
-  function draw(bodies: Body[], pixels: number, aspect: number, sky: Backdrop, around: Surroundings): (Placed | null)[] {
+  function draw(bodies: Body[], pixels: number, aspect: number, sky: Backdrop, around: Surroundings, low = false): (Placed | null)[] {
     const exposure = sky.exposure;
+    tick++;
     if (!ready) setup();
     gl.bindFramebuffer(gl.FRAMEBUFFER, ms);
     gl.disable(gl.BLEND);
@@ -105,7 +108,7 @@ export function createVehiclePass(gl: WebGL2RenderingContext, noise: WebGLTextur
       const b0 = Math.max(cy - ey, -0.5), b1 = Math.min(cy + ey, 0.5);
       if (x1 <= x0 || b1 <= b0) return null;
       const at: Vec2 = [(x0 + x1) / 2, (b0 + b1) / 2];
-      const k = Math.min(pixels * supersample, (slot - 6) / (x1 - x0), (H - 6) / (b1 - b0));
+      const k = Math.min(pixels * (low ? 1 : supersample), (slot - 6) / (x1 - x0), (H - 6) / (b1 - b0));
       const w = Math.ceil((x1 - x0) * k) + 2, h = Math.ceil((b1 - b0) * k) + 2;
       const size: Vec2 = [w / k, h / k];
       const x = i * slot + 1;
@@ -113,7 +116,12 @@ export function createVehiclePass(gl: WebGL2RenderingContext, noise: WebGLTextur
       const rot = orient(b.pitch, b.lean, b.roll);
       const frame: Placement["frame"] = [at[0] - size[0] / 2, at[1] - size[1] / 2, size[0], size[1]];
       const pl: Placement = { body: b, rot, frame, span: [y0, y1], exposure };
-      model?.castShadow(pl, sky);
+      // At the cheapest tier a lone body reuses its shadow map for a few frames.
+      const reuse = low && bodies.length === 1 && cast === b.part && tick % 4 !== 0;
+      if (!reuse) {
+        model?.castShadow(pl, sky);
+        cast = model && bodies.length === 1 ? b.part : null;
+      }
       gl.bindFramebuffer(gl.FRAMEBUFFER, ms);
       gl.viewport(x, 1, w, h);
       gl.scissor(x - 1, 0, w + 2, h + 2);
