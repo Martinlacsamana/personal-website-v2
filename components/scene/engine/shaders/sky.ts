@@ -110,8 +110,8 @@ vec3 globe(float s, float depth) {
   }
   // Roll off the brightest cities so they keep their amber detail.
   float peak = max(night.r, max(night.g, night.b));
-  if (peak > 0.5) night *= (0.5 + 0.45 * (1.0 - exp(-(peak - 0.5) / 0.45))) / peak;
-  night = mix(night, night * vec3(1.0, 0.85, 0.65), smoothstep(0.6, 1.6, peak));
+  if (peak > 0.7) night *= (0.7 + 0.5 * (1.0 - exp(-(peak - 0.7) / 0.8))) / peak;
+  night = mix(night, night * vec3(1.0, 0.82, 0.6), smoothstep(0.8, 2.0, peak));
   c += night * (1.0 - smoothstep(0.05, 0.4, l));
   c += day * vec3(0.4, 0.6, 1.0) * 0.045 * (1.0 - graze);
 
