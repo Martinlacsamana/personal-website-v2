@@ -5,7 +5,7 @@ import { experience } from "../content/experience";
 import { impact, navLabels } from "../content/intro";
 import { site } from "../content/site";
 import { writing } from "../content/writing";
-import { FOLDED, mosaic, type CardSize } from "../lib/mosaic";
+import { FOLDED, mosaic, pairs, type CardSize } from "../lib/mosaic";
 import { youtubeId } from "../lib/video";
 
 const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64");
@@ -214,7 +214,16 @@ test("the impact figure leads to its accomplishment", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await page.getByRole("link", { name: impact.action }).click();
-  await expect(page.locator(`#accomplishments #${id}`)).toBeInViewport();
+  const target = page.locator(`#accomplishments #${id}`);
+  await expect(target).toBeInViewport();
+  await expect(target.locator(".card-stats").first()).toBeInViewport();
+});
+
+test("a link to a folded card opens the list and scrolls there", async ({ page }) => {
+  test.skip(!isMobile() || accomplishments.length <= FOLDED + 1);
+  const id = accomplishments.at(-1)!.id;
+  await page.goto(`/#${id}`);
+  await expect(page.locator(`#${id}`)).toBeInViewport();
 });
 
 test("figures count up and settle on their value", async ({ page }) => {
@@ -237,6 +246,10 @@ test("phones fold a long list of highlights", async ({ page }) => {
   await page.getByRole("button", { name: `Show ${accomplishments.length - FOLDED} more` }).click();
   await expect(cards).toHaveCount(accomplishments.length);
   await expect(cards.nth(FOLDED).locator("xpath=..")).toHaveAttribute("data-tile", "in");
+  const fewer = page.getByRole("button", { name: "Show fewer" });
+  await fewer.click();
+  await expect(cards).toHaveCount(FOLDED);
+  await expect(page.locator(".mosaic-more button")).toBeInViewport();
 });
 
 test("a video opens in the shared viewer and pauses the music", async ({ page }) => {
@@ -267,8 +280,15 @@ test("extra detail opens in the viewer and is accessible", async ({ page }) => {
   await expect(viewer).toBeVisible();
   const { violations } = await new AxeBuilder({ page }).include("dialog[open]").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes[0].target}`)).toEqual([]);
+  await expect(viewer.getByRole("region")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(viewer).toBeHidden();
+  await expect.poll(() => page.evaluate(() => !!history.state?.viewer)).toBe(false);
+  await page.locator(`#${card!.id} .card-foot button`).click();
+  await expect(viewer).toBeVisible();
+  await page.goBack();
+  await expect(viewer).toBeHidden();
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test("the mosaic fills its area for any number of cards", () => {
@@ -280,5 +300,7 @@ test("the mosaic fills its area for any number of cards", () => {
     const grid = rows.map(() => cols.map(() => 0));
     for (const c of cells) for (let r = c.row; r < c.row + c.rows; r++) for (let k = c.col; k < c.col + c.cols; k++) grid[r][k]++;
     expect(grid.flat().every((v) => v === 1)).toBe(true);
+    const halves = pairs(Array.from({ length: n }, (_, i) => sizes[i % sizes.length]));
+    expect(halves.reduce((a, c) => a + c.cols * c.rows, 0)).toBe(2 * Math.max(...halves.map((c) => c.row + c.rows)));
   }
 });

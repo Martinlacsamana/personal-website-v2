@@ -8,6 +8,8 @@ export type Stat = { value: string; label?: string };
 export type CardImage = WorkImage & {
   /** Photographer or source. */
   credit?: string;
+  /** Shows the whole picture inside its frame, for wordmarks and logos. */
+  contain?: boolean;
   /** A smaller picture pinned to a corner of this one, such as a speaker's camera. */
   inset?: CardImage;
 };
@@ -68,7 +70,7 @@ export const accomplishments: Accomplishment[] = [
           { value: "114k", label: "views on YouTube" },
           { value: "3k", label: "live viewers" },
         ],
-        image: { ...{ src: "/images/highlights/grok-bot-presenting.webp", alt: "The Why Grok Bot slide from the session", width: 1280, height: 724, kind: "screenshot", credit: "Grok Bot / SpaceXAI" }, inset: { src: "/images/highlights/grok-bot-speaker.webp", alt: "Martin Lacsamana presenting on camera", width: 286, height: 190, kind: "photo" } },
+        image: { src: "/images/highlights/grok-bot-presenting.webp", alt: "The Why Grok Bot slide from the session", width: 1280, height: 724, kind: "screenshot", credit: "Grok Bot / SpaceXAI", inset: { src: "/images/highlights/grok-bot-speaker.webp", alt: "Martin Lacsamana presenting on camera", width: 286, height: 190, kind: "photo" } },
         video: { url: "https://www.youtube.com/watch?v=8xXhE25vJZY", title: "Grok Bot 101" },
       },
     ],
@@ -84,7 +86,7 @@ export const accomplishments: Accomplishment[] = [
         title: "in USTA’s New Jersey District, Boys 14 singles",
         stats: [{ value: "#1" }],
         text: "2016 year-end ranking. I got there in June and held it for the rest of the year.",
-        image: { src: "/images/highlights/tennis-2019.webp", alt: "Hitting a forehand in the 2019 county final", width: 1024, height: 855, kind: "photo", focus: "60% 25%", credit: "Joe Warner / For NJ Advance Media" },
+        image: { src: "/images/highlights/tennis-2019.webp", alt: "Hitting a forehand in the 2019 county final", width: 1024, height: 855, kind: "photo", focus: "62% 20%", credit: "Joe Warner / For NJ Advance Media" },
         link: { label: "See the official ranking", href: "https://tennislink.usta.com/Tournaments/Rankings/RankingListsPrint.aspx?id=1761074&e=1&sortby=rank" },
         more: {
           images: [{ src: "/images/highlights/tennis-ranking.webp", alt: "USTA Boys 14 New Jersey District ranking with Martin Lacsamana at number 1", width: 722, height: 221, kind: "screenshot", credit: "2016 final ranking, USTA TennisLink" }],
@@ -153,7 +155,7 @@ export const accomplishments: Accomplishment[] = [
       {
         title: "My podcast, The Starting Chapter",
         text: "I started it in 2019, at 15, to give kids a platform to share their stories. I ran it, mixed it myself, and posted it on Instagram.",
-        image: { src: "/images/highlights/podcast.webp", alt: "Announcing The Starting Chapter podcast on camera in 2019", width: 793, height: 568, kind: "photo", focus: "50% 25%" },
+        image: { src: "/images/highlights/podcast-teaser.webp", alt: "Announcing The Starting Chapter podcast on camera in 2019", width: 1100, height: 580, kind: "photo", focus: "40% 25%" },
         link: { label: "Watch the teaser", href: "https://www.linkedin.com/posts/martin-lacsamana_thecomeupteam2019-whatsyourstory-happyhustling-activity-6515748395083190272-tcxa" },
         more: {
           text: "“If you’re 15 or 60, it’s still your beginning chapter.”",
@@ -164,7 +166,7 @@ export const accomplishments: Accomplishment[] = [
         title: "Helping run Tumalon",
         stats: [{ value: "10K+", label: "following" }],
         text: "A streetwear brand we sold in school and online, with designs that spread awareness of climate change and the harm of CO2 emissions.",
-        image: { src: "/images/highlights/tumalon.webp", alt: "Tumalon wordmark printed on a burgundy shirt", width: 900, height: 506, kind: "photo", focus: "50% 40%", credit: "Tumalon" },
+        image: { src: "/images/highlights/tumalon-wordmark.webp", alt: "Tumalon wordmark printed on a burgundy shirt", width: 640, height: 300, kind: "photo", contain: true, credit: "Tumalon" },
         link: { label: "Watch behind the scenes", href: "https://x.com/tumalonusa/status/775006354897571840" },
       },
     ],
@@ -191,19 +193,6 @@ export const accomplishments: Accomplishment[] = [
     ],
   },
   {
-    id: "family-helpers",
-    theme: "Family",
-    size: "small",
-    serif: true,
-    highlights: [
-      {
-        title: "Grok Bot helpers for my parents",
-        text: "One gathers real estate listings and drafts client emails for my mom. The other builds stock research spreadsheets for my dad.",
-        link: { label: "Read the story", href: "https://x.com/martinlacsamana/status/2108050804137656624" },
-      },
-    ],
-  },
-  {
     id: "dance-and-video",
     theme: "Dance & video",
     size: "small",
@@ -213,6 +202,19 @@ export const accomplishments: Accomplishment[] = [
         text: "As a teenager I edited music videos for my YouTube channel. Before that, I danced to “Uptown Funk” with a group at my sixth-grade talent show.",
         image: { src: "/images/highlights/spain-video.webp", alt: "Smiling in a white cap on a sunny street in Spain", width: 1100, height: 619, kind: "photo", focus: "55% 35%" },
         video: { url: "https://www.youtube.com/watch?v=7ib-naTfFR0", title: "That’s What I Like Spain Edition" },
+      },
+    ],
+  },
+  {
+    id: "family-helpers",
+    theme: "Family",
+    size: "small",
+    serif: true,
+    highlights: [
+      {
+        title: "Grok Bot helpers for my parents",
+        text: "One gathers real estate listings and drafts client emails for my mom. The other builds stock research spreadsheets for my dad.",
+        link: { label: "Read the story", href: "https://x.com/martinlacsamana/status/2108050804137656624" },
       },
     ],
   },

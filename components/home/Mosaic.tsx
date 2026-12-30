@@ -1,11 +1,13 @@
 "use client";
 import Image from "next/image";
-import { createContext, use, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, use, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useAudio } from "@/components/layout/AudioProvider";
+import { sceneStore } from "@/components/scene/store";
 import { useScene } from "@/components/scene/useScene";
 import { Arrow, Icon } from "@/components/ui/Icon";
 import { OutLink } from "@/components/ui/OutLink";
 import type { Accomplishment, CardImage, Chart } from "@/content/accomplishments";
+import { fullTitle, tucked } from "@/lib/highlights";
 import { FOLDED } from "@/lib/mosaic";
 
 const FIGURE = /^(\D*)(\d[\d,]*(?:\.\d+)?)(.*)$/;
@@ -22,10 +24,15 @@ function countUp(el: HTMLElement, delay: number) {
   const places = digits.split(".")[1]?.length ?? 0;
   const format = new Intl.NumberFormat("en-US", { minimumFractionDigits: places, maximumFractionDigits: places, useGrouping: digits.includes(",") });
   const start = performance.now() + delay;
-  let raf = 0;
+  let raf = 0, last = -Infinity, shown = final;
   const tick = (now: number) => {
     const t = Math.min(1, Math.max(0, (now - start) / 800));
-    el.textContent = t < 1 ? pre + format.format(target * (1 - Math.pow(1 - t, 3))) + post : final;
+    // About 25 updates a second is plenty for rolling digits.
+    if (t === 1 || now - last > 40) {
+      last = now;
+      const text = t < 1 ? pre + format.format(target * (1 - Math.pow(1 - t, 3))) + post : final;
+      if (text !== shown) el.textContent = shown = text;
+    }
     if (t < 1) raf = requestAnimationFrame(tick);
   };
   tick(0);
@@ -50,10 +57,11 @@ export function Figure({ value }: { value: string }) {
 type View = { kind: "video"; id: string; url: string; title: string } | { kind: "more"; card: Accomplishment };
 const ViewContext = createContext<(v: View) => void>(() => {});
 
-
 /** Brings cards in as they scroll into view, folds long lists on phones, and hosts the shared viewer. */
 export function Mosaic({ count, style, children }: { count: number; style: CSSProperties; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const after = useRef<(() => void) | null>(null);
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<View | null>(null);
   const foldable = count > FOLDED + 1;
@@ -65,14 +73,26 @@ export function Mosaic({ count, style, children }: { count: number; style: CSSPr
     setView(v);
   };
 
+  /** Runs once the list has rendered in its new state. */
+  const settle = (next: boolean, then: () => void) => {
+    after.current = then;
+    setOpen(next);
+  };
+
+  useLayoutEffect(() => {
+    const then = after.current;
+    after.current = null;
+    then?.();
+  }, [open]);
+
   useEffect(() => {
     // A link to a folded card opens the list.
     const reveal = () => {
       const target = document.getElementById(location.hash.slice(1));
       const card = target?.closest<HTMLElement>("[data-fold]");
-      if (!card || !root.current!.contains(card)) return;
-      setOpen(true);
-      requestAnimationFrame(() => target!.scrollIntoView());
+      if (!target || !card || !root.current!.contains(card)) return;
+      if (root.current!.hasAttribute("data-open")) return;
+      settle(true, () => target.scrollIntoView({ behavior: "instant" }));
     };
     reveal();
     addEventListener("hashchange", reveal);
@@ -82,6 +102,7 @@ export function Mosaic({ count, style, children }: { count: number; style: CSSPr
   useEffect(() => {
     const cards = [...root.current!.querySelectorAll<HTMLElement>("[data-card]")];
     if (paused || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const narrow = root.current!.clientWidth < 640;
     const stops: (() => void)[] = [];
     const observer = new IntersectionObserver((entries) => {
       entries.filter((e) => e.isIntersecting).forEach((e, i) => {
@@ -89,7 +110,8 @@ export function Mosaic({ count, style, children }: { count: number; style: CSSPr
         const delay = i * 120;
         card.style.setProperty("--delay", `${delay}ms`);
         card.dataset.tile = "in";
-        card.querySelectorAll<HTMLElement>("[data-count]").forEach((f) => stops.push(countUp(f, delay + 150)));
+        const figures = [...card.querySelectorAll<HTMLElement>("[data-count]")];
+        (narrow ? figures.slice(0, 1) : figures).forEach((f) => stops.push(countUp(f, delay + 150)));
         observer.unobserve(card);
       });
     }, { rootMargin: "0px 0px -10% 0px" });
@@ -108,22 +130,22 @@ export function Mosaic({ count, style, children }: { count: number; style: CSSPr
   }, [paused]);
 
   const toggle = () => {
-    setOpen(!open);
-    if (open) root.current!.closest("section")?.scrollIntoView();
-    else requestAnimationFrame(() => root.current!.querySelector<HTMLElement>(`[data-card="${FOLDED}"]`)?.focus({ preventScroll: true }));
+    if (open) settle(false, () => button.current?.scrollIntoView({ block: "center", behavior: "instant" }));
+    else settle(true, () => root.current!.querySelector<HTMLElement>(`[data-card="${FOLDED}"]`)?.focus({ preventScroll: true }));
   };
 
   return (
     <ViewContext value={show}>
-      <div ref={root} id="mosaic" className="mosaic" style={style} data-folded={foldable && !open ? "" : undefined}>{children}</div>
+      <div ref={root} id="mosaic" className="mosaic" style={style} data-folded={foldable && !open ? "" : undefined} data-open={open || undefined}>{children}</div>
       {foldable && (
         <div className="mosaic-more">
-          <button type="button" className="button button-quiet w-full" aria-expanded={open} aria-controls="mosaic" onClick={toggle}>
+          <button ref={button} type="button" className="button button-quiet w-full" aria-expanded={open} aria-controls="mosaic" onClick={toggle}>
             {open ? "Show fewer" : `Show ${count - FOLDED} more`}
             <Icon name="chevron" className={open ? "rotate-180" : ""} />
           </button>
         </div>
       )}
+      {foldable && <noscript><style>{".mosaic[data-folded] [data-fold]{display:flex}.mosaic-more{display:none}"}</style></noscript>}
       <Viewer view={view} onClose={() => setView(null)} />
     </ViewContext>
   );
@@ -134,7 +156,7 @@ export function PlayButton({ id, url, title, children }: { id: string; url: stri
   return (
     <button type="button" className="card-play" aria-haspopup="dialog" aria-label={`Play video: ${title}`} onClick={() => show({ kind: "video", id, url, title })}>
       {children}
-      <span className="play-badge"><Icon name="play" /><span>{title}</span></span>
+      <span className="play-badge"><Icon name="play" />{!children && <span>{title}</span>}</span>
     </button>
   );
 }
@@ -143,7 +165,7 @@ export function MoreButton({ card }: { card: Accomplishment }) {
   const show = use(ViewContext);
   return (
     <button type="button" className="link card-link" aria-haspopup="dialog" onClick={() => show({ kind: "more", card })}>
-      <span className="link-text">{card.moreLabel ?? "See more"}</span>{!card.moreLabel && <span className="sr-only">: {card.theme}</span>}<Arrow dir="right" />
+      <span className="link-text">{card.moreLabel ?? "See more"}</span><span className="sr-only">: {card.theme}</span><Arrow dir="right" />
     </button>
   );
 }
@@ -167,29 +189,75 @@ function Bars({ chart }: { chart: Chart }) {
   );
 }
 
-const Shot = ({ image }: { image: CardImage }) => (
-  <figure>
-    <Image src={image.src} alt={image.alt} width={image.width} height={image.height} sizes="(min-width: 640px) 36rem, 100vw" className="viewer-shot" />
-    {image.credit && <figcaption className="credit">{image.credit}</figcaption>}
-  </figure>
-);
+const List = ({ points }: { points?: string[] }) =>
+  points?.length ? <ul className="card-points">{points.map((p) => <li key={p}>{p}</li>)}</ul> : null;
 
-/** One shared viewer for videos and extra detail. */
+/** Screenshots of small text open full size. */
+function Shot({ image }: { image: CardImage }) {
+  const img = <Image src={image.src} alt={image.alt} width={image.width} height={image.height} sizes="(min-width: 640px) 36rem, 100vw" className="viewer-shot" />;
+  return (
+    <figure>
+      {image.kind === "screenshot" ? <a href={image.src} target="_blank" rel="noopener" className="block cursor-zoom-in">{img}<span className="sr-only"> (opens full size in a new tab)</span></a> : img}
+      {image.credit && <figcaption className="credit">{image.credit}</figcaption>}
+    </figure>
+  );
+}
+
+function Details({ card }: { card: Accomplishment }) {
+  const parts = card.highlights.map((h, i) => ({ h, extra: tucked(card, i) })).filter((p) => p.h.more || p.extra)
+    .sort((a, b) => Number(!!b.h.more?.chart) - Number(!!a.h.more?.chart));
+  return <>
+    {parts.map(({ h, extra }) => (
+      <section key={h.title} className="grid gap-4">
+        <h4 className="card-sub">{fullTitle(h)}</h4>
+        {extra && h.text && <p className="text-ink-2">{h.text}</p>}
+        {extra && <List points={h.points} />}
+        {h.more?.text && <p className="text-ink-2">{h.more.text}</p>}
+        <List points={h.more?.points} />
+        {h.more?.chart && <Bars chart={h.more.chart} />}
+        {h.more?.images?.map((img) => <Shot key={img.src} image={img} />)}
+      </section>
+    ))}
+    {card.quote && <blockquote className="card-quote">“{card.quote}”</blockquote>}
+  </>;
+}
+
+/** One shared viewer for videos and extra detail. Back closes it. */
 function Viewer({ view, onClose }: { view: View | null; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const pressed = useRef(false);
+  const open = !!view;
+
   useEffect(() => {
+    if (!open) return;
     const d = ref.current!;
-    if (view && !d.open) { d.showModal(); d.focus(); }
-  }, [view]);
+    if (!d.open) d.showModal();
+    (body.current ?? d).focus();
+    sceneStore.set({ hidden: true });
+    if (!history.state?.viewer) history.pushState({ viewer: true }, "");
+    const back = () => d.close();
+    addEventListener("popstate", back);
+    return () => {
+      removeEventListener("popstate", back);
+      sceneStore.set({ hidden: false });
+    };
+  }, [open]);
+
+  const closed = () => {
+    if (history.state?.viewer) history.back();
+    onClose();
+  };
 
   return (
-    <dialog ref={ref} tabIndex={-1} className="viewer" data-kind={view?.kind} aria-labelledby="viewer-title" onClose={onClose}
-      onClick={(e) => { if (e.target === e.currentTarget) ref.current!.close(); }}>
+    <dialog ref={ref} tabIndex={-1} className="viewer" data-kind={view?.kind} aria-labelledby="viewer-title" onClose={closed}
+      onPointerDown={(e) => { pressed.current = e.target === e.currentTarget; }}
+      onClick={(e) => { if (pressed.current && e.target === e.currentTarget) ref.current!.close(); }}>
       {view && (
         <div className="viewer-inner">
           <div className="viewer-bar">
             <h3 id="viewer-title" className={view.kind === "more" ? "title" : "font-medium"}>{view.kind === "more" ? view.card.theme : view.title}</h3>
-            <button type="button" className="control" aria-label="Close" onClick={() => ref.current!.close()}><Icon name="close" className="text-xl" /></button>
+            <button type="button" className="control viewer-close" aria-label="Close" onClick={() => ref.current!.close()}><Icon name="close" className="text-xl" /></button>
           </div>
           {view.kind === "video" ? (
             <div className="viewer-body">
@@ -197,16 +265,8 @@ function Viewer({ view, onClose }: { view: View | null; onClose: () => void }) {
               <OutLink href={view.url} className="link mt-1 text-small text-ink-2"><span className="link-text">Open on YouTube</span><Arrow dir="out" /></OutLink>
             </div>
           ) : (
-            <div className="viewer-body grid gap-10" tabIndex={0} role="region" aria-labelledby="viewer-title">
-              {view.card.highlights.filter((h) => h.more).sort((a, b) => Number(!!b.more!.chart) - Number(!!a.more!.chart)).map((h) => (
-                <section key={h.title} className="grid gap-4">
-                  <h4 className="card-sub">{h.stats?.[0] && !h.stats[0].label ? `${h.stats[0].value} ${h.title}` : h.title}</h4>
-                  {h.more!.text && <p className="text-ink-2">{h.more!.text}</p>}
-                  {h.more!.points && <ul className="card-points">{h.more!.points.map((p) => <li key={p}>{p}</li>)}</ul>}
-                  {h.more!.chart && <Bars chart={h.more!.chart} />}
-                  {h.more!.images?.map((img) => <Shot key={img.src} image={img} />)}
-                </section>
-              ))}
+            <div ref={body} className="viewer-body grid gap-10" tabIndex={0} role="region" aria-labelledby="viewer-title">
+              <Details card={view.card} />
             </div>
           )}
         </div>
