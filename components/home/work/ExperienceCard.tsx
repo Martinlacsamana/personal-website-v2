@@ -1,10 +1,10 @@
 import type { Experience } from "./content";
-import { CompanyLine, ExperienceDescription, ExperienceImage } from "./ExperienceCardParts";
+import { CompanyLine, ExperienceDescription, ExperienceImage, ExperienceTitle } from "./ExperienceCardParts";
 
 export default function ExperienceCard({ experience }: { experience: Experience }) {
   const text = (
     <div className="flex-1 space-y-6 max-w-xl">
-      <h2 className="w-3/4 text-4xl font-normal text-foreground">{experience.title}</h2>
+      <ExperienceTitle experience={experience} className="w-3/4" />
       <CompanyLine experience={experience} />
       <ExperienceDescription experience={experience} className="w-3/4" />
     </div>

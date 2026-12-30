@@ -4,6 +4,10 @@ import type { Experience } from "./content";
 
 type PartProps = { experience: Experience };
 
+export function ExperienceTitle({ experience, className }: PartProps & { className: string }) {
+  return <h2 className={cn("text-4xl font-normal text-foreground", className)}>{experience.title}</h2>;
+}
+
 export function CompanyLine({ experience }: PartProps) {
   return (
     <h1 className="text-lg text-foreground font-semibold">
