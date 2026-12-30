@@ -4,7 +4,7 @@
  */
 @plugin "daisyui" {
   themes: false;
-  include: rootcolor, navbar, button, menu, dropdown, mockup, tooltip, radius;
+  include: rootcolor, navbar, button, menu, mockup;
   logs: false;
 }
 
@@ -70,4 +70,208 @@
   --size-field: 0.3rem;
   --depth: 0;
   --noise: 0;
+}
+
+/*
+ * daisyUI 5 restyled these components. The rules below restore the daisyUI 4 look
+ * and sit between daisyUI's own layer and Tailwind's utilities.
+ */
+@layer base {
+  * {
+    scrollbar-color: currentColor transparent;
+  }
+}
+
+@layer utilities {
+  @layer daisyui, daisy-compat;
+
+  @layer daisy-compat {
+    .navbar {
+      position: static;
+    }
+    .navbar > * {
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .btn-ghost {
+      --btn-fg: currentColor;
+      color: currentColor;
+      outline-color: currentColor;
+      line-height: 1em;
+      vertical-align: baseline;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+      text-shadow: none;
+      box-shadow: none;
+      transition-duration: 200ms;
+      transition-timing-function: var(--ease-out);
+    }
+    .btn-ghost:hover,
+    .btn-ghost:focus-visible,
+    .btn-ghost:active {
+      --btn-bg: transparent;
+      --btn-border: transparent;
+      color: currentColor;
+      isolation: auto;
+      translate: none;
+    }
+    @media (hover: hover) {
+      .btn-ghost:hover {
+        --btn-bg: color-mix(in srgb, var(--color-base-content) 20%, transparent);
+      }
+    }
+    .btn-ghost:active:hover,
+    .btn-ghost:active:focus {
+      animation: button-pop 0s ease-out;
+      transform: scale(0.95);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .btn-ghost {
+        animation: button-pop 0.25s ease-out;
+      }
+    }
+
+    .menu {
+      line-height: 1.25rem;
+    }
+    .menu-horizontal {
+      width: auto;
+      align-items: normal;
+    }
+    .menu li > a {
+      padding: 0.5rem 1rem;
+      text-wrap: balance;
+      transition: color 200ms var(--ease-out), background-color 200ms var(--ease-out);
+    }
+    .menu-sm li > a {
+      padding: 0.25rem 0.75rem;
+      font-size: 0.875rem;
+      line-height: 1.25rem;
+    }
+    .menu li > a:hover {
+      background-color: transparent;
+      box-shadow: none;
+    }
+    @media (hover: hover) {
+      .menu li > a:hover {
+        cursor: pointer;
+        background-color: color-mix(in srgb, var(--color-base-content) 10%, transparent);
+        outline: 2px solid transparent;
+        outline-offset: 2px;
+      }
+    }
+    .menu li > a:focus {
+      cursor: pointer;
+      background-color: color-mix(in srgb, var(--color-base-content) 10%, transparent);
+      color: var(--color-base-content);
+      outline: 2px solid transparent;
+      outline-offset: 2px;
+    }
+    .menu li > a:active {
+      background-color: var(--color-neutral);
+      color: var(--color-neutral-content);
+    }
+
+    .menu .dropdown-content {
+      margin-top: 0;
+    }
+
+    .mockup-code {
+      min-width: 18rem;
+    }
+    .mockup-code pre {
+      width: auto;
+      min-width: 0;
+    }
+  }
+}
+
+/* daisyUI 5 rebuilt the dropdown and tooltip, so these keep the earlier behavior. */
+@layer components {
+  .dropdown {
+    position: relative;
+    display: inline-block;
+  }
+  .dropdown > :focus {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+  }
+  .dropdown .dropdown-content {
+    position: absolute;
+    inset-inline-end: 0;
+    visibility: hidden;
+    opacity: 0;
+    transform-origin: top;
+    transform: scale(0.95);
+    transition-property: color, background-color, border-color, opacity, box-shadow, transform, backdrop-filter;
+    transition-timing-function: var(--ease-out);
+    transition-duration: 200ms;
+  }
+  .dropdown:focus-within .dropdown-content {
+    visibility: visible;
+    opacity: 1;
+    transform: scale(1);
+  }
+  @media (hover: hover) {
+    .dropdown:hover .dropdown-content {
+      visibility: visible;
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  .tooltip {
+    position: relative;
+    display: inline-block;
+    text-align: center;
+  }
+  .tooltip::before,
+  .tooltip::after {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    opacity: 0;
+    transition: opacity 200ms var(--ease-in-out) 100ms;
+  }
+  .tooltip::before {
+    content: attr(data-tip);
+    z-index: 1;
+    bottom: calc(100% + 1px + 0.1875rem);
+    width: max-content;
+    max-width: 20rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    background-color: var(--color-neutral);
+    color: var(--color-neutral-content);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    pointer-events: none;
+  }
+  .tooltip::after {
+    content: "";
+    display: block;
+    bottom: calc(100% + 0.0625rem - 0.1875rem);
+    width: 0;
+    height: 0;
+    border: 0.1875rem solid transparent;
+    border-top-color: var(--color-neutral);
+  }
+  .tooltip:hover::before,
+  .tooltip:hover::after {
+    opacity: 1;
+    transition-delay: 75ms;
+  }
+}
+
+@keyframes button-pop {
+  0% {
+    transform: scale(0.98);
+  }
+  40% {
+    transform: scale(1.02);
+  }
+  100% {
+    transform: scale(1);
+  }
 }

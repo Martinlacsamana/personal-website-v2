@@ -9,7 +9,7 @@ type LinksMenuProps = {
 
 export default function LinksMenu({ pill }: LinksMenuProps) {
   return (
-    <div className="dropdown dropdown-end dropdown-hover">
+    <div className="dropdown">
       <li
         tabIndex={0}
         className={clsx(
