@@ -199,18 +199,25 @@
   [data-tone="laurel"] { --tone: 232 200 110; }
   [data-tone="frames"] { --tone: 120 190 250; }
   [data-tone="home"] { --tone: 245 150 160; }
+  [data-tone="stage"] { --tone: 230 140 220; }
+  [data-tone="timeline"] { --tone: 250 130 110; }
   .feat[data-look="motif"] { background: radial-gradient(90% 60% at 75% 10%, rgb(var(--tone) / 0.16), transparent 70%), linear-gradient(160deg, rgb(20 26 42 / 0.95), rgb(10 13 22 / 0.96)); }
   .feat[data-look="motif"] .feat-stats dd { color: rgb(var(--tone)); }
   .motif { flex-shrink: 0; height: 7.5rem; margin: 0.5rem 0 -0.5rem; color: rgb(var(--tone)); opacity: 0.85; transition: opacity 400ms, scale 700ms var(--ease-out); }
   .feat:hover .motif { opacity: 1; }
   .feat[data-look="motif"] .feat-body { padding-top: 0.75rem; }
   .feat[data-look="motif"] .feat-stats { align-content: flex-end; padding-block: 1rem 1.25rem; }
-  .feat[data-look="motif"] .feat-space { min-height: 0.75rem; }
+  .feat[data-look="motif"] .feat-space { display: none; }
+  .feat[data-look="motif"] .feat-body > :last-child { margin-top: 0.75rem; }
+  .feat > .motif { position: relative; flex: 1 0 7.5rem; }
+  .feat:has(.feat-stats) > .motif { flex-grow: 0; }
+  .feat > .motif svg { position: absolute; inset: 0; }
   .motif svg { width: 100%; height: 100%; overflow: visible; }
   .m-faint { opacity: 0.35; }
   .m-dot { fill: currentColor; stroke: none; }
   .m-fill { fill: rgb(var(--tone) / 0.14); }
   .m-ball { offset-distance: 60%; }
+  .m-scrub { translate: 220px 0; }
   .m-turn { transform-origin: 200px 120px; }
   .m-draw, .m-rise { stroke-dasharray: 1; }
 
@@ -222,6 +229,10 @@
   .feat-video { position: relative; isolation: isolate; flex-shrink: 0; aspect-ratio: 16 / 9; background: radial-gradient(80% 100% at 70% 100%, rgb(240 140 80 / 0.25), transparent 70%), #0a0d16; }
   .feat-video > * { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: grid; place-items: center; }
   .feat-video button:focus-visible { outline-offset: -6px; }
+  .feat-video .motif { position: absolute; inset: 0; z-index: -1; height: auto; margin: 0; }
+  .feat-video:has(.motif) .feat-play { translate: 0 -1.5rem; }
+  .feat[data-look="video"][data-tone] .feat-video { background: radial-gradient(80% 100% at 50% 100%, rgb(var(--tone) / 0.25), transparent 70%), #0c0f1a; }
+  .feat[data-look="video"][data-tone] { background: linear-gradient(160deg, rgb(20 26 42 / 0.95), rgb(10 13 22 / 0.96)); }
   .feat-play { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 50%; font-size: 1.25rem; background: rgb(6 8 14 / 0.6); backdrop-filter: blur(8px); box-shadow: inset 0 0 0 1px var(--color-line-strong); transition: background-color 200ms, color 200ms, scale 300ms var(--ease-out); }
   .feat-video button:hover .feat-play { background: var(--color-accent); color: var(--color-night); scale: 1.08; }
 
@@ -234,15 +245,25 @@
     [data-half] .feat-stats dd { font-size: clamp(2.5rem, 2rem + 1.2vw, 3.25rem); }
     [data-featured] .feat-title { font-size: var(--text-title); }
     [data-featured] .feat-shot { height: 16rem; }
+    [data-featured] .feat-video { aspect-ratio: 2 / 1; }
+  }
+  .feats > li:focus { outline: none; }
+  .feats-more { display: none; }
+  @media (width < 40rem) {
+    .feats[data-folded] > li:nth-child(n + 5) { display: none; }
+    .feats-more { display: block; margin-top: 1rem; }
+    .feat > .motif { flex-basis: 6.5rem; height: 6.5rem; }
+    .feat-stats { padding-block: 1.25rem; }
+    .feat[data-look="artwork"] .feat-space { min-height: 6rem; }
   }
   @media (width >= 64rem) { .feats > li { grid-column: span var(--s3); } }
   @media (width >= 40rem) {
-    [data-featured] .motif { position: absolute; z-index: -1; inset: 2rem 1.5rem 2rem 52%; height: auto; margin: 0; }
+    [data-featured] .feat > .motif { position: absolute; z-index: -1; inset: 2rem 1.5rem 2rem 52%; height: auto; margin: 0; }
     [data-featured] .feat[data-look="motif"] .feat-body { padding-top: 2rem; }
     [data-featured] .feat[data-look="motif"] .feat-stats { padding-block: 2rem; }
     [data-featured] .feat[data-look="motif"] .feat-body > :last-child { max-width: 52%; }
     [data-featured] .feat[data-look="motif"] .feat-stats { flex-wrap: nowrap; gap: 2rem; }
-    [data-featured] .feat[data-look="motif"]:has(.feat-stats > :nth-child(2)) .motif { inset: auto 1.5rem 1.25rem 58%; height: 42%; }
+    [data-featured] .feat[data-look="motif"]:has(.feat-stats > :nth-child(2)) > .motif { inset: auto 1.5rem 1.25rem 58%; height: 42%; }
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -258,6 +279,8 @@
       .m-draw { animation: m-draw 6s ease-in-out calc(var(--i) * 0.3s) infinite; }
       .m-turn { animation: m-turn 60s linear infinite; }
       .m-track { animation: m-track 6s ease-in-out infinite alternate; }
+      .m-sweep { animation: m-sweep 5s ease-in-out calc(var(--i) * -2.5s) infinite alternate; }
+      .m-scrub { animation: m-scrub 8s linear infinite alternate; }
       .m-bob { animation: m-bob 3s ease-in-out calc(var(--i) * -1.5s) infinite; }
       .feat:hover .motif { scale: 1.04; }
       @media (hover: hover) and (pointer: fine) {
@@ -692,6 +715,8 @@
 @keyframes m-draw { 0% { stroke-dashoffset: 1; } 45%, 90% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
 @keyframes m-turn { to { rotate: 360deg; } }
 @keyframes m-track { from { translate: -20px -8px; } to { translate: 30px 10px; } }
+@keyframes m-sweep { from { rotate: -10deg; } to { rotate: 10deg; } }
+@keyframes m-scrub { from { translate: 0 0; } to { translate: 280px 0; } }
 @keyframes m-bob { 50% { translate: 0 -8px; } }
 @keyframes rise { from { opacity: 0; translate: 0 16px; } }
 [data-still] :is(.levels i, .jitter) { animation: none; }

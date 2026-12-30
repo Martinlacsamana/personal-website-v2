@@ -70,6 +70,23 @@ const ART: Record<Name, () => ReactNode> = {
     </g>
     <circle cx={312} cy={100} r={5} className="m-dot m-pulse" />
   </>,
+  // Spotlights crossing over a dance floor.
+  stage: () => <>
+    {[[110, 1], [290, -1]].map(([x, d], i) => <g key={x} className="m-sweep" style={{ ...at(i), transformOrigin: `${x}px 20px` }}>
+      <path d={`M${x} 20L${x + d * 150} 200H${x + d * 50}Z`} className="m-fill" stroke="none" />
+    </g>)}
+    {[110, 290].map((x) => <rect key={x} x={x - 12} y={10} width={24} height={14} rx={4} className="m-dot" />)}
+    {range(8).map((i) => <rect key={i} x={84 + i * 30} y={204} width={24} height={10} rx={2} className="m-dot m-pulse" style={at(i % 3)} />)}
+    <g className="m-bob" style={at(1)}><path d="M192 150v-44l26-8v44" /><circle cx={185} cy={152} r={8} className="m-dot" /><circle cx={211} cy={144} r={8} className="m-dot" /></g>
+  </>,
+  // An editing timeline under a playhead.
+  timeline: () => <>
+    {[[40, 90, 0], [136, 60, 0], [202, 110, 0], [318, 42, 0], [70, 120, 1], [196, 70, 1], [272, 70, 1], [40, 60, 2], [106, 150, 2], [262, 98, 2]].map(([x, w, r], i) => (
+      <rect key={i} x={x} y={164 + r * 22} width={w} height={15} rx={4} className={(i + r) % 3 ? "m-fill" : "m-faint"} />
+    ))}
+    {range(17).map((i) => <path key={i} d={`M${40 + i * 20} 152v${i % 4 ? 4 : 8}`} className="m-faint" />)}
+    <g className="m-scrub"><path d="M60 150V228" /><path d="M54 144h12l-6 9Z" className="m-dot" /></g>
+  </>,
   // A house with two small helpers inside.
   home: () => <>
     <path d="M110 115L200 40l90 75 M130 100v105h140V100" className="m-faint" />

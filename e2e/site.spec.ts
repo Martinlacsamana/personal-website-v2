@@ -232,3 +232,22 @@ test("figures count up and settle on their value", async ({ page }) => {
   await page.waitForTimeout(400);
   await expect(figure).toHaveText(value!);
 });
+
+test("phones fold a long list of highlights", async ({ page }) => {
+  test.skip(!isMobile() || accomplishments.length <= 5);
+  await page.goto("/");
+  const tiles = page.locator("#accomplishments article:visible");
+  await expect(tiles).toHaveCount(4);
+  await page.getByRole("button", { name: `Show ${accomplishments.length - 4} more` }).click();
+  await expect(tiles).toHaveCount(accomplishments.length);
+});
+
+test("an embedded video loads only when played", async ({ page }) => {
+  const entry = accomplishments.find((a) => a.video?.embed);
+  test.skip(!entry);
+  await page.route(/youtube-nocookie/, (r) => r.fulfill({ contentType: "text/html", body: "" }));
+  await page.goto(`/#${entry!.id}`);
+  await expect(page.locator("iframe")).toHaveCount(0);
+  await page.getByRole("button", { name: `Play video: ${entry!.title}` }).click();
+  await expect(page.locator(`#${entry!.id} iframe`)).toBeVisible();
+});

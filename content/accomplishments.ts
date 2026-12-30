@@ -10,7 +10,7 @@ export type Video = {
 };
 
 /** Drawn, gently animated artwork for a category. */
-export type Motif = "audience" | "court" | "table" | "constellation" | "traces" | "bloom" | "laurel" | "frames" | "home";
+export type Motif = "audience" | "court" | "table" | "constellation" | "traces" | "bloom" | "laurel" | "frames" | "home" | "stage" | "timeline";
 
 export type Accomplishment = {
   /** Unique, stable name for this entry. Other sections can link to it. */
@@ -23,7 +23,7 @@ export type Accomplishment = {
   stats?: { value: string; label: string }[];
   /** Photos and artwork fill the tile behind the text. Screenshots sit above it. Also the poster for a video. */
   image?: WorkImage;
-  /** Drawn artwork, used when there is no `image`. */
+  /** Drawn artwork, used when there is no `image`. Also stands in as a video poster. */
   motif?: Motif;
   video?: Video;
   link?: ExternalLink;
@@ -74,6 +74,15 @@ export const accomplishments: Accomplishment[] = [
     link: { label: "Read the paper", href: "https://doi.org/10.3390/diagnostics16071023" },
   },
   {
+    id: "music-videos",
+    kind: "Video",
+    title: "Editing music videos as a teenager",
+    text: "I cut music video edits for my YouTube channel. This one is “That’s What I Like Spain Edition,” from 2017.",
+    motif: "timeline",
+    video: { url: "https://www.youtube.com/watch?v=7ib-naTfFR0", embed: true, label: "Watch on YouTube" },
+    featured: true,
+  },
+  {
     id: "family-helpers",
     kind: "Family",
     title: "Grok Bot helpers for my parents",
@@ -97,6 +106,13 @@ export const accomplishments: Accomplishment[] = [
     text: "A day of builders in New York putting real-time video agents to work.",
     motif: "frames",
     link: { label: "The event", href: "https://luma.com/vastnyc" },
+  },
+  {
+    id: "talent-show",
+    kind: "On stage",
+    title: "Dancing to “Uptown Funk” in sixth grade",
+    text: "A group dance at my school talent show.",
+    motif: "stage",
   },
   {
     id: "nebius-award",

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { useScene } from "@/components/scene/useScene";
 import { Icon } from "@/components/ui/Icon";
 
@@ -39,9 +39,35 @@ export function Figure({ value }: { value: string }) {
   );
 }
 
-/** Brings tiles in as they scroll into view and lets them lean gently toward the pointer. */
-export function Mosaic({ children }: { children: ReactNode }) {
+/** Tiles shown on phones before "Show more". Matches `.feats[data-folded]` in globals.css. */
+const FOLDED = 4;
+
+/** Brings tiles in as they scroll into view and lets them lean gently toward the pointer. Phones fold long lists. */
+export function Mosaic({ count, children }: { count: number; children: ReactNode }) {
   const root = useRef<HTMLUListElement>(null);
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const foldable = count > FOLDED + 1;
+
+  useEffect(() => {
+    // A link to a folded tile opens the list.
+    const reveal = () => {
+      const target = document.getElementById(location.hash.slice(1));
+      const index = target ? [...root.current!.children].indexOf(target) : -1;
+      if (index < FOLDED) return;
+      setOpen(true);
+      requestAnimationFrame(() => target!.scrollIntoView());
+    };
+    reveal();
+    addEventListener("hashchange", reveal);
+    return () => removeEventListener("hashchange", reveal);
+  }, []);
+
+  const toggle = () => {
+    setOpen(!open);
+    if (open) root.current!.closest("section")?.scrollIntoView();
+    else requestAnimationFrame(() => (root.current!.children[FOLDED] as HTMLElement).focus({ preventScroll: true }));
+  };
   const paused = useScene((s) => s.paused);
 
   useEffect(() => {
@@ -80,7 +106,17 @@ export function Mosaic({ children }: { children: ReactNode }) {
     tile.style.setProperty("--my", y.toFixed(3));
   };
 
-  return <ul ref={root} className="feats" onPointerMove={lean}>{children}</ul>;
+  return <>
+    <ul ref={root} id={id} className="feats" data-folded={foldable && !open ? "" : undefined} onPointerMove={lean}>{children}</ul>
+    {foldable && (
+      <div className="feats-more">
+        <button type="button" className="button button-quiet w-full" aria-expanded={open} aria-controls={id} onClick={toggle}>
+          {open ? "Show fewer" : `Show ${count - FOLDED} more`}
+          <Icon name="chevron" className={open ? "rotate-180" : ""} />
+        </button>
+      </div>
+    )}
+  </>;
 }
 
 /** A YouTube player that loads only once asked for. */

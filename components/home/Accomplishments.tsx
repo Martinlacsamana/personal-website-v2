@@ -28,11 +28,11 @@ function Tile({ item }: { item: Accomplishment }) {
   const { kind, title, text, stats, image, motif, video, aside, featured } = item;
   const sizes = featured ? "(min-width: 1024px) 50vw, 100vw" : "(min-width: 1024px) 30vw, (min-width: 640px) 50vw, 100vw";
   const embed = video?.embed ? youtubeId(video.url) : null;
-  const links = [video && !embed ? { label: video.label ?? "Watch video", href: video.url } : null, item.link ?? null].filter((l) => l !== null);
+  const links = [video ? { label: video.label ?? "Watch video", href: video.url } : null, item.link ?? null].filter((l) => l !== null);
   const look = embed ? "video" : image ? image.kind : motif ? "motif" : aside ? "aside" : stats?.length ? "figure" : "plain";
   return (
-    <article className={`feat ${links.length ? "group" : ""}`} data-look={look} data-tone={look === "motif" ? motif : undefined} data-linked={links.length === 1 && !embed ? "" : undefined}>
-      {embed && <VideoEmbed id={embed} title={title}>{image && <Fill image={image} sizes={sizes} />}</VideoEmbed>}
+    <article className={`feat ${links.length ? "group" : ""}`} data-look={look} data-tone={look === "motif" || (embed && !image) ? motif : undefined} data-linked={links.length === 1 && !embed ? "" : undefined}>
+      {embed && <VideoEmbed id={embed} title={title}>{image ? <Fill image={image} sizes={sizes} /> : motif && <Motif name={motif} />}</VideoEmbed>}
       {(look === "artwork" || look === "photo") && image && <Fill image={image} sizes={sizes} />}
       {look === "motif" && motif && <Motif name={motif} />}
       {look === "screenshot" && <Media image={image} sizes={sizes} className="feat-shot" />}
@@ -71,9 +71,9 @@ export function Accomplishments() {
   const desktop = mosaic(wide, 3, 4);
   return (
     <Section id="accomplishments" {...sections.accomplishments} {...beat(PHASES.cutoff)}>
-      <Mosaic>
+      <Mosaic count={accomplishments.length}>
         {accomplishments.map((a, i) => (
-          <li key={a.id} id={a.id} data-featured={a.featured || undefined} data-half={phone[i] === 3 || undefined}
+          <li key={a.id} id={a.id} tabIndex={-1} data-featured={a.featured || undefined} data-half={phone[i] === 3 || undefined}
             style={{ "--s1": phone[i], "--s2": tablet[i], "--s3": desktop[i] } as CSSProperties}>
             <Tile item={a} />
           </li>
