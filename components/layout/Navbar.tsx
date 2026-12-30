@@ -1,11 +1,12 @@
 "use client"
-import React, { useCallback, useEffect, useRef, useState } from "react"
+import React, { useCallback, useRef, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import Links from "./Links"
 import AudioPlayer from "./AudioPlayer"
 import FloatingAudioPlayer from "./FloatingAudioPlayer"
 import { useMediaQuery } from "./useMediaQuery"
+import { useScrolledPast } from "./useScrolledPast"
 import { cn } from "@/lib/utils"
 
 /** Past this offset, switch into pill mode (when currently wide). */
@@ -20,7 +21,6 @@ const SCROLL_LEAVE = 20
 const MOBILE_BREAKPOINT = 768
 
 const Navbar = () => {
-  const [scrolled, setScrolled] = useState(false)
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)")
   const isMobile = useMediaQuery(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`)
   const [isPlaying, setIsPlaying] = useState(false)
@@ -44,20 +44,7 @@ const Navbar = () => {
     audio.play()
   }, [])
 
-  useEffect(() => {
-    const onScroll = () => {
-      const y = window.scrollY
-      setScrolled((prev) => {
-        if (prev) {
-          return y >= SCROLL_LEAVE
-        }
-        return y > SCROLL_ENTER
-      })
-    }
-    onScroll()
-    window.addEventListener("scroll", onScroll, { passive: true })
-    return () => window.removeEventListener("scroll", onScroll)
-  }, [])
+  const scrolled = useScrolledPast(SCROLL_ENTER, SCROLL_LEAVE)
 
   const pill = isMobile || scrolled
 
