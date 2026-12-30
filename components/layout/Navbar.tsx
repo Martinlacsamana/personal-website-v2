@@ -1,10 +1,10 @@
 "use client"
-import React, { useCallback, useRef, useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import Links from "./Links"
 import AudioPlayer from "./AudioPlayer"
 import FloatingAudioPlayer from "./FloatingAudioPlayer"
+import { useAudioPlayer } from "./useAudioPlayer"
 import { useMediaQuery } from "./useMediaQuery"
 import { useScrolledPast } from "./useScrolledPast"
 import { cn } from "@/lib/utils"
@@ -23,34 +23,15 @@ const MOBILE_BREAKPOINT = 768
 const Navbar = () => {
   const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)")
   const isMobile = useMediaQuery(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`)
-  const [isPlaying, setIsPlaying] = useState(false)
-  const audioRef = useRef<HTMLAudioElement>(null)
-
-  const togglePlay = useCallback(() => {
-    const audio = audioRef.current
-    if (!audio) return
-    if (isPlaying) {
-      audio.pause()
-    } else {
-      audio.play()
-    }
-    setIsPlaying(!isPlaying)
-  }, [isPlaying])
-
-  const handleEnded = useCallback(() => {
-    const audio = audioRef.current
-    if (!audio) return
-    audio.currentTime = 0
-    audio.play()
-  }, [])
-
   const scrolled = useScrolledPast(SCROLL_ENTER, SCROLL_LEAVE)
+
+  const { audioRef, isPlaying, toggle, restart } = useAudioPlayer()
 
   const pill = isMobile || scrolled
 
   return (
     <>
-    <audio ref={audioRef} src="/song.mp3" onEnded={handleEnded} preload="metadata" />
+    <audio ref={audioRef} src="/song.mp3" onEnded={restart} preload="metadata" />
     <div
       className={cn(
         "pointer-events-none sticky top-0 z-50 flex w-full justify-center",
@@ -92,7 +73,7 @@ const Navbar = () => {
           </Link>
         </div>
 
-        <AudioPlayer isPlaying={isPlaying} onToggle={togglePlay} visible={!pill} />
+        <AudioPlayer isPlaying={isPlaying} onToggle={toggle} visible={!pill} />
 
         <div
           className={cn(
@@ -119,7 +100,7 @@ const Navbar = () => {
         </div>
       </nav>
     </div>
-    <FloatingAudioPlayer isPlaying={isPlaying} onToggle={togglePlay} scrolled={pill} />
+    <FloatingAudioPlayer isPlaying={isPlaying} onToggle={toggle} scrolled={pill} />
     </>
   )
 }
