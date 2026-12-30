@@ -1,5 +1,6 @@
 import { createNoise, createProgram, createTexture, type Program } from "./gl";
 import { random, type Vec2, type Vec3, type Vec4 } from "./math";
+import type { Model } from "./model";
 import { FULLSCREEN, SKY, STAR_FS, STAR_VS } from "./shaders/sky";
 import { SPRITE_FS, SPRITE_VS } from "./shaders/sprite";
 import { createVehiclePass, type Body } from "./vehicle";
@@ -68,6 +69,7 @@ export type Renderer = {
   resize: (width: number, height: number) => void;
   load: (name: TextureName, image: TexImageSource) => void;
   has: (name: TextureName) => boolean;
+  loadModel: (model: Model) => void;
   /** Draws a frame, blended over the last snapshot by `fade`. */
   render: (frame: Frame, fade?: number) => void;
   snapshot: (frame: Frame) => void;
@@ -215,6 +217,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
       textures.set(name, createTexture(gl, image, name === "glints", name !== "dusk" && name !== "galaxy"));
     },
     has: (name) => textures.has(name),
+    loadModel: vehicle.load,
     snapshot(frame) {
       this.render(frame);
       if (!textures.has("snapshot")) textures.set("snapshot", createTexture(gl));
@@ -226,7 +229,9 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
       const aspect = width / height;
       const hulls: Sprite[] = [];
       if (bodies.length) {
-        for (const p of vehicle.draw(bodies, height, aspect, b.exposure)) if (p) hulls.push({ tex: "vehicle", ...p, scrim: 0.5 });
+        const tex = (n: TextureName) => textures.get(n) ?? empty;
+        const around = { dusk: tex("dusk"), day: tex("day"), night: tex("night") };
+        for (const p of vehicle.draw(bodies, height, aspect, b, around)) if (p) hulls.push({ tex: "vehicle", ...p, scrim: 0.5 });
       }
       gl.viewport(0, 0, width, height);
       gl.disable(gl.BLEND);

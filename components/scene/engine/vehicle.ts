@@ -1,6 +1,8 @@
 import { createProgram, createTexture } from "./gl";
 import { norm, orient, type Vec2, type Vec3, type Vec4 } from "./math";
 import { buildVehicle, MESH_STRIDE, SPLIT } from "./mesh";
+import { createModelPass, type Model, type Placement, type Surroundings } from "./model";
+import type { Backdrop } from "./renderer";
 import { VEHICLE_FS, VEHICLE_VS } from "./shaders/vehicle";
 
 /** Light around the vehicle, in view space (x right, y up, z toward the viewer). */
@@ -41,6 +43,16 @@ export function createVehiclePass(gl: WebGL2RenderingContext, noise: WebGLTextur
   const ms = gl.createFramebuffer(), resolved = gl.createFramebuffer();
   const texture = createTexture(gl);
   let ready = false;
+  let model: ReturnType<typeof createModelPass> | null = null;
+
+  /** Swaps in the authored model. The built-in mesh stays if that fails. */
+  function load(m: Model) {
+    try {
+      model = createModelPass(gl, m, noise);
+    } catch (err) {
+      console.warn(err);
+    }
+  }
 
   function setup() {
     ready = true;
@@ -68,7 +80,8 @@ export function createVehiclePass(gl: WebGL2RenderingContext, noise: WebGLTextur
   }
 
   /** `pixels` and `aspect` describe the canvas. Bodies outside it come back as null. */
-  function draw(bodies: Body[], pixels: number, aspect: number, exposure: number): (Placed | null)[] {
+  function draw(bodies: Body[], pixels: number, aspect: number, sky: Backdrop, around: Surroundings): (Placed | null)[] {
+    const exposure = sky.exposure;
     if (!ready) setup();
     gl.bindFramebuffer(gl.FRAMEBUFFER, ms);
     gl.disable(gl.BLEND);
@@ -97,26 +110,33 @@ export function createVehiclePass(gl: WebGL2RenderingContext, noise: WebGLTextur
       const size: Vec2 = [w / k, h / k];
       const x = i * slot + 1;
 
+      const rot = orient(b.pitch, b.lean, b.roll);
+      const frame: Placement["frame"] = [at[0] - size[0] / 2, at[1] - size[1] / 2, size[0], size[1]];
+      const pl: Placement = { body: b, rot, frame, span: [y0, y1], exposure };
+      model?.castShadow(pl, sky);
       gl.bindFramebuffer(gl.FRAMEBUFFER, ms);
       gl.viewport(x, 1, w, h);
       gl.scissor(x - 1, 0, w + 2, h + 2);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      const L = b.light;
-      prog.mat3("uRot", orient(b.pitch, b.lean, b.roll));
-      prog.set("uBody", b.at[0], b.at[1], b.len, b.pivot);
-      prog.set("uFrame", at[0] - size[0] / 2, at[1] - size[1] / 2, size[0], size[1]);
-      prog.set("uDist", b.dist ?? 1.8);
-      prog.set("uKey", ...norm(L.key));
-      prog.set("uKeyCol", ...L.keyCol);
-      prog.set("uRim", ...norm(L.rim));
-      prog.set("uRimCol", ...L.rimCol);
-      prog.set("uSky", ...L.sky);
-      prog.set("uGround", ...L.ground);
-      prog.set("uBand", ...L.band);
-      prog.set("uUnder", ...L.under);
-      prog.set("uState", L.frost, b.part === "ship" ? SPLIT : 0, b.alpha ?? 1, exposure);
-      if (b.part !== "ship") gl.drawArrays(gl.TRIANGLES, ...mesh.booster);
-      if (b.part !== "booster") gl.drawArrays(gl.TRIANGLES, ...mesh.ship);
+      if (model) model.draw(pl, sky, around);
+      else {
+        const L = b.light;
+        prog.mat3("uRot", rot);
+        prog.set("uBody", b.at[0], b.at[1], b.len, b.pivot);
+        prog.set("uFrame", ...frame);
+        prog.set("uDist", b.dist ?? 1.8);
+        prog.set("uKey", ...norm(L.key));
+        prog.set("uKeyCol", ...L.keyCol);
+        prog.set("uRim", ...norm(L.rim));
+        prog.set("uRimCol", ...L.rimCol);
+        prog.set("uSky", ...L.sky);
+        prog.set("uGround", ...L.ground);
+        prog.set("uBand", ...L.band);
+        prog.set("uUnder", ...L.under);
+        prog.set("uState", L.frost, b.part === "ship" ? SPLIT : 0, b.alpha ?? 1, exposure);
+        if (b.part !== "ship") gl.drawArrays(gl.TRIANGLES, ...mesh.booster);
+        if (b.part !== "booster") gl.drawArrays(gl.TRIANGLES, ...mesh.ship);
+      }
 
       gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, resolved);
       gl.blitFramebuffer(x - 1, 0, x + w + 1, h + 2, x - 1, 0, x + w + 1, h + 2, gl.COLOR_BUFFER_BIT, gl.NEAREST);
@@ -128,5 +148,5 @@ export function createVehiclePass(gl: WebGL2RenderingContext, noise: WebGLTextur
     gl.disable(gl.SCISSOR_TEST);
     return placed;
   }
-  return { texture, draw };
+  return { texture, draw, load };
 }

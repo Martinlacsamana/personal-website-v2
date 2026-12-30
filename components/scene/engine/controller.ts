@@ -39,6 +39,7 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
   const assets = createAssets(renderer, light, {
     ready: request,
     globe: (s) => { earth = s === "night" ? 1 : 0; },
+    model: () => { if (fade >= 1 && lastFrame?.bodies?.length) crossfade(0.5); },
     fail,
   });
 

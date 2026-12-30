@@ -94,11 +94,11 @@ npm run capture   # in a second terminal
 
 ## How the scene works
 
-`components/scene/` holds a small WebGL2 renderer. Earth, sky, and smoke imagery is baked ahead of time into `public/scene/`. Each frame is one backdrop pass, a batch of stars, a few dozen sprites, and the vehicle, a low-poly mesh drawn in real time.
+`components/scene/` holds a small WebGL2 renderer. Earth, sky, and smoke imagery is baked ahead of time into `public/scene/`. Each frame is one backdrop pass, a batch of stars, a few dozen sprites, and the vehicle, a 3D model drawn in real time.
 
 - `phases.ts` names the points in each journey. Sections mark themselves with `beat()`, or `stretch()` for a pinned span, so the scene stays aligned when content grows.
 - `engine/flight.ts`, `engine/night.ts`, and `engine/lost.ts` direct the home, About, and 404 scenes.
-- `engine/mesh.ts` builds the vehicle that the home and 404 pages share, and `engine/vehicle.ts` draws it.
+- `engine/vehicle.ts` draws the vehicle that the home and 404 pages share. `engine/model.ts` loads `vehicle.glb` (or `vehicle-light.glb` on phones) once the scene is up, and the mesh in `engine/mesh.ts` stands in until then. `python3 scripts/vehicle/build.py public/scene` rebuilds both models.
 - `engine/controller.ts` runs the frame loop and smooths scrolling. `engine/assets.ts` loads textures and `engine/quality.ts` adapts resolution to the device. Add `?quality=0` through `?quality=3` to the URL to pin a tier, or `?textures=large` to force the desktop textures.
 
 After replacing a file in `public/scene/`, bump `ASSET_VERSION` in `engine/assets.ts`. The layouts of the smoke and cloud atlases are described in `engine/parts.ts`.
