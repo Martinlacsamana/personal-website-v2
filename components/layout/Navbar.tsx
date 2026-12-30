@@ -16,10 +16,18 @@ const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 const SCROLL_ENTER = 40;
 const SCROLL_LEAVE = 20;
 
+// Next.js 16 keeps the scroll position when a link targets the current page.
+function scrollTopIfCurrent(href: string) {
+  return () => {
+    if (window.location.pathname === href) window.scrollTo({ top: 0, behavior: "instant" });
+  };
+}
+
 function HomeLink({ pill }: { pill: boolean }) {
   return (
     <Link
       href="/"
+      onNavigate={scrollTopIfCurrent("/")}
       className={clsx(
         "btn btn-ghost transition-opacity",
         pill ? "h-auto min-h-0 px-2 py-0.5 hover:opacity-80" : "whitespace-nowrap text-xl/6 font-light",
@@ -63,7 +71,7 @@ export default function Navbar() {
           <div className="flex flex-1 justify-end whitespace-nowrap font-extralight">
             <ul className={clsx("menu menu-horizontal px-1", pill && "menu-sm py-0")}>
               <li tabIndex={0} className="rounded-lg hover:bg-foreground/10">
-                <Link href="/background">About Me</Link>
+                <Link href="/background" onNavigate={scrollTopIfCurrent("/background")}>About Me</Link>
               </li>
               <LinksMenu pill={pill} />
             </ul>
