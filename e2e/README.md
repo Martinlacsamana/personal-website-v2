@@ -57,7 +57,7 @@ Every spec runs in three projects: `mobile` 390x844, `tablet` 820x1180, `desktop
 
 Import from `../support/harness`.
 
-- `test`, `expect`: Playwright with a controlled clock (2026-07-01), seeded `Math.random`, and stubbed external network. Known external images come from `support/fixtures/`, unknown ones get a generated placeholder, and external links open a stub page.
+- `test`, `expect`: Playwright with a controlled clock (2026-07-01), seeded `Math.random`, and stubbed external network. Known external images come from `support/fixtures/`, unknown ones get a generated placeholder, and external links open a stub page. Optimized local images come from `support/fixtures/local/`, recorded with the Next.js 14 encoder the baseline used.
 - `settle(page)`: waits for fonts and images and plays entrance animations to the end. The first call on a page scrolls through it to trigger scroll reveals and then restores the scroll position. Later calls stay in place.
 - `snap(page, name, target?)`: compares the full page, or one locator, with the baseline. Calls `settle` if needed and lets in-flight transitions finish. Names must be unique within an area.
 - `snapViewport(page, name)`: same as `snap` for the visible viewport only. Prefer it for hover states and fixed or sticky elements, which a full-page capture repositions when the page is scrolled.
