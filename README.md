@@ -76,6 +76,7 @@ Add an entry to `content/accomplishments.ts`. Only `id`, `kind`, and `title` are
 
 - `kind: "photo"` fills the tile with the picture behind the text. `focus` keeps the subject in frame.
 - `video` adds a link to watch. With `embed: true`, a YouTube video plays inside the tile and `image` becomes its poster. Nothing loads from YouTube until the visitor presses play.
+- `motif` picks drawn, animated artwork when there is no `image`: `audience`, `court`, `table`, `constellation`, `traces`, `bloom`, `laurel`, `frames`, or `home`. Add new ones in `components/home/Motif.tsx`.
 - `featured` gives an entry two columns. `aside: true` sets a lighter, personal moment in the serif.
 
 ### Add writing

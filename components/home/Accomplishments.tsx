@@ -12,6 +12,7 @@ import type { ExternalLink, WorkImage } from "@/content/types";
 import { mosaic } from "@/lib/mosaic";
 import { youtubeId } from "@/lib/video";
 import { Figure, Mosaic, VideoEmbed } from "./Mosaic";
+import { Motif } from "./Motif";
 
 function More({ link, about }: { link: ExternalLink; about: string }) {
   const inner = <><span className="link-text">{link.label}</span><span className="sr-only">: {about}</span></>;
@@ -24,15 +25,16 @@ const Fill = ({ image, sizes }: { image: WorkImage; sizes: string }) => (
 );
 
 function Tile({ item }: { item: Accomplishment }) {
-  const { kind, title, text, stats, image, video, aside, featured } = item;
+  const { kind, title, text, stats, image, motif, video, aside, featured } = item;
   const sizes = featured ? "(min-width: 1024px) 50vw, 100vw" : "(min-width: 1024px) 30vw, (min-width: 640px) 50vw, 100vw";
   const embed = video?.embed ? youtubeId(video.url) : null;
   const links = [video && !embed ? { label: video.label ?? "Watch video", href: video.url } : null, item.link ?? null].filter((l) => l !== null);
-  const look = embed ? "video" : image ? image.kind : aside ? "aside" : stats?.length ? "figure" : "plain";
+  const look = embed ? "video" : image ? image.kind : motif ? "motif" : aside ? "aside" : stats?.length ? "figure" : "plain";
   return (
-    <article className={`feat ${links.length ? "group" : ""}`} data-look={look} data-linked={links.length === 1 && !embed ? "" : undefined}>
+    <article className={`feat ${links.length ? "group" : ""}`} data-look={look} data-tone={look === "motif" ? motif : undefined} data-linked={links.length === 1 && !embed ? "" : undefined}>
       {embed && <VideoEmbed id={embed} title={title}>{image && <Fill image={image} sizes={sizes} />}</VideoEmbed>}
       {(look === "artwork" || look === "photo") && image && <Fill image={image} sizes={sizes} />}
+      {look === "motif" && motif && <Motif name={motif} />}
       {look === "screenshot" && <Media image={image} sizes={sizes} className="feat-shot" />}
       <div className="feat-body">
         <p className="label">{kind}</p>
