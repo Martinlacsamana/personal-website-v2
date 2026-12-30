@@ -1,0 +1,19 @@
+.watermark {
+  font-size: 350px;
+  font-weight: theme("fontWeight.semibold");
+  letter-spacing: theme("letterSpacing.tight");
+  color: theme("colors.surface.raised");
+  opacity: 0.2;
+  text-shadow:
+    -2px -1px 0 theme("colors.foreground / 40%"),
+    2px -1px 0 theme("colors.foreground / 60%"),
+    -1px 1px 0 theme("colors.foreground / 30%"),
+    1px 1px 0 theme("colors.foreground / 30%");
+  mask-image: linear-gradient(to bottom, theme("colors.foreground") 50%, transparent 75%);
+}
+
+@media (min-width: theme("screens.md")) {
+  .watermark {
+    font-size: 450px;
+  }
+}
