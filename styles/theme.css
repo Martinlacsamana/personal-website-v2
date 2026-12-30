@@ -1,9 +1,9 @@
 /*
  * Design tokens on top of Tailwind's default scales.
  * Values are literal so the generated CSS matches the original site exactly.
- * `static` keeps every token available to CSS modules.
+ * `inline` emits literal colors in utilities; `static` keeps every token available to CSS modules.
  */
-@theme static {
+@theme inline static {
   /* Closed palette: only these tokens and daisyUI theme colors compile. */
   --color-*: initial;
 
