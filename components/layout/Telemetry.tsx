@@ -38,8 +38,8 @@ function Readout() {
   }), []);
   const start = telemetry(0);
   return (
-    <p className="readout label flex items-center gap-4 tabular-nums" data-hidden={hidden} aria-hidden="true">
-      <span className="relative hidden h-px w-24 bg-line-strong sm:block"><span ref={bar} className="absolute inset-0 origin-left scale-x-0 bg-ink" /></span>
+    <p className="readout chip label flex items-center gap-4 tabular-nums" data-hidden={hidden} aria-hidden="true">
+      <span className="relative hidden h-px w-16 bg-line-strong sm:block"><span ref={bar} className="absolute inset-0 origin-left scale-x-0 bg-ink" /></span>
       <span className="w-16"><span ref={alt}>{start.altitude}</span> km</span>
       <span ref={phase} className="text-ink">{start.phase}</span>
     </p>
@@ -53,7 +53,7 @@ export function Telemetry() {
   const known = flight || path === "/background";
   return (
     <div className={`telemetry ${flight ? "" : "max-md:hidden"}`}>
-      <div className="shell flex min-h-14 items-center justify-between gap-4 lane:justify-end lane:gap-10">
+      <div className="shell flex min-h-14 items-center justify-between gap-4 lane:justify-end lane:gap-3">
         {flight ? <Readout /> : !known ? <p className="label truncate" aria-hidden="true">No signal · {decodeSafe(path)}</p> : <span />}
         <MotionToggle className="max-md:hidden" />
       </div>

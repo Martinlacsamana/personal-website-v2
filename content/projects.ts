@@ -37,7 +37,7 @@ export const projects: Project[] = [
     links: [
       { kind: "code", href: "https://github.com/Martinlacsamana/interview-prep-assistant" },
     ],
-    image: { src: "/images/interview-prep.webp", alt: "Frosted glass chat bubbles holding code brackets", width: 1152, height: 864, kind: "artwork" },
+    image: { src: "/images/interview-exchange.webp", alt: "Two bursts of light reaching toward each other", width: 1152, height: 864, kind: "artwork" },
   },
   {
     id: "patent-analyzer",
@@ -60,7 +60,7 @@ export const projects: Project[] = [
     links: [
       { kind: "code", href: "https://github.com/Martinlacsamana/learning-log" },
     ],
-    image: { src: "/images/commit-analyzer.webp", alt: "Grid of tiles with a branching line of light", width: 1152, height: 864, kind: "artwork" },
+    image: { src: "/images/commit-branches.webp", alt: "Strands of light branching apart and merging again", width: 1152, height: 864, kind: "artwork" },
   },
   {
     id: "learnify",

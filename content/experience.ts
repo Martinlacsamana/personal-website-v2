@@ -9,7 +9,13 @@ export type Role = {
   /** Leave out for a current role. */
   end?: Period;
   /** One standout result from this role. */
-  highlight?: string;
+  highlight?: Highlight;
+};
+
+export type Highlight = {
+  text: string;
+  /** Figures worth setting large, for example { value: "3k", label: "live viewers" }. */
+  stats?: { value: string; label: string }[];
 };
 
 type Company = {
@@ -98,11 +104,17 @@ export const experience: Experience[] = [
         title: "Field Engineer",
         start: "2026-08",
         end: "2026-11",
-        highlight: "Led a Grok Bot 101 session with 3k viewers live and 114k views on YouTube.",
+        highlight: {
+          text: "Led a Grok Bot 101 session.",
+          stats: [
+            { value: "3k", label: "live viewers" },
+            { value: "114k", label: "views on YouTube" },
+          ],
+        },
       },
       { title: "Field Engineer II", start: "2026-11" },
     ],
     summary: ["Enabling teams to move faster and more reliably with AI."],
-    image: { src: "/images/spacex.webp", alt: "Long exposure of a launch arcing across a twilight sky", width: 1280, height: 720, kind: "artwork", focus: "50% 40%" },
+    image: { src: "/images/spacex-launch.webp", alt: "Long exposure of a launch arcing over the ocean at twilight", width: 1280, height: 720, kind: "artwork", focus: "45% 50%" },
   },
 ];
