@@ -19,7 +19,15 @@ export const cardTexts = [
   'Offering to hold the door',
 ];
 
+export const cardEmojis = ['✨', '🎁', '🚪'];
+
 export const card = (page: Page, index: number) => page.getByText(cardTexts[index]);
+
+/** Content spanning a card, used to frame captures of it. */
+export const cardContent = (page: Page, index: number) => [
+  page.getByText(cardEmojis[index]),
+  card(page, index),
+];
 
 export const familyPhoto = (page: Page) => page.getByRole('img', { name: 'Family journey' });
 
@@ -93,4 +101,71 @@ export async function box(target: Locator) {
 export async function center(target: Locator) {
   const rect = await box(target);
   return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+}
+
+/** Keeps crops clear of the sticky navbar. */
+const NAVBAR_CLEARANCE = 80;
+
+/**
+ * An invisible frame around the given elements, used only to crop a capture.
+ * It includes surrounding glow and does not depend on wrapper markup.
+ */
+export async function region(
+  page: Page,
+  targets: Locator[],
+  padding = 80,
+  paddingBottom = padding,
+): Promise<Locator> {
+  const rects = await Promise.all(targets.map(box));
+  const viewport = page.viewportSize() ?? { width: 0, height: 0 };
+  const left = Math.max(0, Math.floor(Math.min(...rects.map((r) => r.x)) - padding));
+  const top = Math.max(NAVBAR_CLEARANCE, Math.floor(Math.min(...rects.map((r) => r.y)) - padding));
+  const right = Math.min(
+    viewport.width,
+    Math.ceil(Math.max(...rects.map((r) => r.x + r.width)) + padding),
+  );
+  const bottom = Math.min(
+    viewport.height,
+    Math.ceil(Math.max(...rects.map((r) => r.y + r.height)) + paddingBottom),
+  );
+  await page.evaluate(
+    ([left, top, width, height]) => {
+      document.querySelector('[data-e2e-region]')?.remove();
+      const frame = document.createElement('div');
+      frame.setAttribute('data-e2e-region', '');
+      frame.setAttribute('aria-hidden', 'true');
+      Object.assign(frame.style, {
+        position: 'fixed',
+        pointerEvents: 'none',
+        left: `${left}px`,
+        top: `${top}px`,
+        width: `${width}px`,
+        height: `${height}px`,
+      });
+      document.body.append(frame);
+    },
+    [left, top, right - left, bottom - top],
+  );
+  return page.locator('[data-e2e-region]');
+}
+
+export async function hover(page: Page, target: Locator) {
+  const { x, y } = await center(target);
+  await page.mouse.move(x, y);
+}
+
+/** Wait until smooth scrolling has stopped. */
+export async function waitForScrollEnd(page: Page) {
+  let last = -1;
+  await expect
+    .poll(
+      async () => {
+        const now = await page.evaluate(() => window.scrollY);
+        const stopped = now === last;
+        last = now;
+        return stopped;
+      },
+      { intervals: [250] },
+    )
+    .toBe(true);
 }

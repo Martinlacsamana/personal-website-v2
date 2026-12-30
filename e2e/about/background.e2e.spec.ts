@@ -2,6 +2,7 @@ import { expect, test } from '../support/harness';
 import {
   box,
   card,
+  cardEmojis,
   cardTexts,
   center,
   childhoodPhoto,
@@ -15,6 +16,7 @@ import {
   rootsHeading,
   scrollArrow,
   visibleOpacity,
+  waitForScrollEnd,
 } from './helpers';
 
 test.beforeEach(async ({ page }) => {
@@ -53,10 +55,10 @@ test('reveals every section in reading order while scrolling', async ({ page }) 
 test('shows the three cards and both photos', async ({ page, viewport }) => {
   const wide = (viewport?.width ?? 0) >= 768;
 
-  await expect(page.getByText('✨')).toBeAttached();
-  await expect(page.getByText('🎁')).toBeAttached();
-  await expect(page.getByText('🚪')).toBeAttached();
-  for (const index of cardTexts.keys()) await expectRevealed(card(page, index));
+  for (const index of cardTexts.keys()) {
+    await expectRevealed(card(page, index));
+    await expect(page.getByText(cardEmojis[index])).toBeVisible();
+  }
 
   const [first, second] = [await box(card(page, 0)), await box(card(page, 1))];
   if (wide) expect(second.x).toBeGreaterThan(first.x + first.width);
@@ -84,13 +86,14 @@ test('down arrow scrolls to the intro, and the hero replays on return', async ({
   await page.mouse.click(arrow.x, arrow.y);
 
   await expect(intro(page)).toBeInViewport({ ratio: 1 });
+  await waitForScrollEnd(page);
   await expect.poll(() => visibleOpacity(intro(page))).toBe(1);
-  await expect.poll(async () => (await box(intro(page))).y).toBeLessThan(300);
-  expect((await box(intro(page))).y).toBeGreaterThan(100);
+  const { y } = await box(intro(page));
+  expect(y).toBeGreaterThan(150);
+  expect(y).toBeLessThan(260);
 
   // The hero resets once it leaves the viewport.
   await expect.poll(() => visibleOpacity(hero(page))).toBe(0.5);
-  await jumpTo(quote(page));
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await expect.poll(() => visibleOpacity(hero(page))).toBe(1);
   expect(await visibleOpacity(intro(page))).toBe(1);
