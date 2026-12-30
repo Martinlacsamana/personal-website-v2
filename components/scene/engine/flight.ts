@@ -16,8 +16,8 @@ const K = {
   pitch: [[0, 0], [0.03, 0.01], [0.12, 0.12], [0.22, 0.3], [0.3, 0.45], [0.42, 0.65], [0.55, 0.95], [0.75, 1.2], [1, 1.4]],
   height: [[0.1, 0.14], [0.22, 0.2], [0.3, 0.24], [0.42, 0.2], [0.54, -0.08], [0.7, 0.24], [0.8, 0.0], [0.9, 0.14]],
   drift: [[0.1, -0.05], [0.3, 0.1], [0.42, 0.12], [0.54, -0.15], [0.7, 0.18], [0.8, -0.12], [0.9, 0.05]],
-  size: [[0, 1], [0.12, 0.95], [0.3, 0.85], [0.42, 0.9], [0.56, 1.45], [0.9, 1.5], [1, 2.2]],
-  roll: [[0, 2.0], [0.1, 2.0], [0.3, 2.6], [0.5, 3.4], [0.7, 5.2], [0.9, 7.0], [1, 8.2]],
+  size: [[0, 1], [0.12, 0.95], [0.3, 0.85], [0.42, 0.9], [0.56, 1.45], [0.9, 1.5], [1, 2.7]],
+  roll: [[0, 2.0], [0.1, 2.0], [0.3, 2.6], [0.5, 3.4], [0.7, 5.2], [0.9, 7.0], [1, 8.6]],
   // Lighting of the Earth: afterglow, daylight, night, then sunrise.
   reach: [[0.2, 1.0], [0.3, 1.1], [0.55, 1.8], [0.68, 1.4], [0.78, 0.7], [0.9, 0.6], [1, 0.9]],
   depth: [[0.2, 0.12], [0.3, 0.16], [0.45, 0.3], [0.56, 0.9], [0.68, 0.8], [0.78, 0.3], [0.9, 0.06], [1, 0.14]],
@@ -132,8 +132,8 @@ export function flight({ progress: f, time, age, earth }: Input, st: Stage): Fra
     const len = mix(size, base * track(K.size, f), go);
     let x = mix(start[0], laneX + track(K.drift, f) * laneW, go);
     let y = mix(start[1], track(K.height, f), go);
-    x = mix(x, laneX - laneW * 0.08, end);
-    y = mix(y, limbY + 0.22, end) + Math.sin(time * 0.5) * 0.004 * smooth(0.75, 0.9, f);
+    x = mix(x, laneX - laneW * 0.2, end);
+    y = mix(y, limbY + 0.25, end) + Math.sin(time * 0.5) * 0.004 * smooth(0.75, 0.9, f);
     c = { at: [x, y], pivot, len, pitch: track(K.pitch, f), roll, lean, bloom: 4, scrim: 0.85 * smooth(0.04, 0.1, f) };
     b.shade = [st.contentRight, 0.8 * smooth(0.03, 0.1, f) * (1 - 0.6 * end)];
     decks(out, front, (f - 0.05) / 0.2, st.aspect, 0.9);

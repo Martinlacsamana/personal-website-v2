@@ -84,7 +84,7 @@ export const LIGHT = {
     sky: [0.05, 0.06, 0.1], ground: [0.05, 0.05, 0.07], band: [0.15, 0.22, 0.4], under: [0, 0, 0], frost: 0,
   },
   dawn: {
-    key: [0.35, -0.85, -0.35], keyCol: [3.2, 2.1, 1.3], rim: [0.3, -1, -0.3], rimCol: [3.5, 2.0, 1.0],
+    key: [0.5, -0.7, 0.1], keyCol: [3.2, 2.1, 1.3], rim: [0.3, -1, -0.3], rimCol: [3.5, 2.0, 1.0],
     sky: [0.07, 0.08, 0.13], ground: [0.16, 0.12, 0.12], band: [1.0, 0.55, 0.3], under: [0, 0, 0], frost: 0,
   },
 } satisfies Record<string, Lighting>;
