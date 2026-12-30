@@ -1,4 +1,3 @@
-"use client"
 import React from "react"
 import Hero from "@/components/about/Hero"
 import PersonalityIntro from "@/components/about/PersonalityIntro"
