@@ -1,12 +1,12 @@
 "use client";
 
+import { MEALS_EXPERIENCE_ID } from "../anchors";
 import styles from "./MealsCallout.module.css";
 
-const TARGET_ID = "SuperlativeSS";
 const SCROLL_OFFSET_PX = -180;
 
 function scrollToTarget() {
-  const target = document.getElementById(TARGET_ID);
+  const target = document.getElementById(MEALS_EXPERIENCE_ID);
   if (!target) return;
   const top = target.getBoundingClientRect().top + window.scrollY + SCROLL_OFFSET_PX;
   window.scrollTo({ top, behavior: "smooth" });
