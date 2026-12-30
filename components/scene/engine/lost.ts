@@ -6,14 +6,14 @@ import { backdrop, type Input, type Stage } from "./shot";
 import type { Body, Lighting } from "./vehicle";
 
 /** One sun, off the upper left, lights both the ship and the far-off Earth. */
-const SUN: Vec3 = [-0.75, 0.6, 0.3];
+const SUN: Vec3 = [-0.6, 0.75, 0.35];
 const LIGHT: Lighting = {
-  key: SUN, keyCol: [2.6, 2.45, 2.3], rim: [0.8, -0.4, -0.45], rimCol: [0.25, 0.35, 0.6],
-  sky: [0.07, 0.075, 0.09], ground: [0.008, 0.01, 0.016], band: [0.35, 0.36, 0.42], under: [0, 0, 0], frost: 0,
+  key: SUN, keyCol: [2.4, 2.3, 2.2], rim: [0.8, -0.4, -0.45], rimCol: [0.18, 0.24, 0.38],
+  sky: [0.05, 0.055, 0.07], ground: [0.012, 0.014, 0.02], band: [0.7, 0.66, 0.64], under: [0, 0, 0], frost: 0,
 };
 
 const rand = random(21);
-const ICE = Array.from({ length: 40 }, () => [rand(), rand(), rand(), rand()]);
+const ICE = Array.from({ length: 36 }, (_, i) => [((i % 6) + rand()) / 6, (Math.floor(i / 6) + rand()) / 6, rand(), rand()]);
 
 export function lost({ time, age, pointer, homeward, depart }: Input, st: Stage): Frame {
   const b = backdrop();
@@ -34,7 +34,7 @@ export function lost({ time, age, pointer, homeward, depart }: Input, st: Stage)
   b.shift = [-0.3 + time * 0.003 + pointer[0] * 0.015, 0.2 + pointer[1] * 0.015];
   b.stars = [1, 0];
   b.exposure = mix(0.3, 1, easeOut(age / 1.8));
-  b.glare = [-half - 0.12, 0.55, 0.9, 0.8];
+  b.glare = [-half - 0.1, 0.6, 1.3, 0.8];
 
   // Earth waits far across the frame.
   const home: Vec2 = st.stacked ? [-half * 0.55, 0.33] : [-half * 0.62, 0.27];
@@ -55,8 +55,8 @@ export function lost({ time, age, pointer, homeward, depart }: Input, st: Stage)
 
   // The ship, close enough to be cropped by the frame.
   const room = 0.45 - st.heroTop;
-  const shipLen = st.stacked ? Math.min(room * 1.05, st.aspect * 1.25) : Math.min(0.95, half * 1.15);
-  const rest: Vec2 = st.stacked ? [half * 0.22, st.heroTop + room * 0.5] : [Math.max(half * 0.42, st.heroRight + 0.3), -0.02];
+  const shipLen = st.stacked ? Math.min(room * 0.95, st.aspect * 1.1) : Math.min(0.88, half * 1.05);
+  const rest: Vec2 = st.stacked ? [half * 0.15, st.heroTop + room * 0.45] : [Math.max(half * 0.42, st.heroRight + 0.3), -0.02];
   const drift: Vec2 = [rest[0] + Math.sin(time * 0.11) * 0.012 - pointer[0] * 0.02, rest[1] + Math.sin(time * 0.08 + 1) * 0.012 - pointer[1] * 0.015];
 
   const tumble = (st.stacked ? 0.6 : 0.75) + Math.sin(time * 0.05) * 0.3;
@@ -70,7 +70,7 @@ export function lost({ time, age, pointer, homeward, depart }: Input, st: Stage)
     at: [mix(drift[0], earth[0], travel * 0.95), mix(drift[1], earth[1], travel * 0.95)],
     len: (shipLen / 0.43) * scale, pitch,
     // Mostly the steel flank, with the shield edge swinging through.
-    roll: mix(2.3 + Math.sin(time * 0.07) * 0.9, 2.2, turn),
+    roll: mix(2.1 + Math.sin(time * 0.07) * 0.8, 2.2, turn),
     lean: mix(0.3 + Math.sin(time * 0.06 + 2) * 0.35, -0.9 * smooth(0, 0.5, go), turn),
     alpha: 1 - smooth(0.85, 1, go),
     light: { ...LIGHT, under: [0.6 * burn, 0.7 * burn, 1.1 * burn] },

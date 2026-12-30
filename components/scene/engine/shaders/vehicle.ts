@@ -53,9 +53,11 @@ vec3 env(vec3 r, float rough) {
   float soft = 0.02 + rough * 0.45;
   vec3 c = mix(uGround, uSky * mix(1.4, 0.5, sat(r.y)), smoothstep(-soft, soft, r.y));
   c += uBand * exp(-abs(r.y - 0.02) / (0.04 + rough * 0.35));
-  // Broad secondary sources keep the cylinder reading as round and give the steel something to mirror.
+  // Structured surroundings give the steel something to mirror.
   c += uSky * 3.0 * smoothstep(0.6 - soft, 0.95, dot(r, normalize(vec3(0.75, 0.3, -0.55))));
-  c += uSky * 1.6 * smoothstep(0.75 - soft, 1.0, dot(r, normalize(vec3(-0.5, -0.2, 0.85))));
+  float az = atan(r.x, r.z);
+  float strips = smoothstep(0.55 - soft, 0.75, sin(az * 3.0 + r.y * 1.5) * 0.5 + 0.5) * (1.0 - smoothstep(0.3, 0.8, abs(r.y)));
+  c += uSky * 1.8 * strips;
   float k = sat(dot(r, uKey));
   c += uKeyCol * (pow(k, mix(600.0, 14.0, rough)) * mix(16.0, 1.4, rough) + pow(k, 6.0) * 0.3);
   c += uRimCol * pow(sat(dot(r, uRim)), mix(40.0, 6.0, rough)) * 1.4;
@@ -87,7 +89,7 @@ void main() {
   float metal = 1.0, rough = 0.2, brushed = 0.0;
 
   if (vMat < 0.5) {
-    float ringF = y * 62.0;
+    float ringF = y * 66.0;
     float ring = floor(ringF), inRing = fract(ringF);
     float segF = turn * 6.0 + ring * 0.37;
     float panel = hash(vec2(ring, mod(floor(segF), 6.0)));
@@ -97,11 +99,12 @@ void main() {
     float streak = texture(uNoise, vec2(turn * 6.0, y * 1.2)).r;
     float blotch = texture(uNoise, vec2(turn * 2.0, y * 4.0) + 0.4).g;
     float brush = texture(uNoise, vec2(turn * 1.0, y * 60.0)).b;
-    rough = 0.1 + 0.06 * panel * detail + 0.12 * blotch + 0.1 * (brush - 0.5) * fine;
-    albedo *= 0.97 + 0.04 * panel * detail - 0.2 * seam;
+    rough = 0.12 + 0.08 * panel * detail + 0.16 * blotch + 0.12 * (brush - 0.5) * fine;
+    albedo *= 0.95 + 0.07 * panel * detail - 0.16 * seam;
+    albedo *= 0.92 + 0.14 * streak;
     brushed = 1.0;
     // Each welded ring bulges slightly and sits a hair off true, which breaks up the reflections.
-    n = normalize(n + vAxis * ((panel - 0.5) * 0.015 + (inRing - 0.5) * 0.025 + (brush - 0.5) * 0.04 * fine + (blotch - 0.5) * 0.05) * detail);
+    n = normalize(n + vAxis * ((panel - 0.5) * 0.02 + (inRing - 0.5) * 0.02 + (brush - 0.5) * 0.05 * fine + (blotch - 0.5) * 0.08) * detail);
 
     float soot = (1.0 - smoothstep(0.0, 0.12, y - uState.y + (streak - 0.5) * 0.12)) * 0.85;
     if (y < SPLIT) {
@@ -116,19 +119,20 @@ void main() {
       metal -= vents * 0.5;
     } else {
       // Re-entry scorching along the steel beside the shield.
-      float scorch = smoothstep(-0.6, 0.3, cos(ang)) * (0.25 + 0.5 * smoothstep(0.3, 0.8, streak));
+      float scorch = smoothstep(-0.7, 0.3, cos(ang)) * (0.3 + 0.6 * smoothstep(0.3, 0.8, streak)) ;
       soot = max(soot, scorch);
       vec3 t = hex(vec2(ang * 0.038, y) * 420.0);
-      float line = 0.28 - 1.6 * smoothstep(0.94, 0.995, y);
+      float line = 0.15 - 1.6 * smoothstep(0.94, 0.995, y);
       float shield = smoothstep(line - 0.015, line + 0.015, cos(ang));
       float tile = mix(1.0, (0.65 + 0.8 * hash(t.yz)) * mix(0.4, 1.0, smoothstep(0.0, 0.07, t.x)), fine);
-      albedo = mix(albedo, vec3(0.04, 0.041, 0.046) * tile, shield);
+      albedo = mix(albedo, vec3(0.022, 0.022, 0.025) * tile, shield);
       metal = mix(metal, 0.0, shield);
       rough = mix(rough, 0.45 + 0.2 * hash(t.zy) * fine, shield);
       brushed -= shield;
       soot *= 1.0 - shield;
     }
-    albedo = mix(albedo, albedo * vec3(0.32, 0.27, 0.24), soot);
+    soot = sat(soot);
+    albedo = mix(albedo, albedo * vec3(0.36, 0.28, 0.22), soot);
     rough += soot * 0.3;
     metal -= soot * 0.35;
   } else if (vMat < 1.5) {
@@ -137,7 +141,7 @@ void main() {
     float tile = mix(1.0, (0.65 + 0.8 * hash(t.yz)) * mix(0.4, 1.0, smoothstep(0.0, 0.07, t.x)), fine);
     float back = step(vLocalN.z, -0.5);
     float rib = mix(1.0, 0.7 + 0.3 * step(0.15, fract(y * 160.0)), fine);
-    albedo = mix(vec3(0.035, 0.035, 0.04) * tile, vec3(0.045, 0.045, 0.05) * rib, back);
+    albedo = mix(vec3(0.016, 0.016, 0.018) * tile, vec3(0.022, 0.022, 0.025) * rib, back);
     metal = 0.0;
     rough = mix(0.6, 0.45, back);
   } else if (vMat < 2.5) {

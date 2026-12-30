@@ -3,7 +3,6 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { flightProgress } from "@/components/scene/store";
 import { telemetry } from "@/components/scene/telemetry";
-import { isQuietRoute } from "@/lib/routes";
 import { MotionToggle } from "./MotionToggle";
 
 /** True while the readout would sit over page content or the closing shot. */
@@ -47,20 +46,13 @@ function Readout() {
 }
 
 export function Telemetry() {
-  const path = usePathname();
-  if (isQuietRoute(path)) return null;
-  const flight = path === "/";
-  const known = flight || path === "/background";
+  if (usePathname() !== "/") return null;
   return (
-    <div className={`telemetry ${flight ? "" : "max-md:hidden"}`}>
+    <div className="telemetry">
       <div className="shell flex min-h-14 items-center justify-between gap-4 lane:justify-end lane:gap-3">
-        {flight ? <Readout /> : !known ? <p className="label truncate" aria-hidden="true">No signal · {decodeSafe(path)}</p> : <span />}
+        <Readout />
         <MotionToggle className="max-md:hidden" />
       </div>
     </div>
   );
-}
-
-function decodeSafe(path: string) {
-  try { return decodeURIComponent(path); } catch { return path; }
 }

@@ -107,8 +107,8 @@ export function buildVehicle(): Mesh {
   for (const a of [0, Math.PI]) {
     const side = a ? -1 : 1;
     const flap = { offset: -0.006 * side, taper: 0.75, cant: -0.2 * side };
-    plate(a, [[RADIUS - 0.006, SPLIT + 0.006], [RADIUS + 0.03, SPLIT + 0.012], [RADIUS + 0.032, SPLIT + 0.02], [RADIUS + 0.032, SPLIT + 0.07], [RADIUS + 0.029, SPLIT + 0.078], [RADIUS - 0.006, SPLIT + 0.13]], 0.008, Material.flap, flap);
-    plate(a, [[0.02, 0.875], [0.053, 0.88], [0.055, 0.886], [0.052, 0.905], [0.016, 0.958]], 0.006, Material.flap, { ...flap, offset: -0.006 * side });
+    plate(a, [[RADIUS - 0.006, SPLIT + 0.008], [RADIUS + 0.024, SPLIT + 0.014], [RADIUS + 0.026, SPLIT + 0.02], [RADIUS + 0.026, SPLIT + 0.068], [RADIUS + 0.024, SPLIT + 0.075], [RADIUS - 0.006, SPLIT + 0.125]], 0.008, Material.flap, flap);
+    plate(a, [[0.02, 0.878], [0.049, 0.882], [0.051, 0.887], [0.049, 0.903], [0.016, 0.952]], 0.006, Material.flap, { ...flap, offset: -0.006 * side });
     // Hinge fairing along the root of the aft flap.
     const hx = Math.cos(a) * (RADIUS - 0.001), hz = -0.006;
     lathe([[0.002, SPLIT + 0.004], [0.005, SPLIT + 0.012], [0.005, SPLIT + 0.12], [0.001, SPLIT + 0.145]], Material.flap, 12, hx, hz);
