@@ -57,7 +57,7 @@ export type Accomplishment = {
 
 const honors = "https://www.nj.com/highschoolsports/2021/06/south-jersey-times-boys-tennis-postseason-honors-2021.html";
 
-/** In display order. The mosaic arranges any number of cards. */
+/** In display order, on every screen. */
 export const accomplishments: Accomplishment[] = [
   {
     id: "grok-bot-101",
@@ -155,7 +155,7 @@ export const accomplishments: Accomplishment[] = [
       {
         title: "My podcast, The Starting Chapter",
         text: "I started it in 2019, at 15, to give kids a platform to share their stories. I ran it, mixed it myself, and posted it on Instagram.",
-        image: { src: "/images/highlights/podcast-teaser.webp", alt: "Announcing The Starting Chapter podcast on camera in 2019", width: 1100, height: 580, kind: "photo", focus: "40% 25%" },
+        image: { src: "/images/highlights/podcast-teaser.webp", alt: "Announcing The Starting Chapter podcast on camera in 2019", width: 1100, height: 580, kind: "photo", focus: "42% 15%" },
         link: { label: "Watch the teaser", href: "https://www.linkedin.com/posts/martin-lacsamana_thecomeupteam2019-whatsyourstory-happyhustling-activity-6515748395083190272-tcxa" },
         more: {
           text: "“If you’re 15 or 60, it’s still your beginning chapter.”",
@@ -218,4 +218,15 @@ export const accomplishments: Accomplishment[] = [
       },
     ],
   },
+];
+
+/**
+ * How the cards sit on desktop. Each line is a row of 12 columns, and each number is a card's
+ * place in the list above. Repeat a number to widen a card or stretch it down. Keep the numbers
+ * in reading order. If the count stops matching the list, the cards flow in rows by themselves.
+ */
+export const desktopLayout: string[] = [
+  "1 1 1 1 1 1 2 2 2 2 2 2",
+  "3 3 3 3 4 4 4 4 5 5 5 5",
+  "3 3 3 3 6 6 6 6 6 7 7 7",
 ];

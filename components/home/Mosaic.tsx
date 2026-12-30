@@ -8,7 +8,7 @@ import { Arrow, Icon } from "@/components/ui/Icon";
 import { OutLink } from "@/components/ui/OutLink";
 import type { Accomplishment, CardImage, Chart } from "@/content/accomplishments";
 import { fullTitle, tucked } from "@/lib/highlights";
-import { FOLDED } from "@/lib/mosaic";
+import { FOLDED, LEAD } from "@/lib/mosaic";
 
 const FIGURE = /^(\D*)(\d[\d,]*(?:\.\d+)?)(.*)$/;
 
@@ -57,6 +57,20 @@ export function Figure({ value }: { value: string }) {
 type View = { kind: "video"; id: string; url: string; title: string } | { kind: "more"; card: Accomplishment };
 const ViewContext = createContext<(v: View) => void>(() => {});
 
+/** Grows large cards wherever they would not clearly outweigh the rest. */
+function keepLead(grid: HTMLElement) {
+  const cards = [...grid.querySelectorAll<HTMLElement>("[data-card]")];
+  const large = cards.filter((c) => c.querySelector('[data-size="large"]'));
+  const others = cards.filter((c) => !large.includes(c));
+  if (!large.length || !others.length) return;
+  grid.dataset.measuring = "";
+  cards.forEach((c) => c.style.removeProperty("--floor"));
+  const most = Math.max(...others.map((c) => c.offsetWidth * c.offsetHeight)) * LEAD;
+  const floors = large.map((c) => (c.offsetWidth * c.offsetHeight < most ? Math.ceil(most / c.offsetWidth) : 0));
+  large.forEach((c, i) => floors[i] && c.style.setProperty("--floor", `${floors[i]}px`));
+  delete grid.dataset.measuring;
+}
+
 /** Brings cards in as they scroll into view, folds long lists on phones, and hosts the shared viewer. */
 export function Mosaic({ count, style, children }: { count: number; style: CSSProperties; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
@@ -84,6 +98,21 @@ export function Mosaic({ count, style, children }: { count: number; style: CSSPr
     after.current = null;
     then?.();
   }, [open]);
+
+  useLayoutEffect(() => {
+    const grid = root.current!;
+    let width = -1;
+    const fit = () => {
+      if (grid.clientWidth === width) return;
+      width = grid.clientWidth;
+      keepLead(grid);
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(grid);
+    document.fonts.ready.then(() => grid.isConnected && keepLead(grid));
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     // A link to a folded card opens the list.
@@ -151,12 +180,28 @@ export function Mosaic({ count, style, children }: { count: number; style: CSSPr
   );
 }
 
-export function PlayButton({ id, url, title, children }: { id: string; url: string; title: string; children?: ReactNode }) {
+type Clip = { id: string; url: string; title: string };
+
+export function PlayButton({ id, url, title, label, children }: Clip & { label?: string; children?: ReactNode }) {
+  const show = use(ViewContext);
+  const text = label ?? (children ? null : title);
+  return (
+    <button type="button" className="card-play" aria-haspopup="dialog" aria-label={`${label ?? "Play video"}: ${title}`} onClick={() => show({ kind: "video", id, url, title })}>
+      {children}
+      <span className="play-badge"><Icon name="play" />{text && <span>{text}</span>}</span>
+    </button>
+  );
+}
+
+/** The clip's name under a title. It repeats the cover's action for pointers, so keyboards and screen readers meet it once. */
+export function PlayCaption({ id, url, title }: Clip) {
   const show = use(ViewContext);
   return (
-    <button type="button" className="card-play" aria-haspopup="dialog" aria-label={`Play video: ${title}`} onClick={() => show({ kind: "video", id, url, title })}>
-      {children}
-      <span className="play-badge"><Icon name="play" />{!children && <span>{title}</span>}</span>
+    <button type="button" className="card-caption" tabIndex={-1} aria-hidden="true" onClick={(e) => {
+      e.currentTarget.closest(".card")?.querySelector<HTMLElement>(".card-play")?.focus({ preventScroll: true });
+      show({ kind: "video", id, url, title });
+    }}>
+      <Icon name="play" /><span className="link-text">{title}</span>
     </button>
   );
 }

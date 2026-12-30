@@ -1,7 +1,8 @@
-import { accomplishments, type CardImage } from "@/content/accomplishments";
+import { accomplishments, desktopLayout, type CardImage } from "@/content/accomplishments";
 import { experience } from "@/content/experience";
 import { writing } from "@/content/writing";
 import { rolesOf } from "./experience";
+import { inOrder, sketch } from "./mosaic";
 import { youtubeId } from "./video";
 
 const POSITION = /^((\d+(\.\d+)?%|-?\d+(\.\d+)?(px|r?em)|left|right|top|bottom|center) ?){1,4}$/;
@@ -20,6 +21,11 @@ export function validateContent() {
     for (const r of roles) for (const d of [r.start, r.end]) {
       if (d !== undefined && !PERIOD.test(String(d))) problems.push(`experience.ts: "${job.id}" has an invalid date "${d}" (use 2027 or "2027-03")`);
     }
+  }
+  if (desktopLayout.length) {
+    const drawn = sketch(desktopLayout);
+    if (!drawn) problems.push("accomplishments.ts: `desktopLayout` needs rows of equal length, numbers from 1 up, and one rectangle per number");
+    else if (!inOrder(drawn.cells)) problems.push("accomplishments.ts: `desktopLayout` numbers must run left to right, top to bottom");
   }
   for (const a of accomplishments) {
     if (!a.highlights.length) problems.push(`accomplishments.ts: "${a.id}" has no highlights`);

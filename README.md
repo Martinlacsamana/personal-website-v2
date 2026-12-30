@@ -80,7 +80,8 @@ roles: [
 },
 ```
 
-- Change `size` to give a card more or less room. The mosaic arranges itself around any number of cards, keeping close to their order and tucking small cards in where they even out the columns. In a `large` card the other highlights are featured too.
+- Cards appear in the order you list them, on every screen. Change `size` to give a card more or less room. Every `large` card stays clearly bigger than the others, and in a `large` card the other highlights are featured too.
+- `desktopLayout` at the end of the file sketches the desktop arrangement. Each number is a card's place in the list. Repeat it across or down to stretch that card, and keep the numbers in reading order. When you add or remove a card, update the sketch or leave it: if the counts differ, the cards flow in rows by themselves.
 - Move a highlight from one card's list to another's to regroup, or start a new card with it.
 - Leave `label` off a lead figure when the title finishes the phrase, as in "12 pieces played".
 - `kind: "photo"` and `"artwork"` fill the frame. `"screenshot"` sets a capture or clipping on a lit stage. `focus` keeps the subject in frame, `credit` is listed under the mosaic, `contain` keeps a wordmark whole, and `inset` pins a second, smaller picture to the corner.

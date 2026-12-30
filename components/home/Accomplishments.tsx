@@ -5,13 +5,13 @@ import { beat, PHASES } from "@/components/scene/phases";
 import { Arrow } from "@/components/ui/Icon";
 import { OutLink } from "@/components/ui/OutLink";
 import { Section } from "@/components/ui/Section";
-import { accomplishments, type Accomplishment, type CardImage, type Highlight, type Stat } from "@/content/accomplishments";
+import { accomplishments, desktopLayout, type Accomplishment, type CardImage, type Highlight, type Stat } from "@/content/accomplishments";
 import { sections } from "@/content/intro";
 import type { ExternalLink } from "@/content/types";
-import { estimate, featured, fullTitle, hasMore, hasTucked } from "@/lib/highlights";
+import { featured, fullTitle, hasMore, hasTucked } from "@/lib/highlights";
 import { FOLDED, mosaic, pairs, type Cell } from "@/lib/mosaic";
 import { youtubeId } from "@/lib/video";
-import { Figure, MoreButton, Mosaic, PlayButton } from "./Mosaic";
+import { Figure, MoreButton, Mosaic, PlayButton, PlayCaption } from "./Mosaic";
 
 function More({ link, about }: { link: ExternalLink; about: string }) {
   const inner = <><span className="link-text">{link.label}</span><span className="sr-only">: {about}</span></>;
@@ -19,14 +19,11 @@ function More({ link, about }: { link: ExternalLink; about: string }) {
   return <OutLink href={link.href} className="link card-link">{inner}<Arrow dir="out" /></OutLink>;
 }
 
-/** Characters across a row of figures, so the row can be sized to fit on one line. */
-const span = (stats: Stat[]) => stats.reduce((n, s) => n + s.value.length, 0);
-
 const Stats = ({ stats }: { stats?: Stat[] }) =>
   stats?.length ? (
-    <dl className="card-stats" style={{ "--chars": span(stats) } as CSSProperties}>
+    <dl className="card-stats">
       {stats.map((s) => (
-        <div key={s.value + s.label} className="flex flex-col-reverse justify-end">
+        <div key={s.value + s.label}>
           <dt>{s.label}</dt>
           <dd className="display tabular-nums"><Figure value={s.value} /></dd>
         </div>
@@ -64,6 +61,24 @@ function Cover({ item, sizes, children }: { item: Highlight; sizes: string; chil
   );
 }
 
+/** A large card built around one video: the frame runs edge to edge and the figures sit in its dark lower band. */
+function Stage({ item, video, image, sizes, children }: { item: Highlight; video: NonNullable<ReturnType<typeof videoOf>>; image: CardImage; sizes: string; children: ReactNode }) {
+  return (
+    <div className="stage" style={{ "--ratio": (image.width / image.height).toFixed(3) } as CSSProperties}>
+      <PlayButton {...video} label="Play video">
+        <span className="stage-glow" aria-hidden="true"><Image src={image.src} alt="" fill sizes="8rem" /></span>
+        <span className="stage-frame"><Pic image={image} sizes={sizes} /></span>
+        {image.inset && <span className="stage-inset"><Pic image={image.inset} sizes="14rem" /></span>}
+      </PlayButton>
+      <div className="stage-copy">
+        {children}
+        {item.text && <p className="card-text">{item.text}</p>}
+        <Points points={item.points} />
+      </div>
+    </div>
+  );
+}
+
 function Entry({ item, big }: { item: Highlight; big: boolean }) {
   const video = videoOf(item);
   const { image, link, title } = item;
@@ -97,13 +112,22 @@ function Card({ card, sizes }: { card: Accomplishment; sizes: string }) {
   const title = <h4 className="card-title">{lead.title}</h4>;
   const figures = joined ? (
     <h4 className="card-stats">
-      <span className="flex flex-col">
+      <span className="card-joined">
         <span className="display card-figure tabular-nums"><Figure value={joined} /></span>{" "}
         <span className="card-title">{lead.title}</span>
       </span>
     </h4>
   ) : <Stats stats={lead.stats} />;
   const more = hasMore(card);
+  if (card.size === "large" && video && lead.image && !lead.link && !rest.length && !card.quote && !more) {
+    return (
+      <article id={lead.id} className="card" data-size={card.size} data-stage="" aria-labelledby={`${card.id}-theme`}>
+        <div className="card-inner">
+          <Stage item={lead} video={video} image={lead.image} sizes={sizes}>{theme}{figures}{!joined && title}</Stage>
+        </div>
+      </article>
+    );
+  }
   return (
     <article id={lead.id} className="card" data-size={card.size} data-featured={big || undefined} data-serif={card.serif || undefined} data-bare={covered ? undefined : ""} aria-labelledby={`${card.id}-theme`}>
       <div className="card-inner">
@@ -113,7 +137,7 @@ function Card({ card, sizes }: { card: Accomplishment; sizes: string }) {
             {!over && theme}
             {!over && figures}
             {!joined && title}
-            {video && !lead.title.includes(video.title) && <p className="card-caption">{video.title}</p>}
+            {video && !lead.title.includes(video.title) && <PlayCaption {...video} />}
             {lead.text && <p className="card-text">{lead.text}</p>}
             <Points points={lead.points} />
             {lead.link && <More link={lead.link} about={fullTitle(lead)} />}
@@ -132,28 +156,21 @@ function Card({ card, sizes }: { card: Accomplishment; sizes: string }) {
 }
 
 const area = (c: Cell) => `${c.row + 1} / ${c.col + 1} / span ${c.rows} / span ${c.cols}`;
-const sum = (xs: number[]) => xs.reduce((n, x) => n + x, 0);
-
 export function Accomplishments() {
   if (!accomplishments.length) return null;
-  const { cells, cols, rows, order } = mosaic(accomplishments.map(estimate));
-  // Cards render in the order they appear, so focus follows the layout.
-  const halves = pairs(order.map((i) => accomplishments[i].size));
-  const grid = {
-    "--cols": cols.map((c) => `minmax(0, ${c}fr)`).join(" "),
-    "--rows": rows.map((r) => `minmax(${(r / 16).toFixed(1)}cqi, auto)`).join(" "),
-  } as CSSProperties;
+  const kinds = accomplishments.map((a) => a.size);
+  const { cells, cols } = mosaic(kinds, desktopLayout);
+  const halves = pairs(kinds);
   const credits = [...new Set(accomplishments.flatMap((a) => a.highlights.map((h) => h.image?.credit)).filter(Boolean))];
   return (
     <Section id="accomplishments" wide {...sections.accomplishments} {...beat(PHASES.cutoff)}>
-      <Mosaic count={accomplishments.length} style={grid}>
-        {order.map((i, n) => {
-          const a = accomplishments[i], c = cells[i];
-          const share = (sum(cols.slice(c.col, c.col + c.cols)) / sum(cols)) * (a.size === "small" ? 0.45 : 0.92);
-          const sizes = `(min-width: 1060px) ${Math.ceil(share * 100)}vw, (min-width: 700px) ${halves[n].cols === 2 ? 100 : 50}vw, 100vw`;
+      <Mosaic count={accomplishments.length} style={{ "--cols": cols } as CSSProperties}>
+        {accomplishments.map((a, i) => {
+          const share = (cells[i].cols / cols) * (a.size === "small" ? 0.45 : 1);
+          const sizes = `(min-width: 1100px) ${Math.ceil(share * 100)}vw, (min-width: 700px) ${halves[i].cols === 2 ? 100 : 50}vw, 100vw`;
           return (
-            <div key={a.id} id={a.id} tabIndex={-1} data-card={n} data-fold={n >= FOLDED || undefined}
-              style={{ "--area": area(c), "--half": area(halves[n]) } as CSSProperties}>
+            <div key={a.id} id={a.id} tabIndex={-1} data-card={i} data-fold={i >= FOLDED || undefined}
+              style={{ "--area": area(cells[i]), "--half": area(halves[i]) } as CSSProperties}>
               <Card card={a} sizes={sizes} />
             </div>
           );

@@ -1,11 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { accomplishments } from "../content/accomplishments";
+import { accomplishments, desktopLayout } from "../content/accomplishments";
 import { experience } from "../content/experience";
 import { impact, navLabels } from "../content/intro";
 import { site } from "../content/site";
 import { writing } from "../content/writing";
-import { FOLDED, mosaic, pairs, type CardSize } from "../lib/mosaic";
+import { fills, FOLDED, inOrder, mosaic, pairs, sketch, type CardSize } from "../lib/mosaic";
 import { youtubeId } from "../lib/video";
 
 const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64");
@@ -293,21 +293,107 @@ test("extra detail opens in the viewer and is accessible", async ({ page }) => {
   await expect(page).toHaveURL(/\/$/);
 });
 
-test("the mosaic fills its area for any number of cards", () => {
-  test.skip(isMobile());
-  const sizes: CardSize[] = ["large", "medium", "medium", "small", "large", "small", "medium"];
-  for (const n of [1, 5, 7, 11, 16, 24]) {
-    const tall = { large: 600, medium: 500, small: 220 };
-    const { cells, cols, rows, order } = mosaic(Array.from({ length: n }, (_, i) => {
-      const size = sizes[i % sizes.length];
-      return { size, min: 340, height: () => tall[size] + (i % 3) * 40 };
-    }));
-    expect(cells).toHaveLength(n);
-    expect([...order].sort((a, b) => a - b)).toEqual(cells.map((_, i) => i));
-    const grid = rows.map(() => cols.map(() => 0));
-    for (const c of cells) for (let r = c.row; r < c.row + c.rows; r++) for (let k = c.col; k < c.col + c.cols; k++) grid[r][k]++;
-    expect(grid.flat().every((v) => v === 1)).toBe(true);
-    const halves = pairs(Array.from({ length: n }, (_, i) => sizes[i % sizes.length]));
-    expect(halves.reduce((a, c) => a + c.cols * c.rows, 0)).toBe(2 * Math.max(...halves.map((c) => c.row + c.rows)));
+const widths = () => (isMobile() ? [320, 360, 390, 430, 600] : [720, 820, 1024, 1100, 1280, 1440, 1920, 2560]);
+
+/** Opens every card and returns their boxes in page order. */
+async function openMosaic(page: Page) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const more = page.locator(".mosaic-more button");
+  if (await more.isVisible()) await more.click();
+  await page.evaluate(() => document.fonts.ready);
+}
+
+const boxes = (page: Page) => page.locator("#mosaic [data-card]").evaluateAll((els) => els.map((el) => {
+  const { left, top, right, bottom, width, height } = el.getBoundingClientRect();
+  return { id: el.id, size: el.querySelector<HTMLElement>(".card")!.dataset.size, left, top, right, bottom, width, area: width * height };
+}));
+
+async function atWidth(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  return boxes(page);
+}
+
+test("Grok Bot 101 is clearly one of the two largest cards at every width", async ({ page }) => {
+  test.skip(accomplishments.find((a) => a.id === "grok-bot-101")?.size !== "large");
+  await openMosaic(page);
+  for (const width of widths()) {
+    const cards = (await atWidth(page, width)).sort((a, b) => b.area - a.area);
+    const lead = cards.find((c) => c.id === "grok-bot-101")!;
+    expect(cards.slice(0, 2).map((c) => c.id), `top two at ${width}px`).toContain(lead.id);
+    for (const c of cards.slice(2)) expect(lead.area / c.area, `against ${c.id} at ${width}px`).toBeGreaterThan(1.15);
+    for (const big of cards.filter((c) => c.size === "large")) {
+      for (const c of cards.filter((c) => c.size !== "large")) expect(big.area / c.area, `${big.id} against ${c.id} at ${width}px`).toBeGreaterThan(1.15);
+    }
   }
+});
+
+test("cards keep their authored order at every width", async ({ page }) => {
+  await openMosaic(page);
+  for (const width of widths()) {
+    const cards = await atWidth(page, width);
+    expect(cards.map((c) => c.id)).toEqual(accomplishments.map((a) => a.id));
+    cards.slice(1).forEach((c, i) => {
+      const prev = cards[i];
+      const after = c.top > prev.top + 1 || (Math.abs(c.top - prev.top) <= 1 && c.left > prev.left);
+      expect(after, `${c.id} follows ${prev.id} at ${width}px`).toBe(true);
+    });
+  }
+});
+
+test("card contents fit, figures lead their labels, and covers keep their height", async ({ page }) => {
+  await openMosaic(page);
+  for (const width of isMobile() ? [320, 390] : [820, 1100, 1440]) {
+    await atWidth(page, width);
+    const problems = await page.locator("#mosaic").evaluate((grid, phone) => {
+      const found: string[] = [];
+      for (const card of grid.querySelectorAll<HTMLElement>(".card")) {
+        const id = card.parentElement!.id, edge = card.getBoundingClientRect();
+        for (const el of card.querySelectorAll<HTMLElement>(".entry, .card-stats, .card-stats > div, .card-stats dd, .card-title, .play-badge")) {
+          const r = el.getBoundingClientRect();
+          if (r.right > edge.right + 1 || r.left < edge.left - 1 || el.scrollWidth > el.clientWidth + 1) found.push(`${id}: ${el.className} overflows`);
+        }
+        for (const dd of card.querySelectorAll("dd")) {
+          const dt = dd.previousElementSibling!.getBoundingClientRect(), n = dd.getBoundingClientRect();
+          if (dt.height && dt.top < n.top - 1) found.push(`${id}: label above ${dd.textContent}`);
+          if (dt.height && dt.top < n.bottom - 4 && dt.right <= n.left + 1) found.push(`${id}: label before ${dd.textContent}`);
+        }
+        const cover = card.querySelector<HTMLElement>('.cover:is([data-kind="photo"], [data-kind="artwork"])');
+        if (phone && cover && cover.offsetHeight < 150) found.push(`${id}: cover is ${cover.offsetHeight}px`);
+      }
+      return found;
+    }, isMobile());
+    expect(problems, `at ${width}px`).toEqual([]);
+  }
+});
+
+test("a video's caption opens the video", async ({ page }) => {
+  const card = accomplishments.find((c) => c.highlights[0]?.video && youtubeId(c.highlights[0].video.url) && !c.highlights[0].title.includes(c.highlights[0].video.title));
+  test.skip(!card);
+  await page.route(/youtube-nocookie/, (r) => r.fulfill({ contentType: "text/html", body: "" }));
+  await openMosaic(page);
+  const caption = page.locator(`#${card!.id} .card-caption`);
+  test.skip(!(await caption.count()));
+  await caption.click();
+  await expect(page.getByRole("dialog", { name: card!.highlights[0].video!.title }).locator("iframe")).toBeVisible();
+});
+
+test("the mosaic fills its area in order for any number of cards", () => {
+  test.skip(isMobile());
+  const sizes: CardSize[] = ["large", "medium", "medium", "small", "large", "small", "medium", "large", "large", "large", "small", "small"];
+  for (const n of [1, 5, 7, 11, 16, 24]) {
+    const list = Array.from({ length: n }, (_, i) => sizes[i % sizes.length]);
+    for (const plan of [mosaic(list), mosaic(list, desktopLayout)]) {
+      expect(plan.cells).toHaveLength(n);
+      expect(fills(plan)).toBe(true);
+      expect(inOrder(plan.cells)).toBe(true);
+    }
+    const halves = pairs(list);
+    expect(fills({ cells: halves, cols: 2 })).toBe(true);
+    expect(inOrder(halves)).toBe(true);
+  }
+  expect(sketch(["1 1 2", "1 1 3"])?.cells[0]).toEqual({ col: 0, row: 0, cols: 2, rows: 2 });
+  expect(sketch(["1 2", "2 1"])).toBeNull();
+  expect(mosaic(["large", "medium"], ["2 1"])).toEqual(mosaic(["large", "medium"]));
 });
