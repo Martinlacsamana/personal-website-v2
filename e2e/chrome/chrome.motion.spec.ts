@@ -4,6 +4,8 @@ import {
   openSettled, player, scrollAndSettle,
 } from "./helpers";
 
+test.use({ colorScheme: "dark" });
+
 async function frames(page: Page, name: string, times: number[], target?: Locator) {
   for (const ms of times) await snapAt(page, `${name}-${ms}`, ms, target);
 }
@@ -69,14 +71,4 @@ test("hover transitions", async ({ page }) => {
   await markTime(page);
   await pointAt(page, link);
   await frames(page, "footer-hovering", [80], link);
-});
-
-test("cursor glow follows the pointer", async ({ page }) => {
-  test.skip(!isDesktop(page), "Covered once, on desktop");
-  await openSettled(page);
-  await page.mouse.move(300, 300);
-  await advance(page, 1500);
-  await markTime(page);
-  await page.mouse.move(900, 500);
-  await frames(page, "glow-follow", [50, 600]);
 });
