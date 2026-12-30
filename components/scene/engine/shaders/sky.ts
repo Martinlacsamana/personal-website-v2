@@ -166,14 +166,9 @@ void main() {
       vec2 g = (p + uView.xy * 0.5) / vec2(2.4, 1.35);
       float wash = mix(1.0, smoothstep(0.15, 1.1, length(p - sunPos())), uSun.w);
       if (uGlobe.w > 0.0) {
-        // Stored as a square root to keep precision in the darks. Four offset taps soften compression blocks.
-        vec2 size = vec2(textureSize(uGalaxy, 0));
-        float lod = max(log2(size.y / (1.35 * uRes.y)), 0.0);
-        vec2 uv = vec2(g.x + 0.5, 0.5 - g.y);
-        vec2 o = exp2(lod) * 1.1 / size;
-        vec3 gal = textureLod(uGalaxy, uv + vec2(o.x, o.y * 0.4), lod).rgb + textureLod(uGalaxy, uv - vec2(o.x, o.y * 0.4), lod).rgb
-          + textureLod(uGalaxy, uv + vec2(-o.x * 0.4, o.y), lod).rgb + textureLod(uGalaxy, uv + vec2(o.x * 0.4, -o.y), lod).rgb;
-        gal *= 0.25;
+        // Stored as a square root to keep precision in the darks, and softened ahead of time so one tap is enough.
+        float lod = max(log2(float(textureSize(uGalaxy, 0).y) / (1.35 * uRes.y)), 0.0);
+        vec3 gal = textureLod(uGalaxy, vec2(g.x + 0.5, 0.5 - g.y), lod).rgb;
         gal *= gal;
         float dense = dot(gal, vec3(0.3, 0.6, 0.1));
         if (dense > 0.04) gal += vec3(1.0, 0.94, 0.88) * dust(p + uView.xy * 0.5, 120.0, sat(dense * 1.2)) * 0.2;

@@ -10,7 +10,7 @@ import type { Body, Lighting } from "./vehicle";
 
 const K = {
   // The camera follows the climb until the ground is gone, then the horizon returns and stays low under the text.
-  limb: [[0, -0.22], [0.03, -0.27], [0.08, -0.55], [0.12, -0.88], [0.14, -0.88], [0.22, -0.42], [0.3, -0.38], [0.48, -0.38], [0.56, -0.42], [0.68, -0.44], [0.75, -0.3], [0.82, -0.3], [0.87, -0.42], [0.94, -0.27], [1, -0.24]],
+  limb: [[0, -0.22], [0.03, -0.27], [0.08, -0.55], [0.12, -0.88], [0.14, -0.88], [0.22, -0.42], [0.3, -0.38], [0.48, -0.38], [0.56, -0.42], [0.68, -0.44], [0.75, -0.3], [0.82, -0.3], [0.87, -0.3], [0.94, -0.24], [1, -0.21]],
   // Nearly flat through the bloom; curvature builds toward orbit.
   radius: [[0.15, 60], [0.3, 14], [0.48, 8], [0.7, 4.5], [1, 2.6]],
   pitch: [[0, 0], [0.03, 0.01], [0.12, 0.14], [0.2, 0.32], [0.3, 0.48], [0.42, 0.78], [0.55, 0.95], [0.75, 1.12], [0.9, 1.2], [1, 1.3]],
@@ -136,8 +136,8 @@ export function flight({ progress: f, time, age, earth, tier }: Input, st: Stage
   const laneX = st.contentRight + laneW * 0.5;
   const anchor = st.lane ? laneX - b.horizon[0] : 0;
   const sunS = dawn ? (st.lane ? half * 0.12 - b.horizon[0] : -half * 0.2) : anchor + track(K.sunAt, f) * (st.lane ? 1 : 0.6);
-  const rise = smooth(st.lane ? 0.89 : 0.88, 0.95, f);
-  const gather = st.lane ? 0.5 * smooth(0.75, 0.84, f) + 0.5 * smooth(0.86, 0.95, f) : 0.8 * smooth(0.75, 0.84, f) + 0.2 * smooth(0.86, 0.96, f);
+  const rise = smooth(st.lane ? 0.87 : 0.88, 0.95, f);
+  const gather = st.lane ? 0.5 * smooth(0.75, 0.84, f) + 0.5 * smooth(0.83, 0.92, f) : 0.8 * smooth(0.75, 0.84, f) + 0.2 * smooth(0.86, 0.96, f);
   b.sunGain = (dawn ? gather : 1 - smooth(0.68, 0.74, f)) * (1 - 0.3 * quiet);
   b.sun = [sunS, mix(-0.02, 0.006, rise), track(K.reach, f), rise];
   b.light = [track(K.depth, f), track(K.warm, f), mix(mix(0.9, 1.1, smooth(0.3, 0.55, f)), 1.1, end), dawn ? 0.9 * rise : 0.5];
@@ -179,7 +179,8 @@ export function flight({ progress: f, time, age, earth, tier }: Input, st: Stage
     // The closing shot keeps to the open band between the footer text above and any text below.
     const home = f > 0.78;
     const roof = (arrival?.top ?? -1) - 0.03, sill = Math.max(arrival?.bottom ?? -1, -0.5) + 0.03;
-    const fit = home && arrival ? Math.min(len, Math.max(0.3, (arrival.top - arrival.bottom - 0.06) / 0.24)) : len;
+    // Sized to the part of the band already on screen, so the ship can return early.
+    const fit = home && arrival ? Math.min(len, Math.max(0.3, (roof - sill) / 0.24)) : len;
     const hull = fit * 0.43;
     const restX = Math.min(sunX + hull * 0.3, half - hull * 0.65);
     const restY = Math.max(Math.min(sunY + hull * 0.44, (arrival?.top ?? 0.1) - hull * 0.22), sunY + 0.1);
@@ -215,7 +216,7 @@ export function flight({ progress: f, time, age, earth, tier }: Input, st: Stage
       // Arrive in open sky, then drop to meet the sun.
       y = mix(Math.max(y, sill + 0.2), y, smooth(0.9, 0.94, f));
       y = room > 0 ? clamp(y, sill + tall, roof - tall) : (roof + sill) / 2;
-      const seen = smooth(0, 0.12, room);
+      const seen = smooth(0.07, 0.17, roof - sill);
       far = 1 - seen;
       clear = seen;
     }
@@ -237,7 +238,8 @@ export function flight({ progress: f, time, age, earth, tier }: Input, st: Stage
     const gain = mix(1, 0.6, st.dock?.amount ?? 0) * mix(1, 0.3, aside);
     c = { at: [x, y], pivot, len: shown, pitch, roll, lean, dist, bloom: mix(4, 3, smooth(0.3, 0.38, f)) * Math.min(1, 0.32 / shown), opened, gain, plume: mix(1, 0.45, aside), scrim: 0.85 * smooth(0.04, 0.1, f), wake: [laneX - laneW * 0.7, limbY + 0.08], alpha: clear * mix(1, 0.55, aside) };
     // Behind a full-width section the planet shows across the whole screen.
-    const wide = home ? behind : Math.max(1 - clear, behind);
+    // The planet stays lit on the way into the closing shot.
+    const wide = home ? Math.max(behind, 1 - smooth(0.9, 0.97, f)) : Math.max(1 - clear, behind);
     b.shade = [edge, 0.85 * smooth(0.03, 0.1, f) * (1 - 0.7 * end) * (1 - wide)];
   } else {
     c = narrowCraft(f, st, g, { at: start, pivot, len: size, pitch: 0, roll, lean, bloom: 2, opened, scrim: 0.7 }, limbY, time);
