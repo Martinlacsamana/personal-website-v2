@@ -1,7 +1,21 @@
-import Image from "next/image";
+import { getImageProps } from "next/image";
+import type { CSSProperties } from "react";
 import { beat, PHASES } from "@/components/scene/phases";
 import { Arrow } from "@/components/ui/Icon";
 import { site } from "@/content/site";
+
+/** A frameless cutout, graded to the dusk light and dissolved below the shoulders. */
+function Portrait() {
+  const { src, srcSet, sizes, alt, width, height } = getImageProps({ ...site.portrait, sizes: "(min-width: 640px) 240px, 120px", quality: 85 }).props;
+  return (
+    <div className="portrait-glow">
+      <div className="portrait" style={{ "--portrait": `url("${src}")` } as CSSProperties}>
+        {/* eslint-disable-next-line @next/next/no-img-element -- the light mask reuses this optimized source */}
+        <img src={src} srcSet={srcSet} sizes={sizes} alt={alt} width={width} height={height} fetchPriority="high" />
+      </div>
+    </div>
+  );
+}
 
 export function Hero({ next }: { next: string }) {
   const [first, ...rest] = site.name.split(" ");
@@ -10,20 +24,13 @@ export function Hero({ next }: { next: string }) {
     <section className="hero" {...beat(PHASES.liftoff)}>
       <div className="shell hero-inner">
         <div className="hero-copy" data-hero="">
-          <p className="label mb-5 on-sky">{site.intro}</p>
-          <h1 className="display text-display">
+          <Portrait />
+          <p className="label on-sky hero-intro">{site.intro}</p>
+          <h1 className="display">
             <span className="block">{first}</span> <span className="block">{rest.join(" ")}</span>
           </h1>
           <div className="hero-meta">
-            <figure className="flex items-center gap-4">
-              <div className="portrait">
-                <Image src={site.portrait.src} alt={site.portrait.alt} fill sizes="96px" preload />
-              </div>
-              <figcaption className="order-2 flex flex-col">
-                <span className="text-lead">{title}{org && <> <span className="whitespace-nowrap">@ {org}</span></>}</span>
-                <span className="text-small text-ink-2">Portrait {site.portraitCaption}</span>
-              </figcaption>
-            </figure>
+            <p className="text-lead">{title}{org && <> <span className="whitespace-nowrap">@ {org}</span></>}</p>
             <a href={`#${next}`} className="link"><span className="link-text">Begin the climb</span><Arrow dir="down" /></a>
           </div>
         </div>

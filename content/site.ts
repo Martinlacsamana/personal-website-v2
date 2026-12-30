@@ -22,11 +22,10 @@ export const site = {
   intro: "Introducing",
   portrait: {
     src: `${photoHosts.company}/MartinAvatarNoBackground.png`,
-    alt: `Illustrated portrait of ${name}`,
+    alt: `Portrait of ${name}`,
     width: 640,
     height: 800,
   } satisfies Photo,
-  portraitCaption: "(AI-generated)",
   links: [
     { label: "LinkedIn", href: "https://www.linkedin.com/in/martin-lacsamana/" },
     { label: "GitHub", href: "https://github.com/Martinlacsamana" },
