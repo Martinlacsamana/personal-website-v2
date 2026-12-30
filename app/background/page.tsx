@@ -1,10 +1,9 @@
-"use client"
 import React from "react"
-import Hero from "@/components/Background/Hero/Hero"
-import PersonalityIntro from "@/components/Background/PersonalityIntro"
-import LeadingWithLove from "@/components/Background/LeadingWithLove"
-import MyRoots from "@/components/Background/MyRoots"
-import ChildhoodPhoto from "@/components/Background/ChildhoodPhoto"
+import Hero from "@/components/about/Hero"
+import PersonalityIntro from "@/components/about/PersonalityIntro"
+import LeadingWithLove from "@/components/about/LeadingWithLove"
+import MyRoots from "@/components/about/MyRoots"
+import ChildhoodPhoto from "@/components/about/ChildhoodPhoto"
 
 const Background = () => {
     return (

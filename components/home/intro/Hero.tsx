@@ -1,4 +1,4 @@
-import TypewriterEffect from "@/components/typewriter";
+import TypewriterEffect from "./typewriter";
 import Image from 'next/image';
 
 const Hero = () => {

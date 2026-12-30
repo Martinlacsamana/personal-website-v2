@@ -1,10 +1,9 @@
-"use client"
 import React from 'react'
-import Hero from "@/components/Landing/Hero";
-import CodeGraphic from "@/components/Landing/CodeGraphic";
-import GradientSection from '@/components/Landing/SecondGradient';
-import Experiences from '@/components/Landing/Experiences/Experiences';
-import Projects from '@/components/Landing/Projects/Projects';
+import Hero from "@/components/home/intro/Hero";
+import CodeGraphic from "@/components/home/intro/CodeGraphic";
+import GradientSection from '@/components/home/intro/SecondGradient';
+import Experiences from '@/components/home/work/Experiences';
+import Projects from '@/components/home/work/Projects';
 
 export default function Home() {
   return (
