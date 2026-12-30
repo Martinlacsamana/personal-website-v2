@@ -99,52 +99,119 @@
   @media (width >= 48rem) { .finale-stage { padding-top: 7rem; } }
   @media (height < 44rem) { .finale-stage { padding-top: 5.5rem; } }
 
-  /* Experience: a list beside a pinned stage on wide screens. */
-  .climb-list { display: grid; gap: 3.5rem; }
-  .climb-list > li[data-current] { border-top: 1px solid var(--color-line); padding-top: 3rem; }
-  .climb-entry { display: grid; gap: 1.5rem; }
-  .climb-inline:empty { display: none; }
-  .climb-stage { display: none; }
-  @media (width >= 48rem) and (width < 68.75rem) {
-    .climb-entry:has(.climb-inline > *) { grid-template-columns: 1fr 1fr; gap: 2.5rem; align-items: start; }
-    .climb-inline { order: 2; }
+  /* Experience: one rising path of stops above a single open role. */
+  .flightpath { position: relative; container-type: inline-size; }
+  .path-rail {
+    --l: 0px; --r: 0px;
+    position: relative; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter);
+    overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain;
+    mask-image: linear-gradient(90deg, transparent, #000 var(--l), #000 calc(100% - var(--r)), transparent);
+  }
+  .path-rail[data-before] { --l: 3rem; }
+  .path-rail[data-after] { --r: 3rem; }
+  .path-rail::-webkit-scrollbar { display: none; }
+  .path { --rise: 1rem; --top: 1.25rem; --inset: 6px; position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(7.75rem, 1fr)); width: max(100%, calc(var(--n) * 7.75rem)); }
+  .path-line { position: absolute; left: var(--inset); width: calc(100% - 100% / var(--n)); top: var(--top); height: var(--rise); pointer-events: none; }
+  .path-line svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: var(--color-line-strong); stroke-width: 1; }
+  .path-line path { vector-effect: non-scaling-stroke; }
+  /* The wrapper reaches past the line so its glow survives the clip. */
+  .path-flown {
+    --pad: 1.5rem;
+    position: absolute; inset: calc(var(--pad) * -1); padding: var(--pad);
+    clip-path: inset(0 calc(var(--pad) + (100% - var(--pad) * 2) * (1 - var(--at) * var(--cue, 1))) 0 0);
+    transition: clip-path 700ms var(--ease-out);
+  }
+  .path-flown svg { inset: var(--pad); width: calc(100% - var(--pad) * 2); height: calc(100% - var(--pad) * 2); stroke: var(--color-accent); stroke-width: 1.5; filter: drop-shadow(0 0 5px rgb(240 150 90 / 0.55)); }
+  .path-stop { position: relative; display: flex; flex-direction: column; align-items: flex-start; padding: calc(var(--top) + var(--rise) * var(--y)) 1rem 0.75rem 0; text-align: left; }
+  .path-stop:focus-visible { outline-offset: 4px; }
+  .path-dot { flex-shrink: 0; width: 9px; height: 9px; margin: -4.5px 0 0.875rem calc(var(--inset) - 4.5px); border-radius: 50%; background: var(--color-ink-3); box-shadow: 0 0 0 4px var(--color-night); transition: scale 300ms var(--ease-out), box-shadow 300ms, background-color 300ms; }
+  .path-stop[data-flown] .path-dot { background: var(--color-accent); }
+  .path-stop:hover .path-dot { scale: 1.4; }
+  .path-stop[aria-selected="true"] .path-dot { scale: 1.45; background: #ffe2c4; box-shadow: 0 0 0 4px rgb(240 178 126 / 0.22), 0 0 18px 4px rgb(240 150 90 / 0.6); }
+  .path-year { transition: color 200ms; }
+  .path-name { margin-top: 0.25rem; font-size: var(--text-small); line-height: 1.3; color: var(--color-ink-3); text-wrap: balance; transition: color 200ms; }
+  .path-stop:is(:hover, :focus-visible, [aria-selected="true"]) .path-name { color: var(--color-ink); }
+  .path-stop[aria-selected="true"] .path-year { color: var(--color-accent); }
+
+  .path-steps { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-block: 0 1rem; padding-top: 0.75rem; border-top: 1px solid var(--color-line); }
+  .path-step { min-width: 2.75rem; min-height: 2.5rem; border-radius: 999px; color: var(--color-ink); background: rgb(255 255 255 / 0.06); box-shadow: inset 0 0 0 1px var(--color-line); }
+  .path-step:focus-visible { border-radius: 999px; }
+  .path-step:not([aria-disabled="true"]):is(:hover, :focus-visible) { background: var(--color-accent); color: var(--color-night); }
+  .path-step[aria-disabled="true"] { opacity: 0.35; cursor: not-allowed; }
+
+  .path-panels { display: grid; grid-template-columns: minmax(0, 1fr); touch-action: pan-y pinch-zoom; }
+  .path-panel { grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-content: start; }
+  .path-panel:not([data-on]) { display: none; }
+  .path-copy { display: grid; gap: 1.25rem; align-content: start; min-width: 0; }
+  [data-current] .path-copy { gap: 1.5rem; }
+  .path-date { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.875rem; color: var(--color-ink-2); }
+  .path-date::before { content: ""; flex-shrink: 0; width: 6px; height: 6px; border-radius: 50%; background: #ffe2c4; box-shadow: 0 0 10px 2px rgb(240 160 100 / 0.7); }
+  [data-current] .path-date { color: var(--color-accent); }
+  .path-mark { position: absolute; top: 0.55rem; left: -4.5px; width: 8px; height: 8px; border-radius: 50%; background: var(--color-ink-3); }
+  .path-mark[data-now] { background: #ffe2c4; box-shadow: 0 0 12px 2px rgb(240 160 100 / 0.7); }
+
+  /* Pictures keep their own colors under a light version of the site's dusk grade. */
+  .path-picture { position: relative; isolation: isolate; overflow: hidden; width: 100%; aspect-ratio: 16 / 9; border-radius: 8px; background: radial-gradient(120% 80% at 50% 0%, #1c2438, var(--color-mat) 70%); }
+  .path-picture img { object-fit: cover; filter: saturate(0.88) brightness(0.95) contrast(1.03) sepia(0.05); transition: scale 1000ms var(--ease-out), filter 500ms; }
+  .path-picture[data-kind="artwork"] img { filter: saturate(0.62) brightness(0.88) contrast(1.02) sepia(0.1); }
+  .path-picture[data-kind="screenshot"] img { object-position: 50% 0; filter: brightness(0.9) contrast(1.03) sepia(0.04); }
+  .path-picture svg { color: var(--color-ink-3); }
+  .path-picture::after { content: ""; position: absolute; inset: 0; z-index: 1; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1); pointer-events: none; transition: box-shadow 300ms; }
+  .path-picture:has(a):hover img { filter: none; scale: 1.03; }
+  .path-picture:has(a):hover::after { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.2); }
+
+  /* A current role without a picture opens onto the flight, or shows a still of the limb. */
+  .path-view { position: relative; display: none; }
+  .path-dock { display: none; }
+  .path-limb {
+    position: absolute; inset: 0; overflow: hidden; border-radius: 8px;
+    background: radial-gradient(55% 45% at 64% 66%, rgb(255 190 130 / 0.55), rgb(200 110 90 / 0.2) 45%, transparent 75%), radial-gradient(100% 80% at 60% 80%, #22386a, #0c1328 55%, #06080f);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09);
+  }
+  .path-limb::after {
+    content: ""; position: absolute; left: -70%; width: 240%; top: 62%; aspect-ratio: 1.6; border-radius: 50%;
+    background: linear-gradient(rgb(10 16 34 / 0.2), rgb(6 8 14 / 0.92) 22%, #06080e 30%), url(/scene/home-day-1536.webp) 50% 0 / 100% auto no-repeat #06080e;
+    box-shadow: inset 0 6px 24px rgb(140 180 255 / 0.7), 0 -1.5px 1px rgb(255 220 190 / 0.95), 0 -8px 30px rgb(240 150 90 / 0.55), 0 -30px 90px rgb(90 130 230 / 0.4);
+  }
+
+  @media (width >= 48rem) {
+    .path { --rise: clamp(3rem, 6.5cqi, 4rem); grid-template-columns: repeat(var(--n), minmax(6.5rem, 1fr)); width: max(100%, calc(var(--n) * 6.5rem)); }
+    .path-name { font-size: 0.9375rem; }
+    .path-panels { margin-top: 1.5rem; }
+    /* Arrows are only needed while some stops are out of view. */
+    .flightpath:not([data-scrolls]) .path-steps { display: none; }
+    .path-steps + .path-panels { margin-top: 0; }
+    .flightpath:not([data-scrolls]) .path-panels { margin-top: 1.5rem; }
+    .path-panels { min-height: min(24rem, 40cqi); }
+    .path-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(2rem, 5cqi, 3.5rem); align-items: start; align-content: start; }
+    .path-panel:has([data-long]) { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+    .path-picture, .path-view { order: 2; aspect-ratio: 4 / 3; }
+    .path-view { display: block; }
+    .path-copy .clamp { font-size: 1rem; }
+    .path-copy[data-long] .clamp { font-size: 0.96875rem; line-height: 1.55; }
+    .path-copy[data-long] .clamp > p + p { margin-top: 0.75rem; }
+  }
+  @container (width >= 52rem) {
+    .path-panel:not(:has([data-long])) { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
   }
   @media (width >= 68.75rem) {
-    .climb { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2.5rem, 4vw, 4.5rem); }
-    .climb-inline { display: none; }
-    .climb-list { gap: 0; }
-    .climb-list > li { min-height: 55svh; padding-block: 6svh; scroll-margin-top: 12svh; }
-    .climb-list > li:first-child { padding-top: 0; }
-    .climb-list > li:last-child { min-height: 0; }
-    .climb-list > li[data-current] { border: 0; padding-top: 6svh; }
-    .climb-entry header > .label { display: flex; align-items: center; transition: color 400ms; }
-    .climb-entry header > .label::before { content: ""; width: 0; height: 1px; background: var(--color-accent); transition: width 500ms var(--ease-out), margin 500ms var(--ease-out); }
-    [data-active] .climb-entry header > .label { color: var(--color-accent); }
-    [data-active] .climb-entry header > .label::before { width: 2rem; margin-right: 0.75rem; }
-    .climb-stage { display: block; position: sticky; top: max(6rem, calc(50svh - 15rem)); align-self: start; }
+    .flightpath:not([data-fallback]) .path-limb { display: none; }
+    .flightpath:not([data-fallback]) .path-dock {
+      --c: var(--color-line-strong); --l: 1.5rem;
+      display: block; position: absolute; inset: 0;
+      background:
+        linear-gradient(var(--c) 0 0) 0 0 / var(--l) 1px, linear-gradient(var(--c) 0 0) 0 0 / 1px var(--l),
+        linear-gradient(var(--c) 0 0) 100% 0 / var(--l) 1px, linear-gradient(var(--c) 0 0) 100% 0 / 1px var(--l),
+        linear-gradient(var(--c) 0 0) 0 100% / var(--l) 1px, linear-gradient(var(--c) 0 0) 0 100% / 1px var(--l),
+        linear-gradient(var(--c) 0 0) 100% 100% / var(--l) 1px, linear-gradient(var(--c) 0 0) 100% 100% / 1px var(--l);
+      background-repeat: no-repeat;
+    }
   }
-  .climb-view { position: relative; aspect-ratio: 4 / 3; max-height: 60svh; width: 100%; isolation: isolate; }
-  .climb-slide { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity 600ms var(--ease-out), translate 800ms var(--ease-out), scale 800ms var(--ease-out), visibility 0s 600ms; }
-  .climb-slide[data-state="next"] { translate: 0 6%; scale: 0.97; }
-  .climb-slide[data-state="past"] { translate: 0 -6%; scale: 0.97; }
-  .climb-slide[data-state="on"] { opacity: 1; visibility: visible; transition-delay: 0s; }
-  .climb-year {
-    position: absolute; left: 1.75rem; top: 1.5rem; z-index: 1; pointer-events: none;
-    font-size: clamp(3.5rem, 6vw, 5.5rem); font-weight: 300; font-stretch: 115%; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums;
-    color: transparent; background: linear-gradient(170deg, rgb(242 239 234 / 0.9), rgb(242 239 234 / 0.15)); background-clip: text;
-    animation: rise 700ms var(--ease-out) both;
+  @media (prefers-reduced-motion: no-preference) {
+    :root:not([data-still]) [data-moved] .path-panel[data-on] > * { animation: path-in 550ms var(--ease-out) both; }
+    :root:not([data-still]) [data-moved] .path-panel[data-on] > .path-copy { animation-delay: 60ms; }
   }
-  .climb-fill { scale: var(--climb, 0) 1; }
-  .climb-reticle {
-    --c: var(--color-line-strong); --l: 1.5rem;
-    position: absolute; inset: 0;
-    background:
-      linear-gradient(var(--c) 0 0) 0 0 / var(--l) 1px, linear-gradient(var(--c) 0 0) 0 0 / 1px var(--l),
-      linear-gradient(var(--c) 0 0) 100% 0 / var(--l) 1px, linear-gradient(var(--c) 0 0) 100% 0 / 1px var(--l),
-      linear-gradient(var(--c) 0 0) 0 100% / var(--l) 1px, linear-gradient(var(--c) 0 0) 0 100% / 1px var(--l),
-      linear-gradient(var(--c) 0 0) 100% 100% / var(--l) 1px, linear-gradient(var(--c) 0 0) 100% 100% / 1px var(--l);
-    background-repeat: no-repeat;
-  }
+  [data-still] .path-flown { transition: none; }
 
   /* Things I'm proud of: themed groups hung in open sky, placed by `lib/mosaic.ts`. */
   [data-wide] { position: relative; isolation: isolate; overflow-x: clip; padding-block: calc(var(--section) * 0.75); }
@@ -918,6 +985,7 @@
 @keyframes thread { from { scale: 0 1; } }
 @keyframes drift { from { translate: 0 calc(var(--drift, 0) * 1px); } to { translate: 0 calc(var(--drift, 0) * -1px); } }
 @keyframes grow { from { scale: 1 0; } }
+@keyframes path-in { from { opacity: 0; translate: calc(var(--dir) * 24px) 0; } }
 @keyframes rise { from { opacity: 0; translate: 0 16px; } }
 [data-still] :is(.levels i, .jitter) { animation: none; }
 @keyframes jitter { 0%, 100% { translate: 0; } 80% { translate: 0.6px -0.4px; } 83% { translate: -0.6px 0.4px; } 86% { translate: 0.5px 0.3px; } 89% { translate: 0; } }

@@ -1,104 +1,171 @@
 "use client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { flightProgress, sceneStore } from "@/components/scene/store";
-import { telemetry } from "@/components/scene/telemetry";
-import { Media } from "@/components/ui/Media";
-import type { WorkImage } from "@/content/types";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type TouchEvent } from "react";
+import { sceneStore } from "@/components/scene/store";
+import { useScene } from "@/components/scene/useScene";
+import { Icon } from "@/components/ui/Icon";
+import { ScrollCue } from "@/components/ui/ScrollCue";
 
-export type Stop = { id: string; company: string; year: number; image?: WorkImage; href?: string; live: boolean };
+/** Without a `picture`, the stop opens onto the live flight. */
+export type Stop = { id: string; company: string; year: number; current: boolean; picture?: ReactNode; detail: ReactNode };
 
 const two = (n: number) => String(n).padStart(2, "0");
 
-/** Roles scroll past a pinned stage that shows each one in turn, beside a reading of the flight. */
-export function ExperienceStage({ stops, children }: { stops: Stop[]; children: ReactNode }) {
-  const [active, setActive] = useState(0);
-  const [held, setHeld] = useState(false);
-  const root = useRef<HTMLDivElement>(null);
-  const view = useRef<HTMLDivElement>(null);
-  const alt = useRef<HTMLSpanElement>(null);
-  const last = Math.max(1, stops.length - 1);
+/** Height along the path, 1 at the bottom and 0 at the top: a climb that levels off toward orbit. */
+const drop = (t: number) => 1 - (1 - (1 - t) ** 1.8);
+const CURVE = Array.from({ length: 61 }, (_, i) => `${i ? "L" : "M"}${(i / 60) * 1200} ${(drop(i / 60) * 100).toFixed(2)}`).join("");
 
+const calm = () => sceneStore.get().paused || matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Invites the ship into this opening while most of it is on screen. */
+function Dock({ on }: { on: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const el = root.current!;
-    const entries = stops.map((s) => document.getElementById(s.id)!);
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      const tops = entries.map((e) => e.getBoundingClientRect().top);
-      const mark = innerHeight * 0.5;
-      let idx = 0;
-      tops.forEach((t, i) => { if (t <= mark) idx = i; });
-      setActive(idx);
-      setHeld(el.getBoundingClientRect().bottom > innerHeight * 0.6);
-      entries.forEach((e, i) => e.toggleAttribute("data-active", i === idx));
-      const next = tops[idx + 1];
-      const within = next === undefined ? 0 : Math.min(1, Math.max(0, (mark - tops[idx]) / (next - tops[idx])));
-      el.style.setProperty("--climb", ((idx + within) / last).toFixed(4));
-    };
-    const onScroll = () => { raf ||= requestAnimationFrame(update); };
-    update();
-    addEventListener("scroll", onScroll, { passive: true });
-    addEventListener("resize", onScroll);
+    if (!on) return;
+    const el = ref.current!;
+    const observer = new IntersectionObserver(([e]) => sceneStore.set({ dock: e.intersectionRatio >= 0.6 ? el : null }), { threshold: [0, 0.6] });
+    observer.observe(el);
     return () => {
-      cancelAnimationFrame(raf);
-      removeEventListener("scroll", onScroll);
-      removeEventListener("resize", onScroll);
+      observer.disconnect();
+      sceneStore.set({ dock: null });
     };
-  }, [stops, last]);
+  }, [on]);
+  return <div ref={ref} className="path-dock" />;
+}
 
-  useEffect(() => flightProgress.subscribe((p) => {
-    const { altitude } = telemetry(p);
-    if (alt.current && alt.current.textContent !== altitude) alt.current.textContent = altitude;
-  }), []);
+/** The whole career on one rising path. Picking a stop opens that role beneath it. */
+export function ExperienceStage({ stops }: { stops: Stop[] }) {
+  const count = stops.length;
+  const last = Math.max(1, count - 1);
+  const [{ active, dir }, setState] = useState({ active: count - 1, dir: 0 });
+  const rail = useRef<HTMLDivElement>(null);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const fallback = useScene((s) => s.status === "fallback");
 
-  const stop = stops[active];
+  const select = (i: number) => {
+    if (i < 0 || i >= count) return;
+    setState((s) => (s.active === i ? s : { active: i, dir: Math.sign(i - s.active) }));
+  };
+
+  // A link to a role's anchor opens it.
   useEffect(() => {
-    if (!stop.live || !held) return;
-    sceneStore.set({ dock: view.current });
-    return () => sceneStore.set({ dock: null });
-  }, [stop.live, held]);
+    const open = (hash: string) => {
+      const i = stops.findIndex((s) => `#${s.id}` === hash);
+      if (i >= 0) setState((s) => (s.active === i ? s : { active: i, dir: 0 }));
+    };
+    const onHash = () => open(location.hash);
+    const onClick = (e: MouseEvent) => {
+      const link = (e.target as Element).closest?.('a[href^="#"]');
+      if (link) open(link.getAttribute("href")!);
+    };
+    onHash();
+    addEventListener("hashchange", onHash);
+    document.addEventListener("click", onClick);
+    return () => {
+      removeEventListener("hashchange", onHash);
+      document.removeEventListener("click", onClick);
+    };
+  }, [stops]);
 
+  // When the path scrolls sideways, bring the chosen stop into view and fade the edges that hide more.
+  useEffect(() => {
+    const el = rail.current;
+    const stop = el?.querySelectorAll<HTMLElement>("[role=tab]")[active];
+    if (!el || !stop) return;
+    const edges = () => {
+      const max = el.scrollWidth - el.clientWidth;
+      el.parentElement!.toggleAttribute("data-scrolls", max > 4);
+      el.toggleAttribute("data-before", el.scrollLeft > 4);
+      el.toggleAttribute("data-after", el.scrollLeft < max - 4);
+    };
+    const follow = (smooth: boolean) => {
+      if (el.scrollWidth > el.clientWidth) {
+        el.scrollTo({ left: stop.offsetLeft - (el.clientWidth - stop.offsetWidth) / 2, behavior: smooth && !calm() ? "smooth" : "instant" });
+      }
+      edges();
+    };
+    follow(dir !== 0);
+    let width = el.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (el.clientWidth === width) return;
+      width = el.clientWidth;
+      follow(false);
+    });
+    observer.observe(el);
+    el.addEventListener("scroll", edges, { passive: true });
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("scroll", edges);
+    };
+  }, [active, dir]);
+
+  const onKey = (e: KeyboardEvent) => {
+    const to = { ArrowRight: active + 1, ArrowLeft: active - 1, Home: 0, End: count - 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    const next = (to + count) % count;
+    select(next);
+    rail.current?.querySelectorAll<HTMLElement>("[role=tab]")[next].focus({ preventScroll: true });
+  };
+
+  const onTouchStart = (e: TouchEvent) => {
+    touch.current = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  };
+  const onTouchEnd = (e: TouchEvent) => {
+    if (!touch.current) return;
+    const dx = e.changedTouches[0].clientX - touch.current.x, dy = e.changedTouches[0].clientY - touch.current.y;
+    touch.current = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 2 && !getSelection()?.toString()) select(active + (dx < 0 ? 1 : -1));
+  };
+
+  const many = count > 1;
   return (
-    <div ref={root} className="climb">
-      <ol className="climb-list">{children}</ol>
-      <div className="climb-stage">
-        <div ref={view} className="climb-view">
-          {stop.live && <p className="climb-year" aria-hidden="true">Now</p>}
-          {stops.map((s, i) => (
-            <div key={s.id} className="climb-slide" data-state={i === active ? "on" : i < active ? "past" : "next"} aria-hidden={i !== active || s.live}>
-              {s.live ? <span className="climb-reticle" /> : <Media image={s.image} href={s.href} toned sizes="(min-width: 1100px) 34vw, 1px" className="size-full" />}
-            </div>
-          ))}
+    <div className="flightpath" data-fallback={fallback || undefined}>
+      <ScrollCue from={0} to={0.35} settle={1.4} />
+      {stops.map((s) => <span key={s.id} id={s.id} className="absolute top-0" />)}
+      {many && (
+        <div ref={rail} className="path-rail">
+          <div role="tablist" aria-label="Roles" className="path" style={{ "--n": count, "--at": active / last } as CSSProperties} onKeyDown={onKey}>
+            <span className="path-line" aria-hidden="true">
+              <svg viewBox="0 0 1200 100" preserveAspectRatio="none"><path d={CURVE} /></svg>
+              <span className="path-flown"><svg viewBox="0 0 1200 100" preserveAspectRatio="none"><path d={CURVE} /></svg></span>
+            </span>
+            {stops.map((s, i) => (
+              <button key={s.id} type="button" role="tab" id={`${s.id}-tab`} aria-selected={i === active} aria-controls={`${s.id}-panel`}
+                tabIndex={i === active ? 0 : -1} data-flown={i <= active || undefined} className="path-stop"
+                style={{ "--y": drop(i / last).toFixed(4) } as CSSProperties} onClick={() => select(i)}>
+                <span className="path-dot" aria-hidden="true" />
+                <span className="label path-year">{s.current ? "Now" : s.year}</span>
+                <span className="path-name">{s.company}</span>
+              </button>
+            ))}
+          </div>
         </div>
-        <p className="label mt-5 flex justify-between tabular-nums" aria-hidden="true">
-          <span><span className="text-ink">{two(active + 1)}</span> / {two(stops.length)}<span className="ml-4 text-ink-2">{stop.company}</span></span>
-          <span className="whitespace-nowrap"><span ref={alt} className="text-ink">110</span> km</span>
-        </p>
-        {stops.length > 1 && (
-          <nav aria-label="Roles" className="mt-1">
-            <div className="relative mx-2.5">
-              <span className="absolute inset-x-0 top-5 h-px bg-line-strong" aria-hidden="true">
-                <span className="climb-fill absolute inset-0 origin-left bg-accent" />
-              </span>
-              <ol className="relative h-14">
-                {stops.map((s, n) => (
-                  <li key={s.id} className="absolute top-0 -translate-x-1/2" style={{ left: `${(n / last) * 100}%` }}>
-                    <a href={`#${s.id}`} aria-current={active === n ? "location" : undefined} title={s.company}
-                      className="group/stop flex w-10 flex-col items-center">
-                      <span className="grid size-10 place-items-center">
-                        <span className={`block size-2 rounded-full transition-[scale,background-color] duration-200 group-hover/stop:scale-150 ${n <= active ? "bg-accent" : "bg-ink-3"} ${n === active ? "scale-150 shadow-[0_0_12px_var(--color-accent)]" : ""}`} />
-                      </span>
-                      <span className="sr-only">{s.company}, {s.year}</span>
-                      {stops.length <= 8 && (n === 0 || stops[n - 1].year !== s.year) && (
-                        <span aria-hidden="true" className={`-mt-2 font-mono text-label tabular-nums ${n === active ? "text-ink" : "text-ink-3"}`}>{s.year}</span>
-                      )}
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </nav>
-        )}
+      )}
+      {many && (
+        <div className="path-steps">
+          <p className="label tabular-nums" aria-live="polite">
+            <span className="text-ink">{two(active + 1)}</span> / {two(count)}<span className="sr-only">, {stops[active].company}</span>
+          </p>
+          <div className="flex gap-1.5">
+            <button type="button" className="control path-step" aria-label="Earlier role" aria-disabled={active === 0} onClick={() => select(active - 1)}><Icon name="right" className="rotate-180" /></button>
+            <button type="button" className="control path-step" aria-label="Later role" aria-disabled={active === count - 1} onClick={() => select(active + 1)}><Icon name="right" /></button>
+          </div>
+        </div>
+      )}
+      <div className="path-panels" style={{ "--dir": dir } as CSSProperties} data-moved={dir !== 0 || undefined} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+        {stops.map((s, i) => (
+          <article key={s.id} id={`${s.id}-panel`} data-role="" data-current={s.current || undefined}
+            role={many ? "tabpanel" : undefined} aria-labelledby={many ? `${s.id}-tab` : undefined}
+            inert={i !== active} data-on={i === active || undefined} className="path-panel">
+            {s.picture ?? (
+              <div className="path-view" aria-hidden="true">
+                <span className="path-limb" />
+                <Dock on={i === active} />
+              </div>
+            )}
+            {s.detail}
+          </article>
+        ))}
       </div>
     </div>
   );

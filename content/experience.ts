@@ -16,6 +16,8 @@ export type Highlight = {
   text: string;
   /** Figures worth setting large, for example { value: "3k", label: "live viewers" }. */
   stats?: { value: string; label: string }[];
+  /** `id` of a card or highlight in accomplishments.ts that tells the rest, so its figures appear once. */
+  card?: string;
 };
 
 type Company = {
@@ -24,7 +26,7 @@ type Company = {
   company: string;
   summary: string[];
   stack?: string[];
-  /** Without one, a current role opens onto the live flight. */
+  /** Without one, a current role opens onto the live flight on wide screens. */
   image?: WorkImage;
   href?: string;
   /** Shown in place of a link, for example "Under construction". */
@@ -105,7 +107,7 @@ export const experience: Experience[] = [
         title: "Field Engineer",
         start: "2026-08",
         end: "2026-11",
-        highlight: { text: "Led a Grok Bot 101 session." },
+        highlight: { text: "Led a Grok Bot 101 session.", card: "grok-bot-101" },
       },
       { title: "Field Engineer II", start: "2026-11" },
     ],

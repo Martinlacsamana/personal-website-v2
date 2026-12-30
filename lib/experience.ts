@@ -20,3 +20,5 @@ export function tenureOf(job: Experience) {
   const roles = rolesOf(job);
   return { start: roles[0].start, end: roles[roles.length - 1].end };
 }
+
+export const isCurrent = (job: Experience) => tenureOf(job).end === undefined;

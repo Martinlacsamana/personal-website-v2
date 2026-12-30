@@ -182,12 +182,30 @@ test("the motion toggle is docked in the header", async ({ page }) => {
   await expect(page.locator("header").getByRole("button", { name: "Play motion" })).toBeVisible();
 });
 
-test("the stage follows the role in view", async ({ page }) => {
-  test.skip(isMobile() || experience.length < 2);
+test("picking a stop opens that role", async ({ page }) => {
+  test.skip(experience.length < 2);
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  const roles = page.getByRole("navigation", { name: "Roles" }).getByRole("link");
-  await roles.nth(1).click();
-  await expect(roles.nth(1)).toHaveAttribute("aria-current", "location");
+  const stops = page.getByRole("tablist", { name: "Roles" }).getByRole("tab");
+  const panel = page.getByRole("tabpanel");
+  await expect(stops.last()).toHaveAttribute("aria-selected", "true");
+  await stops.first().click();
+  await expect(stops.first()).toHaveAttribute("aria-selected", "true");
+  await expect(panel).toContainText(experience[0].company);
+  await page.keyboard.press("ArrowRight");
+  await expect(stops.nth(1)).toBeFocused();
+  await expect(panel).toContainText(experience[1].company);
+  if (isMobile()) {
+    await page.getByRole("button", { name: "Earlier role" }).click();
+    await expect(panel).toContainText(experience[0].company);
+    await expect(page.getByRole("button", { name: "Earlier role" })).toBeDisabled();
+  }
+});
+
+test("a link to a role opens it", async ({ page }) => {
+  test.skip(experience.length < 2);
+  await page.goto(`/#${experience[0].id}`);
+  await expect(page.getByRole("tabpanel")).toContainText(experience[0].company);
 });
 
 test("email can be copied", async ({ page, context }) => {
@@ -204,7 +222,9 @@ test("email can be copied", async ({ page, context }) => {
 
 test("long descriptions expand on phones", async ({ page }) => {
   test.skip(!isMobile());
-  await page.goto("/");
+  const longest = [...experience].sort((a, b) => b.summary.join(" ").length - a.summary.join(" ").length)[0];
+  await page.goto(`/#${longest?.id}`);
+  if (longest) await expect(page.locator(`#${longest.id}-panel`)).toBeVisible();
   const more = page.getByRole("button", { name: "Read more" }).first();
   test.skip(!(await more.count()), "No long descriptions");
   await more.click();
