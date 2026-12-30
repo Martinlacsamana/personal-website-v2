@@ -1,7 +1,7 @@
 import { expect, test } from '../support/harness';
 import {
   EMAIL, NOT_FOUND, aboutLink, canHover, expectInitialNav, expectPillNav, expectWideNav, homeLink,
-  isNarrow, linksTrigger, menuLink, nav, nextFrames, openInNewTab, player, scrollTo, stubExternal, tabTo,
+  isNarrow, linksTrigger, menuLink, nav, openInNewTab, player, scrollTo, stubExternal, tabTo,
 } from './helpers';
 
 test.beforeEach(async ({ page }) => {
@@ -31,7 +31,6 @@ test('navbar switches between wide and pill with scroll hysteresis', async ({ pa
   await scrollTo(page, 60);
   await expectPillNav(page);
   await scrollTo(page, 30);
-  await nextFrames(page);
   await expectPillNav(page);
   await scrollTo(page, 10);
   await expectWideNav(page);

@@ -7,6 +7,10 @@ import {
 test('moves between home and about with the navbar and browser history', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveTitle('Martin Lacsamana | Software Engineer');
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    'content',
+    'AWS Certified Developer. Expert Google Searcher.',
+  );
   await expect(homeHeading(page)).toBeVisible();
   await expectInitialNav(page);
 

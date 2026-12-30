@@ -49,12 +49,18 @@ export const audio = (page: Page) =>
 export const expectPlaying = (page: Page, playing: boolean) =>
   expect.poll(async () => (await audio(page)).paused).toBe(!playing);
 
+/** Jumps to `top`, reapplying it because the navbar's height change nudges the scroll offset. */
 export async function scrollTo(page: Page, top: number) {
-  await page.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), top);
   await expect
-    .poll(() => page.evaluate(() => window.scrollY))
-    .toBe(await page.evaluate((y) => Math.min(y, document.documentElement.scrollHeight - innerHeight), top));
-  await nextFrames(page);
+    .poll(async () => {
+      const target = await page.evaluate((y) => {
+        window.scrollTo({ top: y, behavior: 'instant' });
+        return Math.min(y, document.documentElement.scrollHeight - innerHeight);
+      }, top);
+      await nextFrames(page);
+      return Math.abs((await page.evaluate(() => window.scrollY)) - target);
+    })
+    .toBeLessThan(1);
 }
 
 export const scrollToBottom = async (page: Page) =>
