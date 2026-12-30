@@ -111,7 +111,7 @@ Defined once in `support/constants.ts`: per-pixel `threshold` 0.02 and at most 2
 ## Other checks
 
 - `npm run lint`, `npm run typecheck`, `npm run build`.
-- `npm run test:perf` compares transfer sizes and layout shift with `perf/baseline.json`. Add `-- --reference <dir>` (another checkout with a production build) to also enforce load timings, measured in alternation on the same machine. CI uses the pre-refactor commit as the reference.
+- `npm run test:perf` compares transfer sizes and layout shift with `perf/baseline.json`. Add `-- --reference <dir>` (another checkout with a production build) to also enforce load timings, measured in alternation on the same machine. CI uses the pre-refactor commit as the reference. The `scriptKB` values were re-measured after the upgrade to Next.js 16 and React 19.
 - `node e2e/recordings/record.mjs http://localhost:3100 <outDir>` records the main flows. The baseline recordings are in `recordings/`.
 - `node e2e/support/guard.mjs <base> <head>` fails if a change touches `e2e/`, the Playwright config, CI workflows, or the check scripts. CI runs it on PRs into `refactor/migration`, except the PR that introduced the baseline.
 

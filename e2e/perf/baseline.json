@@ -3,7 +3,7 @@
   "runs": 5,
   "routes": {
     "/": {
-      "scriptKB": 171.4,
+      "scriptKB": 204.6,
       "styleKB": 14.3,
       "documentKB": 11.1,
       "fontKB": 47.4,
@@ -15,7 +15,7 @@
       "blocking": 0
     },
     "/background": {
-      "scriptKB": 164.7,
+      "scriptKB": 198.8,
       "styleKB": 14.3,
       "documentKB": 7.4,
       "fontKB": 47.4,
@@ -27,7 +27,7 @@
       "blocking": 0
     },
     "/for-sina": {
-      "scriptKB": 164.7,
+      "scriptKB": 198.8,
       "styleKB": 14.3,
       "documentKB": 5.9,
       "fontKB": 47.4,
