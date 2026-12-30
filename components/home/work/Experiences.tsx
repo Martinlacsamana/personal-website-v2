@@ -1,23 +1,11 @@
 "use client"
-import React, { useEffect } from "react"
+import React from "react"
 import ExperienceCard from "./ExperienceCard"
 import ExperienceCardMobile from "./ExperienceCardMobile"
+import { useScrollReveal } from "./useScrollReveal";
 
 const Experiences = () => {
-    useEffect(() => {
-        if (typeof window !== 'undefined') {
-            import('scrollreveal').then((ScrollReveal) => {
-                ScrollReveal.default().reveal('.experience-card', { 
-                    delay: 300,
-                    distance: '50px',
-                    origin: 'bottom',
-                    reset: false,
-                    easing: 'ease-in-out',
-                    interval: 200
-                });
-            });
-        }
-    }, []);
+    useScrollReveal(".experience-card");
 
     const renderCard = (props: any) => (
         <>

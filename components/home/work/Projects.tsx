@@ -1,9 +1,10 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { ExternalLink, Github, Globe, PlayCircle } from "lucide-react"
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "./card"
 import { Badge } from "./badge"
+import { useScrollReveal } from "./useScrollReveal";
 
 interface Project {
   id: string
@@ -20,20 +21,7 @@ interface Project {
 const Projects = () => {
   const [hoveredProject, setHoveredProject] = useState<string | null>(null)
 
-  useEffect(() => {
-        if (typeof window !== 'undefined') {
-            import('scrollreveal').then((ScrollReveal) => {
-                ScrollReveal.default().reveal('.project-card', { 
-                    delay: 300,
-                    distance: '50px',
-                    origin: 'bottom',
-                    reset: false,
-                    easing: 'ease-in-out',
-                    interval: 200
-                });
-            });
-        }
-    }, []);
+  useScrollReveal(".project-card");
 
   const projects: Project[] = [
     {
