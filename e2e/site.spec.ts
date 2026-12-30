@@ -99,18 +99,41 @@ test("without WebGL the poster stands in", async ({ page }) => {
   expect((await page.request.get(url)).ok()).toBe(true);
 });
 
-test("unknown pages return 404 and lead home", async ({ page }) => {
+test("unknown pages return 404 and fly home without reloading", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
   const res = await page.goto("/somewhere-else");
   expect(res?.status()).toBe(404);
   await expect(page.getByRole("heading", { name: "Lost in space" })).toBeVisible();
   await live(page);
+  await page.evaluate(() => document.querySelector("canvas")!.setAttribute("data-kept", ""));
   await page.getByRole("link", { name: "Return to Earth" }).click();
   await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator(".scene-poster")).toHaveAttribute("data-shot", "flight");
+  await expect(page.locator("canvas[data-kept]")).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test("the motion toggle is docked in the header on About", async ({ page }) => {
+  test.skip(isMobile());
+  await page.goto("/background");
+  await live(page);
+  await page.locator("header").getByRole("button", { name: "Pause motion" }).click();
+  await expect(page.locator("header").getByRole("button", { name: "Play motion" })).toBeVisible();
+});
+
+test("project controls step through the row on phones", async ({ page }) => {
+  test.skip(!isMobile());
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Previous project" })).toBeDisabled();
+  await page.getByRole("button", { name: "Next project" }).click();
+  await expect(page.getByText(`2 / ${Math.min(projects.length, 8)}`)).toBeVisible();
 });
 
 test("the letter is quiet and unindexed", async ({ page }) => {
   await page.goto("/for-sina");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await expect(page.locator('meta[property="og:image"], meta[name="twitter:image"]')).toHaveCount(0);
   await expect(page.locator("header, canvas, .telemetry")).toHaveCount(0);
   await page.goto("/");
   await expect(page.locator('a[href="/for-sina"]')).toHaveCount(0);

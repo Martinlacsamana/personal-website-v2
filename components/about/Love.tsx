@@ -32,7 +32,7 @@ export function Love() {
           </div>
         </div>
       </section>
-      <div className="h-[70svh]" {...beat(NIGHT.window)} {...gap} aria-hidden="true" />
+      <div className="h-[90svh]" {...beat(NIGHT.window)} {...gap} aria-hidden="true" />
     </>
   );
 }

@@ -25,7 +25,7 @@ const K = {
   sunAt: [[0.2, 0.3], [0.3, 0.15], [0.56, 0.5], [0.66, 0.2], [0.78, -1.6], [0.86, -1.8]],
 } satisfies Record<string, Keys>;
 
-const NARROW_LIMB: Keys = [[0, -0.22], [0.2, -0.6], [0.27, -0.4], [0.48, -0.4], [0.54, -0.6], [0.66, -0.5], [0.7, -0.3], [0.76, -0.6], [0.93, -0.62], [1, -0.26]];
+const NARROW_LIMB: Keys = [[0, -0.22], [0.2, -0.6], [0.27, -0.4], [0.48, -0.4], [0.54, -0.6], [0.66, -0.5], [0.7, -0.3], [0.76, -0.6], [0.93, -0.62], [1, -0.2]];
 
 /** Height gained after ignition, in vehicle lengths. Accelerates, then settles into a slow climb. */
 export function liftoff(age: number) {
@@ -208,7 +208,7 @@ function narrowCraft(f: number, st: Stage, g: Gap | null, c: Craft, limb: number
   if (g.at > 0.95) {
     // Arrival: glide in from the left and settle above the limb.
     const t = easeOut((g.bottom + 1.1) / 0.6);
-    const y = Math.min(Math.max(limb + 0.14, g.bottom + 0.1), g.top - 0.07) + Math.sin(time * 0.5) * 0.004;
+    const y = Math.min(Math.max(limb + 0.16, g.bottom + 0.1), g.top - 0.07) + Math.sin(time * 0.5) * 0.004;
     return t > 0 ? { ...c, at: [mix(-reach, -half * 0.15, t), y], pivot: SHIP_MID, len, pitch: 1.42, scrim: 0 } : null;
   }
   // A pass: cross the band while it moves through the middle of the screen.

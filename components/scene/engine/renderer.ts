@@ -24,6 +24,8 @@ export type Backdrop = {
   shade: Vec2; // edge x, strength
   window: Vec3; // y0, y1, strength
   lowShade: Vec2;
+  /** Below this height the Earth fades out. */
+  floor?: number;
 };
 
 export const Mode = { plain: 0, glow: 1, cone: 2, exhaust: 3, smoke: 4, cloud: 5, mirror: 6, gas: 7 } as const;
@@ -134,7 +136,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
   function shared(p: Program, b: Backdrop, time: number) {
     p.use();
     p.set("uRes", width, height);
-    p.set("uHorizon", ...b.horizon, 0);
+    p.set("uHorizon", ...b.horizon, b.floor ?? -9);
     p.set("uSun", ...b.sun);
     p.set("uShade", ...b.shade, 0, 0);
     p.set("uWindow", ...b.window, 0);

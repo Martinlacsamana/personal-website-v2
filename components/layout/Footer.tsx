@@ -28,7 +28,7 @@ export function Footer({ arrival = false }: { arrival?: boolean }) {
   );
   if (!arrival) {
     return (
-      <footer id="contact" className="relative -mt-32 bg-linear-to-t from-night/90 to-transparent pt-12 pb-4 md:-mt-24 md:pt-8 text-small text-ink-2">
+      <footer id="contact" className="relative bg-night py-6 text-small text-ink-2 before:absolute before:inset-x-0 before:bottom-full before:h-24 before:bg-linear-to-t before:from-night">
         <div className="shell flex flex-col items-center justify-between gap-2 text-center md:flex-row md:text-left">
           {links}
           <p>© <Year built={new Date().getFullYear()} /> {site.name}</p>

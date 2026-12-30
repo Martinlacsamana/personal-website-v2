@@ -47,11 +47,11 @@ Append an entry to `content/experience.ts`. Dates are a year (`2027`) or a month
 },
 ```
 
-To show a promotion, replace `title`, `start`, and `end` with a `roles` list, oldest first. The summary is shared, and each role can carry a `highlight`.
+To show a promotion, replace `title`, `start`, and `end` with a `roles` list, oldest first. The summary is shared, and each role can carry a `highlight` with optional `stats`, shown as large figures.
 
 ```ts
 roles: [
-  { title: "Engineer", start: "2027-03", end: "2028-01", highlight: "Shipped the new billing system." },
+  { title: "Engineer", start: "2027-03", end: "2028-01", highlight: { text: "Shipped the new billing system.", stats: [{ value: "2x", label: "faster checkout" }] } },
   { title: "Senior Engineer", start: "2028-01" },
 ],
 ```
@@ -89,10 +89,11 @@ npm run capture   # in a second terminal
 
 ## How the scene works
 
-`components/scene/` holds a small WebGL2 compositor. The expensive imagery (smoke, Earth, vehicle) is baked ahead of time into `public/scene/`, so each frame is one backdrop pass, a batch of stars, and a few dozen sprites.
+`components/scene/` holds a small WebGL2 renderer. Earth, sky, and smoke imagery is baked ahead of time into `public/scene/`. Each frame is one backdrop pass, a batch of stars, a few dozen sprites, and the vehicle, a low-poly mesh drawn in real time.
 
-- `phases.ts` names the points in the flight. Sections mark themselves with `beat()`, so the flight stays aligned when content grows.
-- `engine/director.ts` turns scroll progress and page layout into a frame.
+- `phases.ts` names the points in each journey. Sections mark themselves with `beat()`, or `stretch()` for a pinned span, so the scene stays aligned when content grows.
+- `engine/flight.ts`, `engine/night.ts`, and `engine/lost.ts` direct the home, About, and 404 scenes.
+- `engine/mesh.ts` builds the vehicle that the home and 404 pages share, and `engine/vehicle.ts` draws it.
 - `engine/controller.ts` loads assets, smooths scrolling, and adapts resolution to the device. Add `?quality=0` through `?quality=3` to the URL to pin a tier.
 
 Design tokens live at the top of `app/globals.css`.
@@ -100,4 +101,7 @@ Design tokens live at the top of `app/globals.css`.
 ## Credits
 
 - Earth imagery: NASA Earth Observatory, Blue Marble Next Generation and Black Marble (public domain).
-- Clouds: derived from NASA Worldview / GIBS VIIRS imagery (public domain).
+- Clouds over Earth: derived from NASA Worldview / GIBS VIIRS imagery (public domain).
+- Milky Way: NASA/Goddard Space Flight Center Scientific Visualization Studio, Deep Star Maps 2020. Gaia DR2: ESA/Gaia/DPAC.
+- Sky, smoke, clouds, tower, and the launch and project artwork: original images made for this site.
+- Vehicle, exhaust, shoreline, water glints, and posters: rendered by this project's own code.

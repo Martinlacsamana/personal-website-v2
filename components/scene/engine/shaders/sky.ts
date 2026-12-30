@@ -126,7 +126,7 @@ void main() {
       above += textureLod(uGalaxy, vec2(g.x + 0.5, 0.5 - g.y), 0.0).rgb * uGlobe.w * wash;
       above += atmosphere(s, max(h, 0.0)) * uAir.z;
     }
-    if (h < aa) below = mix(c, globe(s, max(-h, 0.0)), uAir.z);
+    if (h < aa) below = mix(c, globe(s, max(-h, 0.0)), uAir.z * smoothstep(uHorizon.w, uHorizon.w + 0.25, p.y));
     c = mix(below, above, smoothstep(-aa, aa, h));
 
     if (uSun.w > 0.0) {

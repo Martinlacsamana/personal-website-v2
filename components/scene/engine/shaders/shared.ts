@@ -1,7 +1,7 @@
 /** Uniforms and helpers shared by the sky and star passes. */
 export const SHARED = `
 uniform vec2 uRes;
-uniform vec4 uHorizon;  // x, y of the top of the limb, radius, unused
+uniform vec4 uHorizon;  // x, y of the top of the limb, radius, floor below which Earth fades
 uniform vec4 uSun;      // arc position, height above limb, daylight reach, disc visibility
 uniform vec4 uShade;    // x where the shade ends, strength, unused, unused
 uniform vec4 uWindow;   // y0, y1 of the clear band, strength outside, unused
