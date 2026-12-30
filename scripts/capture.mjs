@@ -38,6 +38,6 @@ for (const [shot, path] of Object.entries(SHOTS)) {
     console.log(file);
   }
 }
-fs.writeFileSync("public/og.jpg", await shoot("/", [1200, 630], ".hero-meta a, .portrait-glow { display: none } .hero-copy { grid-template-columns: auto; --name: 5.5rem } .hero-copy > * { grid-column: 1 !important } .hero-meta p { font-size: 1.75rem }", "image/jpeg"));
+fs.writeFileSync("public/og.jpg", await shoot("/", [1200, 630], ".hero-meta a, .portrait { display: none } .hero-meta p { font-size: 1.75rem } .hero-meta { margin-top: 2rem }", "image/jpeg"));
 console.log("public/og.jpg");
 await browser.close();

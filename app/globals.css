@@ -32,6 +32,9 @@
   --text-heading: clamp(2rem, 1.6rem + 1.4vw, 2.75rem);
   --text-heading--line-height: 1.1;
 
+  --text-display: clamp(2.75rem, min(1rem + 6.4vw, 13svh), 7.5rem);
+  --text-display--line-height: 0.95;
+
   --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
   --radius-frame: 6px;
   --breakpoint-lane: 68.75rem;
@@ -326,33 +329,24 @@
   .label.on-sky { color: var(--color-ink-2); }
   
   /* Hero */
-  .hero { position: relative; min-height: 100svh; display: flex; overflow-x: clip; }
+  .hero { position: relative; min-height: 100svh; display: flex; }
   .hero-inner { display: flex; flex-direction: column; justify-content: flex-end; padding-top: 48svh; padding-bottom: 4.5rem; }
-  /* The lockup is about eight name-sizes wide. */
-  .hero-copy {
-    --name: clamp(1.9rem, (100vw - 3rem) / 8.2, 6rem);
-    width: fit-content; max-width: 100%;
-    display: grid; grid-template-columns: calc(var(--name) * 2.15) minmax(0, auto); justify-content: start; align-items: center; column-gap: calc(var(--name) * 0.3);
-    text-shadow: 0 1px 18px rgb(6 8 14 / 0.55);
-  }
-  .hero-copy > :not(.portrait-glow) { grid-column: 2; }
-  .hero-copy h1 { font-size: var(--name); line-height: 0.95; align-self: start; }
-  .hero-intro { align-self: end; margin-bottom: calc(var(--name) * 0.26); }
-  .hero-copy > .hero-meta { grid-column: 1 / -1; margin-top: 1.25rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 2rem; }
-  .hero-meta p { line-height: 1.3; }
-  @media (width >= 40rem) {
-    .hero-copy { --name: clamp(2.5rem, min(9.5vw, 11svh), 6rem); grid-template-rows: 1fr auto 1fr; }
-    .hero-copy > .hero-meta { grid-column: 2; align-self: start; flex-direction: column; align-items: flex-start; }
-    .hero-copy > .portrait-glow { grid-row: 1 / 4; translate: 0 4%; }
+  .hero-copy { width: fit-content; max-width: 100%; text-shadow: 0 1px 18px rgb(6 8 14 / 0.55); }
+  .hero-meta { margin-top: 1.5rem; display: flex; align-items: center; gap: clamp(0.875rem, 1.5vw, 1.25rem); }
+  .hero-lines { min-width: 0; padding-top: 0.5rem; }
+  .hero-lines p { line-height: 1.3; }
+  @media (width < 30rem) { .hero-lines p { font-size: 1.0625rem; } }
+  @media (aspect-ratio < 23/20) and (width >= 40rem) {
+    .hero-copy h1 { font-size: 11vw; }
   }
   @media (aspect-ratio >= 23/20) {
-    .hero-inner { justify-content: flex-end; padding-top: var(--header); padding-bottom: max(5.5rem, 29svh); }
-    .hero-copy { --name: clamp(2.25rem, min(6.2vw, 11svh), 6.75rem); }
+    .hero-inner { justify-content: flex-end; padding-top: var(--header); padding-bottom: max(5.5rem, 30svh); }
+    .hero-meta { margin-top: 2.25rem; }
   }
   @media (height < 34rem) {
     .hero-inner { padding-bottom: 4rem; }
-    .hero-copy > .hero-meta { margin-top: 0.75rem; flex-direction: row; align-items: center; }
-    .hero-meta p { font-size: 1.125rem; }
+    .hero-meta { margin-top: 1rem; }
+    .hero-lines { display: flex; align-items: center; gap: 1.5rem; padding: 0; }
   }
   @media (prefers-reduced-motion: no-preference) and (aspect-ratio < 23/20) {
     @supports (animation-timeline: scroll()) {
@@ -400,25 +394,19 @@
   .group:is(:hover, :has(:focus-visible)) .frame-media { filter: none; scale: 1.02; color: var(--color-ink); }
   .frame:active .frame-media { scale: 1.01; }
 
-  /* The cutout has no frame: its lower edges dissolve and its light follows the dusk behind it. */
-  .portrait-glow { position: relative; grid-row: 1 / 3; width: calc(var(--name) * 2.5); margin: calc(var(--name) * -0.2) calc(var(--name) * -0.1) calc(var(--name) * -0.55) calc(var(--name) * -0.25); }
-  .portrait-glow::before {
-    content: ""; position: absolute; inset: -25%;
-    background: radial-gradient(closest-side, rgb(150 120 150 / 0.2), rgb(150 120 150 / 0.08) 55%, transparent);
-  }
+  /* A round crop of the cutout over a dusk-toned ground. */
   .portrait {
-    position: relative; isolation: isolate;
-    mask-image: radial-gradient(72% 66% at 52% 36%, #000 62%, rgb(0 0 0 / 0.8) 72%, rgb(0 0 0 / 0.5) 81%, rgb(0 0 0 / 0.22) 90%, transparent 98%);
+    position: relative; flex-shrink: 0; overflow: hidden; isolation: isolate;
+    width: clamp(4rem, 6.5vw, 5.75rem); aspect-ratio: 1; border-radius: 50%;
+    background: radial-gradient(110% 110% at 80% 90%, #a87568, #5d5470 45%, #343d5e);
   }
-  .portrait img { display: block; width: 100%; height: auto; filter: brightness(0.92) saturate(0.88) contrast(1.05); }
+  .portrait img { position: absolute; left: 6%; bottom: -4%; width: 86%; max-width: none; height: auto; filter: brightness(0.94) saturate(0.92); }
   .portrait::after {
-    content: ""; position: absolute; inset: 0;
-    mask: var(--portrait) center / 100% 100% no-repeat;
-    background:
-      linear-gradient(rgb(30 32 56 / 0) 74%, rgb(40 40 66 / 0.65) 96%),
-      linear-gradient(105deg, rgb(46 50 90 / 0.6), rgb(120 90 120 / 0.2) 50%, rgb(255 170 115 / 0.4) 88%);
-    mix-blend-mode: multiply;
+    content: ""; position: absolute; inset: 0; border-radius: inherit;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+    background: linear-gradient(250deg, rgb(255 170 110 / 0.08), rgb(20 26 50 / 0.18));
   }
+  @media (height < 34rem) { .portrait { width: 3rem; } }
 
   .photo { border-radius: var(--radius-frame); filter: brightness(0.92); background: var(--color-mat); }
 
