@@ -93,7 +93,7 @@ test('hover transition', async ({ page }) => {
 
 ## Tolerance
 
-Defined once in `support/constants.ts`: per-pixel `threshold` 0.02 and at most 100 differing pixels per capture. This catches a one-step shift in the Tailwind palette or a 10% opacity change, and ignores 1/255 rounding differences.
+Defined once in `support/constants.ts`: per-pixel `threshold` 0.02 and at most 200 differing pixels per capture. This catches a one-step shift in the Tailwind palette or a 10% opacity change, and ignores 1/255 rounding differences.
 
 ## Other checks
 

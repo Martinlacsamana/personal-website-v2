@@ -29,7 +29,17 @@ export default defineConfig({
     timezoneId: "America/New_York",
     serviceWorkers: "block",
     trace: "retain-on-failure",
-    launchOptions: { args: ["--font-render-hinting=none", "--disable-lcd-text", "--force-color-profile=srgb"] },
+    launchOptions: {
+      // Keep text and image rasterization identical across runs and machines.
+      args: [
+        "--font-render-hinting=none",
+        "--disable-lcd-text",
+        "--force-color-profile=srgb",
+        "--disable-partial-raster",
+        "--disable-checker-imaging",
+        "--num-raster-threads=1",
+      ],
+    },
   },
   projects: Object.entries(VIEWPORTS).map(([name, viewport]) => ({ name, use: { viewport } })),
   webServer: external

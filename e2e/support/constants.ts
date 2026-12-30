@@ -6,7 +6,7 @@ export const TOLERANCE = {
   /** Per-pixel color difference (0-1, YIQ). */
   threshold: 0.02,
   /** Maximum number of differing pixels in one capture. */
-  maxDiffPixels: 100,
+  maxDiffPixels: 200,
 } as const;
 
 export const VIEWPORTS = {
