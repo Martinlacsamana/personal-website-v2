@@ -1,0 +1,146 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { experience } from "../content/experience";
+import { projects } from "../content/projects";
+import { site } from "../content/site";
+import { writing } from "../content/writing";
+
+const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=", "base64");
+
+test.beforeEach(async ({ page }) => {
+  // Keep tests independent of the remote photo buckets.
+  await page.route(/_next\/image\?url=https/, (r) => r.fulfill({ contentType: "image/png", body: PIXEL }));
+});
+
+const isMobile = () => test.info().project.name === "mobile";
+const scene = (page: Page) => page.locator(".scene");
+const live = (page: Page) => expect(scene(page)).toHaveAttribute("data-status", "live", { timeout: 30_000 });
+
+async function openMenu(page: Page) {
+  if (isMobile()) await page.getByRole("button", { name: "Menu" }).click();
+  return page.getByRole("navigation", { name: "Main" });
+}
+
+test("home shows the role and all content", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  await expect(page).toHaveTitle(site.title);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(site.name);
+  await expect(page.locator("[data-hero]")).toContainText(site.role);
+  await expect(page.locator("#experience > div > div > ol > li")).toHaveCount(experience.length);
+  await expect(page.locator("#projects article")).toHaveCount(Math.min(projects.length, 8));
+  await expect(page.locator("#writing")).toHaveCount(writing.length ? 1 : 0);
+  await live(page);
+  expect(errors).toEqual([]);
+});
+
+test("navigation keeps the same scene and music across pages", async ({ page }) => {
+  await page.goto("/");
+  await live(page);
+  await page.evaluate(() => document.querySelector("canvas")!.setAttribute("data-kept", ""));
+  await page.getByRole("button", { name: new RegExp(`^Play ${site.track.title}`) }).first().click();
+  await expect.poll(() => page.evaluate(() => document.querySelector("audio")!.paused)).toBe(false);
+
+  await (await openMenu(page)).getByRole("link", { name: "About Me" }).click();
+  await expect(page).toHaveURL(/\/background$/);
+  await expect(page.locator(".scene-poster")).toHaveAttribute("data-shot", "night");
+  await expect(page.locator("canvas[data-kept]")).toHaveCount(1);
+  expect(await page.evaluate(() => document.querySelector("audio")!.paused)).toBe(false);
+
+  await (await openMenu(page)).getByRole("link", { name: "Projects" }).click();
+  await expect(page).toHaveURL(/\/#projects$/);
+  await expect(page.locator("#projects-title")).toBeInViewport();
+});
+
+test("menus work from the keyboard", async ({ page }) => {
+  await page.goto("/");
+  const trigger = page.getByRole("button", { name: isMobile() ? "Menu" : "Links" });
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  if (!isMobile()) {
+    await page.keyboard.press("ArrowDown");
+    await expect(page.locator(".menu a").first()).toBeFocused();
+  }
+  await page.keyboard.press("Escape");
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(trigger).toBeFocused();
+});
+
+test("motion can be paused and the choice is remembered", async ({ page }) => {
+  await page.goto("/");
+  await live(page);
+  await openMenu(page);
+  await page.getByRole("button", { name: "Pause motion" }).click();
+  await page.reload();
+  await live(page);
+  await openMenu(page);
+  await expect(page.getByRole("button", { name: "Play motion" })).toBeVisible();
+});
+
+test("reduced motion starts paused", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await live(page);
+  await openMenu(page);
+  await expect(page.getByRole("button", { name: "Play motion" })).toBeVisible();
+});
+
+test("without WebGL the poster stands in", async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await page.goto("/");
+  await expect(scene(page)).toHaveAttribute("data-status", "fallback");
+  const poster = page.locator(".scene-poster");
+  await expect(poster).toBeVisible();
+  const url = await poster.evaluate((el) => getComputedStyle(el).backgroundImage.slice(5, -2));
+  expect((await page.request.get(url)).ok()).toBe(true);
+});
+
+test("unknown pages return 404 and lead home", async ({ page }) => {
+  const res = await page.goto("/somewhere-else");
+  expect(res?.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "Lost in space" })).toBeVisible();
+  await live(page);
+  await page.getByRole("link", { name: "Return to Earth" }).click();
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test("the letter is quiet and unindexed", async ({ page }) => {
+  await page.goto("/for-sina");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  await expect(page.locator("header, canvas, .telemetry")).toHaveCount(0);
+  await page.goto("/");
+  await expect(page.locator('a[href="/for-sina"]')).toHaveCount(0);
+});
+
+test("email can be copied", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Copy email" }).click();
+  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(site.email);
+});
+
+test("long descriptions expand on phones", async ({ page }) => {
+  test.skip(!isMobile());
+  await page.goto("/");
+  const more = page.getByRole("button", { name: "Read more" }).first();
+  await more.click();
+  await expect(page.getByRole("button", { name: "Show less" })).toHaveAttribute("aria-expanded", "true");
+});
+
+for (const path of ["/", "/background", "/for-sina", "/somewhere-else"]) {
+  test(`${path} is accessible and fits the screen`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(path);
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+    expect(violations.map((v) => `${v.id}: ${v.nodes[0].target}`)).toEqual([]);
+    for (const width of isMobile() ? [320, 390] : [820, 1280, 2560]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    }
+  });
+}
