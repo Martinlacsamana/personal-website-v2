@@ -1,5 +1,4 @@
 import type { Config } from "tailwindcss";
-import daisyui from "daisyui";
 import plugin from "tailwindcss/plugin";
 import {
   animation,
@@ -45,7 +44,8 @@ const config: Config = {
     },
   },
   plugins: [
-    daisyui,
+    // A default import of daisyUI 4 silently produces no styles.
+    require("daisyui"),
     // Applied on the menu list so these outrank daisyUI's own item styles.
     plugin(({ addVariant }) => {
       addVariant("menu-link-hover", "& li>a:hover");
