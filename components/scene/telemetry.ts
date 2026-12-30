@@ -1,7 +1,7 @@
 import { PHASES } from "./phases";
 
 const ALTITUDE: [number, number][] = [
-  [0, 0.1], [PHASES.ascent, 12], [PHASES.bloom, 55], [PHASES.separation, 70],
+  [0, 0.1], [PHASES.ascent, 14], [0.22, 40], [PHASES.bloom, 60], [PHASES.separation, 72],
   [PHASES.burn, 110], [PHASES.cutoff, 190], [PHASES.orbit, 200],
 ];
 

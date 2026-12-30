@@ -13,7 +13,8 @@ function trackWithoutRenderer() {
   let layout = measure(innerWidth, innerHeight);
   const update = () => {
     flightProgress.set(progressAt(layout, scrollY));
-    document.documentElement.style.setProperty("--covered", coverageAt(layout, scrollY).toFixed(2));
+    const covered = layout.hero && layout.gaps.length ? Math.min(1, scrollY / (layout.height * 0.6)) : coverageAt(layout, scrollY);
+    document.documentElement.style.setProperty("--covered", covered.toFixed(2));
   };
   const observer = new ResizeObserver(() => {
     layout = measure(innerWidth, innerHeight);
@@ -54,6 +55,7 @@ export function Scene() {
     const unsubscribe = sceneStore.subscribe(() => {
       if (sceneStore.get().status === "fallback") stop ??= trackWithoutRenderer();
     });
+    // Loaded on demand so the renderer never delays the first paint.
     const start = () =>
       import("./engine/controller")
         .then(({ startScene }) => {

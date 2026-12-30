@@ -3,19 +3,21 @@ import { PHASES, type ShotName } from "../phases";
 import { flightProgress, sceneStore } from "../store";
 import { direct, type Input, type Stage } from "./director";
 import { clamp, smooth } from "./math";
-import { createRenderer, type Quality, type Renderer } from "./renderer";
+import { createRenderer, type Frame, type Renderer, type TextureName } from "./renderer";
 
-type Tier = Quality & { pixels: number };
-const TIERS: Tier[] = [
-  { pixels: 0.45e6, skyScale: 0.7, smokeScale: 0.4, steps: 18, bloomLevels: 4 },
-  { pixels: 0.9e6, skyScale: 0.75, smokeScale: 0.4, steps: 24, bloomLevels: 5 },
-  { pixels: 1.6e6, skyScale: 1, smokeScale: 0.5, steps: 32, bloomLevels: 5 },
-  { pixels: 2.6e6, skyScale: 1, smokeScale: 0.5, steps: 40, bloomLevels: 6 },
-];
-
-const STILLS = [PHASES.liftoff, PHASES.ascent, PHASES.bloom, 0.42, 0.6, 0.8, PHASES.orbit];
+/** Pixel budget for each quality tier. */
+const TIERS = [0.4e6, 0.8e6, 1.5e6, 2.6e6];
+const STILLS = [PHASES.liftoff, PHASES.ascent, PHASES.bloom, 0.43, 0.6, 0.8, PHASES.orbit];
 const SETTLED = 30;
 const INTRO_KEY = "launched";
+const SAMPLE = 24;
+
+const LAUNCH: TextureName[] = ["dusk", "smoke", "smoke-dark", "smoke-front", "trail", "tower", "shore", "flame", "glints", "plume", "vehicle"];
+const NEEDS: Record<ShotName, TextureName[]> = {
+  flight: [...LAUNCH, "galaxy"],
+  night: ["galaxy"],
+  lost: ["galaxy", "drift", "far-earth"],
+};
 
 function seenIntro() {
   try {
@@ -27,60 +29,84 @@ function seenIntro() {
   }
 }
 
-async function loadBitmap(url: string) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`Failed to load ${url}`);
-  return createImageBitmap(await res.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" });
+async function loadBitmap(file: string) {
+  const res = await fetch(`/scene/${file}.webp`);
+  if (!res.ok) throw new Error(`Failed to load ${file}`);
+  return createImageBitmap(await res.blob(), { premultiplyAlpha: "premultiply" });
 }
 
 export type Controller = { dispose: () => void };
 
 export function startScene(canvas: HTMLCanvasElement): Controller | null {
-  const renderer: Renderer | null = createRenderer(canvas);
-  if (!renderer) return null;
+  const created = createRenderer(canvas);
+  if (!created) return null;
+  const renderer: Renderer = created;
 
   const forced = new URLSearchParams(location.search).get("quality");
-  const fixedTier = forced !== null && TIERS[Number(forced)] ? Number(forced) : null;
+  const fixed = forced !== null && TIERS[Number(forced)] ? Number(forced) : null;
   const coarse = matchMedia("(pointer: coarse)").matches;
-  let tier = fixedTier ?? (renderer.software ? 0 : coarse ? 1 : 3);
+  let tier = fixed ?? (renderer.software ? 0 : coarse ? 1 : 2);
+  const ceiling = renderer.software ? 1 : coarse ? 2 : 3;
+  const plateSize = renderer.software || coarse ? 1536 : 3072;
 
   let layout: Layout = measure(1, 1);
   let shot: ShotName | null = null;
   let paused = sceneStore.get().paused;
-  let time = 20, age = 0, progress = 0, velocity = 0, covered = 0;
+  let time = 20, age = 0, progress = 0, velocity = 0, covered = 0, earth = 0;
   let homeward = 0, depart = 0;
   const pointer = [0, 0], pointerTarget = [0, 0];
   let fade = 1, fadeTime = 0.8, still = -1;
-  let raf = 0, last = 0, drawn = false, disposed = false;
-  let slowFrames = 0, sampled = 0;
-  let earth: "none" | "loading" | "ready" = "none";
-  let live = false;
+  let raf = 0, last = 0, disposed = false, live = false;
+  let lastFrame: Frame | null = null;
+  let samples: number[] = [], fast = 0, locked = false;
+  const loading = new Map<string, Promise<void>>();
+  let globe = "", wanted = "";
 
-  function loadEarth() {
-    if (earth !== "none") return;
-    earth = "loading";
-    const size = tier >= 2 ? 4096 : 2048;
-    Promise.all([loadBitmap(`/scene/earth-day-${size}.webp`), loadBitmap(`/scene/earth-maps-${size}.webp`)])
-      .then(([day, maps]) => {
-        if (disposed) return;
-        renderer!.setEarth(day, maps);
-        day.close();
-        maps.close();
-        earth = "ready";
-        request();
-      })
-      .catch(() => {
-        earth = "ready";
-        request();
+  function load(name: TextureName) {
+    let job = loading.get(name);
+    if (!job) {
+      job = loadBitmap(name).then((img) => {
+        if (!disposed) renderer.load(name, img);
+        img.close();
       });
+      loading.set(name, job);
+    }
+    return job;
+  }
+
+  function fail() {
+    if (disposed) return;
+    dispose();
+    sceneStore.set({ status: "fallback" });
+  }
+
+  const ready = (s: ShotName) => NEEDS[s].every((n) => renderer.has(n)) && (s !== "night" || globe === "home");
+
+  function prepare(s: ShotName) {
+    Promise.all(NEEDS[s].map((n) => load(n))).then(request, fail);
+    if (s === "lost") return;
+    const want = s === "night" ? "home" : "earth";
+    wanted = want;
+    if (globe === want) return;
+    globe = "";
+    earth = 0;
+    Promise.all([loadBitmap(`${want}-day-${plateSize}`), loadBitmap(`${want}-night-${plateSize}`)]).then(([day, night]) => {
+      if (!disposed && wanted === want) {
+        renderer.load("day", day);
+        renderer.load("night", night);
+        globe = want;
+        if (s === "night" || paused) earth = 1;
+        request();
+      }
+      day.close();
+      night.close();
+    }, fail);
   }
 
   function resize() {
     const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight;
-    const q = TIERS[tier];
-    const dpr = Math.min(devicePixelRatio || 1, 2);
-    const scale = Math.min(dpr, Math.sqrt(q.pixels / (w * h)));
-    renderer!.resize(w * scale, h * scale, q);
+    const scale = Math.min(devicePixelRatio || 1, 2, Math.sqrt(TIERS[tier] / (w * h)));
+    renderer.resize(w * scale, h * scale);
     fade = 1;
     remeasure();
   }
@@ -95,21 +121,21 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
     const X = (px: number) => (px - w / 2) / h, Y = (px: number) => (h / 2 - px) / h;
     const aspect = w / h;
     const contentRight = content ? X(content.right) : 0;
-    const lane = !!content && w >= 1100 && aspect / 2 - contentRight > 0.22;
-    const stacked = aspect < 1.15;
     return {
-      aspect, lane, stacked, covered, contentRight,
-      contentLeft: content ? X(content.left) : -aspect / 2,
+      aspect, covered, contentRight, scroll: y / h,
+      lane: !!content && w >= 1100,
+      stacked: aspect < 1.15,
       heroRight: hero ? X(hero.right) : 0,
       heroTop: hero ? Y(hero.top) : -0.1,
-      heroBottom: hero ? Y(hero.bottom) : -0.2,
-      gaps: layout.gaps.filter((g) => g.bottom > y - h * 0.5 && g.top < y + h * 1.5).map((g) => ({ top: Y(g.top - y), bottom: Y(g.bottom - y) })),
+      gaps: layout.gaps
+        .filter((g) => g.bottom > y - h * 0.5 && g.top < y + h * 1.5)
+        .map((g) => ({ top: Y(g.top - y), bottom: Y(g.bottom - y), at: g.at, pinned: g.pinned })),
     };
   }
 
   function crossfade(seconds: number) {
-    if (!drawn) return;
-    renderer!.snapshot();
+    if (!lastFrame) return;
+    renderer.snapshot(lastFrame);
     fade = 0;
     fadeTime = seconds;
   }
@@ -121,22 +147,25 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
 
   function frame(now: number) {
     raf = 0;
-    if (!shot || document.hidden || disposed) return;
-    if (shot !== "flight" && earth !== "ready") return;
-    const dt = last ? Math.min(0.1, Math.max(0, (now - last) / 1000)) : 1 / 60;
+    if (!shot || document.hidden || disposed || !ready(shot)) return;
+    const raw = last ? Math.max(0, (now - last) / 1000) : 1 / 60;
+    const dt = Math.min(0.1, raw);
     last = now;
     const y = scrollY;
     const target = progressAt(layout, y);
     const coverTarget = coverageAt(layout, y);
     const s = sceneStore.get();
+    if (globe) earth = paused ? 1 : Math.min(1, earth + dt * 1.5);
 
     if (paused) {
       const next = nearestStill(target);
+      // On narrow layouts the vehicle is tied to the page, so it follows the scroll directly.
+      const tied = shot === "flight" && layout.width < 1100;
       if (next !== still) {
-        if (still >= 0) crossfade(0.3);
+        if (still >= 0 && !tied) crossfade(0.3);
         still = next;
       }
-      progress = next;
+      progress = tied ? target : next;
       velocity = 0;
       covered = coverTarget;
       homeward = s.homeward ? 1 : 0;
@@ -145,10 +174,9 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
       time += dt;
       age += dt;
       // Long jumps cut ahead and settle over the last stretch.
-      if (Math.abs(target - progress) > 0.25) progress = target - Math.sign(target - progress) * 0.08;
-      // Critically damped spring.
-      const k = 9;
-      const steps = Math.ceil(dt / 0.016);
+      if (Math.abs(target - progress) > 0.25) progress = target - Math.sign(target - progress) * 0.06;
+      const k = 10;
+      const steps = Math.max(1, Math.ceil(dt / 0.016));
       for (let i = 0; i < steps; i++) {
         const h = dt / steps;
         velocity += ((target - progress) * k * k - 2 * k * velocity) * h;
@@ -161,37 +189,44 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
       depart = s.departing ? clamp(depart + dt * 1.6) : 0;
       pointer[0] += (pointerTarget[0] - pointer[0]) * ease * 0.5;
       pointer[1] += (pointerTarget[1] - pointer[1]) * ease * 0.5;
-      adapt(dt);
+      adapt(raw);
     }
     flightProgress.set(progress);
     fade = Math.min(1, fade + dt / fadeTime);
 
-    const input: Input = {
-      progress, time, age, depart,
-      homeward: smooth(0, 1, homeward),
-      pointer: [pointer[0], pointer[1]],
-    };
-    renderer!.render(direct(shot, input, stage(y)), smooth(0, 1, fade));
-    drawn = true;
+    const input: Input = { progress, time, age, depart, earth, homeward: smooth(0, 1, homeward), pointer: [pointer[0], pointer[1]] };
+    try {
+      lastFrame = direct(shot, input, stage(y));
+      renderer.render(lastFrame, smooth(0, 1, fade));
+    } catch (err) {
+      console.error(err);
+      fail();
+      return;
+    }
     if (!live) {
       live = true;
       sceneStore.set({ status: "live" });
-      loadEarth();
     }
     if (!paused || fade < 1) request();
     else last = 0;
   }
 
+  /** Steps resolution down quickly when frames run long, and up cautiously when there is headroom. */
   function adapt(dt: number) {
-    if (fixedTier !== null || tier === 0) return;
-    sampled++;
-    if (dt > 1 / 32) slowFrames++;
-    if (sampled < 60) return;
-    if (slowFrames > 30) {
+    if (fixed !== null || fade < 1) return;
+    samples.push(dt);
+    if (samples.length < SAMPLE) return;
+    const median = samples.sort((a, b) => a - b)[SAMPLE >> 1];
+    samples = [];
+    if (median > 1 / 40 && tier > 0) {
       tier--;
+      locked = true;
+      resize();
+    } else if (median < 1 / 55 && !locked && tier < ceiling && ++fast >= 5) {
+      fast = 0;
+      tier++;
       resize();
     }
-    sampled = slowFrames = 0;
   }
 
   function request() {
@@ -211,16 +246,15 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
       shot = s.shot;
       if (shot) {
         if (prev) crossfade(paused ? 0.3 : 0.9);
-        else drawn = false;
+        else lastFrame = null;
         layout = measure(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight);
         progress = progressAt(layout, scrollY);
         covered = coverageAt(layout, scrollY);
         velocity = homeward = depart = 0;
         still = -1;
-        const skip = paused || (shot === "flight" && (seenIntro() || progress > 0.02));
-        age = skip ? SETTLED : 0;
-        if (shot !== "flight" || progress > 0.05) loadEarth();
-        if (shot !== "flight" && earth !== "ready" && !prev) drawn = false;
+        last = 0;
+        age = paused || (shot === "flight" && (seenIntro() || progress > 0.02)) ? SETTLED : 0;
+        prepare(shot);
       }
     }
     request();
@@ -237,8 +271,7 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
   };
   const onLost = (e: Event) => {
     e.preventDefault();
-    dispose();
-    sceneStore.set({ status: "fallback" });
+    fail();
   };
 
   let size = "";
@@ -268,7 +301,7 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
     removeEventListener("pointermove", onPointer);
     document.removeEventListener("visibilitychange", onVisibility);
     canvas.removeEventListener("webglcontextlost", onLost);
-    renderer!.dispose();
+    renderer.dispose();
   }
 
   resize();

@@ -14,10 +14,11 @@ export default function Home() {
   return (
     <Page shot="flight" footer={<Footer arrival />}>
       <Hero next={transmission.lines.length ? "intro" : "impact"} />
-      <div className="gap-window lane:block lane:h-[30svh]" {...gap} {...beat(PHASES.ascent / 2)} aria-hidden="true" />
+      <div className="h-[25svh] lane:h-[40svh]" aria-hidden="true" />
       <Transmission />
       <Impact />
       <Experience />
+      <div className="gap-window" {...gap} {...beat(PHASES.cutoff - 0.04)} aria-hidden="true" />
       <Projects />
       <Writing />
       <Technologies />

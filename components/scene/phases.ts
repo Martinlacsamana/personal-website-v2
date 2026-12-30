@@ -3,10 +3,10 @@ export const PHASES = {
   liftoff: 0,
   ascent: 0.14,
   bloom: 0.3,
-  separation: 0.38,
-  burn: 0.46,
-  cutoff: 0.72,
-  coast: 0.86,
+  separation: 0.4,
+  burn: 0.5,
+  cutoff: 0.74,
+  coast: 0.88,
   orbit: 1,
 } as const;
 
