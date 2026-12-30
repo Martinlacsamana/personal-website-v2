@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Lost in space", robots: { index: fal
 
 export default function NotFound() {
   return (
-    <Page shot="lost">
+    <Page>
       <section className="shell lost">
         <div className="w-fit max-w-full" data-hero="">
           <p className="label mb-4">404</p>

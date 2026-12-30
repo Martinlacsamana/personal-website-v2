@@ -11,7 +11,7 @@ export const metadata = pageMetadata({ title: `${about.title} | ${site.name}`, d
 
 export default function About() {
   return (
-    <Page shot="night" footer={<Footer />}>
+    <Page footer={<Footer />}>
       <AboutHero />
       <Love />
       <Roots />

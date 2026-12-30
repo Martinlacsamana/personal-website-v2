@@ -1,12 +1,11 @@
 "use client";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { isQuietRoute } from "@/lib/routes";
+import { shotFor } from "@/lib/routes";
 import type { Controller } from "./engine/controller";
 import { coverageAt, measure, progressAt } from "./measure";
 import { flightProgress, restoreMotionPreference, sceneStore } from "./store";
 import { useScene } from "./useScene";
-
 
 /** Keeps telemetry moving when there is no renderer. */
 function trackWithoutRenderer() {
@@ -31,16 +30,15 @@ function trackWithoutRenderer() {
 
 export function Scene() {
   const host = useRef<HTMLDivElement>(null);
-  const quiet = isQuietRoute(usePathname());
+  const shot = shotFor(usePathname());
+  const quiet = !shot;
   const status = useScene((s) => s.status);
 
   useEffect(restoreMotionPreference, []);
+  useEffect(() => sceneStore.set({ shot, homeward: false, departing: false }), [shot]);
 
   useEffect(() => {
-    if (quiet) {
-      sceneStore.set({ shot: null });
-      return;
-    }
+    if (quiet) return;
     const el = host.current!;
     const canvas = document.createElement("canvas");
     el.appendChild(canvas);
@@ -81,5 +79,10 @@ export function Scene() {
   }, [quiet]);
 
   if (quiet) return null;
-  return <div ref={host} className="scene" data-status={status} aria-hidden="true" />;
+  return (
+    <>
+      <div className="scene-poster" data-shot={shot} aria-hidden="true" />
+      <div ref={host} className="scene" data-status={status} aria-hidden="true" />
+    </>
+  );
 }
