@@ -9,7 +9,7 @@ type LinksMenuProps = {
 
 export default function LinksMenu({ pill }: LinksMenuProps) {
   return (
-    <div className="dropdown dropdown-end dropdown-hover">
+    <div className="dropdown">
       <li
         tabIndex={0}
         className={clsx(
@@ -25,7 +25,7 @@ export default function LinksMenu({ pill }: LinksMenuProps) {
           "dropdown-content menu z-1 w-52 p-2",
           pill
             ? "rounded-2xl border border-foreground/15 bg-background/80 shadow-lg shadow-background/25 backdrop-blur-xl menu-link-hover:bg-foreground/10 menu-link-focus:bg-foreground/10"
-            : "rounded-box bg-background shadow menu-link-hover:bg-surface-raised",
+            : "rounded-box bg-background shadow-sm menu-link-hover:bg-surface-raised",
         )}
       >
         {menuLinks.map(({ label, href, icon, iconAlt }) => (

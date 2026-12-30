@@ -10,7 +10,7 @@ import SectionHeading from "./SectionHeading";
 const CARD_STAGGER = 0.15;
 const CARD_HOVER_LIFT = -6;
 
-const copyClassName = "text-base leading-relaxed text-copy md:text-lg";
+const copyClassName = "text-base/relaxed text-copy md:text-lg";
 
 function Card({ card, index }: { card: LoveCard; index: number }) {
   return (
@@ -28,7 +28,7 @@ function Card({ card, index }: { card: LoveCard; index: number }) {
     >
       <div
         className={clsx(
-          "pointer-events-none absolute inset-0 bg-gradient-to-br to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100",
+          "pointer-events-none absolute inset-0 bg-linear-to-br/srgb to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100",
           card.tintClassName,
         )}
       />
@@ -65,7 +65,7 @@ export default function LeadingWithLove() {
         {...reveal({ y: 30, duration: "base", delay: "short", inset: "base" })}
         className="relative border-l-2 border-cyan-500/40 pl-6"
       >
-        <div className="absolute bottom-0 left-0 top-0 w-px bg-gradient-to-b from-cyan-400/60 via-cyan-500/20 to-transparent" />
+        <div className="absolute bottom-0 left-0 top-0 w-px bg-linear-to-b/srgb from-cyan-400/60 via-cyan-500/20 to-transparent" />
         <p className={copyClassName}>
           <span className="mb-2 block text-sm font-semibold uppercase tracking-wide text-rose-300/90">
             My why

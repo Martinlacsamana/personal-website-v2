@@ -53,7 +53,7 @@ export default function Carousel() {
       </motion.div>
 
       <div className="absolute inset-x-0 top-0 opacity-0 h-32 md:h-40 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
-        <p className="bg-surface/60 px-6 py-3 rounded-xl text-copy/95 text-lg md:text-xl font-extralight tracking-label uppercase backdrop-blur-sm">
+        <p className="bg-surface/60 px-6 py-3 rounded-xl text-copy/95 text-lg md:text-xl font-extralight tracking-label uppercase backdrop-blur-xs">
           Technologies Used
         </p>
       </div>

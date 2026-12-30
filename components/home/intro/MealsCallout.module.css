@@ -1,18 +1,18 @@
 .watermark {
   font-size: 350px;
-  font-weight: theme("fontWeight.semibold");
-  letter-spacing: theme("letterSpacing.tight");
-  color: theme("colors.surface.raised");
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-surface-raised);
   opacity: 0.2;
   text-shadow:
-    -2px -1px 0 theme("colors.foreground / 40%"),
-    2px -1px 0 theme("colors.foreground / 60%"),
-    -1px 1px 0 theme("colors.foreground / 30%"),
-    1px 1px 0 theme("colors.foreground / 30%");
-  mask-image: linear-gradient(to bottom, theme("colors.foreground") 50%, transparent 75%);
+    -2px -1px 0 color-mix(in srgb, var(--color-foreground) 40%, transparent),
+    2px -1px 0 color-mix(in srgb, var(--color-foreground) 60%, transparent),
+    -1px 1px 0 color-mix(in srgb, var(--color-foreground) 30%, transparent),
+    1px 1px 0 color-mix(in srgb, var(--color-foreground) 30%, transparent);
+  mask-image: linear-gradient(to bottom, var(--color-foreground) 50%, transparent 75%);
 }
 
-@media (min-width: theme("screens.md")) {
+@media (min-width: 48rem) {
   .watermark {
     font-size: 450px;
   }

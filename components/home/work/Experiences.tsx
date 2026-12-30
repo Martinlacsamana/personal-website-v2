@@ -19,7 +19,7 @@ export default function Experiences() {
   useScrollReveal(".experience-card");
 
   return (
-    <div className="flex flex-col items-center justify-center w-full pb-24 md:-mt-28 space-y-28">
+    <div className="flex flex-col items-center justify-center w-full pb-24 md:-mt-28 gap-y-28">
       <div id="experiences" className="relative text-center scroll-mt-20 -mb-12">
         <h1 className="text-4xl font-bold text-foreground opacity-80 tracking-wide hidden md:block">WORK EXPERIENCE</h1>
         <p className="text-xl text-foreground opacity-80 mt-4 hidden md:block">

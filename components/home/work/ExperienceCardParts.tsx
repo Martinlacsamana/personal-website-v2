@@ -37,14 +37,14 @@ export function ExperienceImage({ experience, layout }: PartProps & { layout: ke
   const { frame, image, width, height, sizes } = IMAGE_LAYOUTS[layout];
 
   return (
-    <div className={clsx("group relative overflow-hidden rounded-md flex-shrink-0 bg-placeholder", frame)}>
+    <div className={clsx("group relative overflow-hidden rounded-md shrink-0 bg-placeholder", frame)}>
       <Image
         src={experience.image}
         alt="Experience image"
         width={width}
         height={height}
         sizes={sizes}
-        className={clsx("rounded-md transition-all duration-300 group-hover:scale-105 group-hover:blur-sm", image)}
+        className={clsx("rounded-md transition-all duration-300 group-hover:scale-105 group-hover:blur-xs", image)}
       />
       <div className="absolute inset-0 flex items-center justify-center border-2 border-transparent bg-background/0 transition-all duration-300 group-hover:border-placeholder group-hover:bg-background/70">
         <span className="rounded-lg bg-cta px-4 py-2 text-foreground opacity-0 scale-0 transition-transform duration-300 group-hover:opacity-100 group-hover:scale-100">

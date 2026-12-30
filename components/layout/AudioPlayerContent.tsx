@@ -11,7 +11,7 @@ export type AudioPlayerProps = {
 
 /** Classes shared by the inline and floating player buttons. */
 export const playerButtonClass =
-  "select-none items-center rounded-full border border-foreground/10 hover:scale-102 active:scale-98";
+  "cursor-pointer select-none items-center rounded-full border border-foreground/10 hover:scale-102 active:scale-98";
 
 const variants = {
   inline: {

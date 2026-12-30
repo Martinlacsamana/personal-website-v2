@@ -25,7 +25,7 @@ function ProjectLink({ type, url }: Project["links"][number]) {
 
 export default function ProjectCard({ project }: { project: Project }) {
   return (
-    <div className="project-card group flex flex-col h-full overflow-hidden rounded-xl border border-panel-border bg-panel text-foreground shadow transition-all duration-300 hover:border-highlight-strong">
+    <div className="project-card group flex flex-col h-full overflow-hidden rounded-xl border border-panel-border bg-panel text-foreground shadow-sm transition-all duration-300 hover:border-highlight-strong">
       <div className="relative overflow-hidden aspect-video">
         <div
           className="w-full h-full bg-cover bg-center scale-100 transition-transform duration-500 ease-standard group-hover:scale-105"
@@ -47,7 +47,7 @@ export default function ProjectCard({ project }: { project: Project }) {
         </div>
       </div>
 
-      <div className="flex-grow px-6 py-2">
+      <div className="grow px-6 py-2">
         <p className="text-sm text-panel-muted line-clamp-6">{project.description}</p>
       </div>
 
