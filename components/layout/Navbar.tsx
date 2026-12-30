@@ -5,6 +5,7 @@ import Link from "next/link"
 import Links from "./Links"
 import AudioPlayer from "./AudioPlayer"
 import FloatingAudioPlayer from "./FloatingAudioPlayer"
+import { useMediaQuery } from "./useMediaQuery"
 import { cn } from "@/lib/utils"
 
 /** Past this offset, switch into pill mode (when currently wide). */
@@ -20,8 +21,8 @@ const MOBILE_BREAKPOINT = 768
 
 const Navbar = () => {
   const [scrolled, setScrolled] = useState(false)
-  const [isMobile, setIsMobile] = useState(false)
-  const [reduceMotion, setReduceMotion] = useState(false)
+  const reduceMotion = useMediaQuery("(prefers-reduced-motion: reduce)")
+  const isMobile = useMediaQuery(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`)
   const [isPlaying, setIsPlaying] = useState(false)
   const audioRef = useRef<HTMLAudioElement>(null)
 
@@ -41,22 +42,6 @@ const Navbar = () => {
     if (!audio) return
     audio.currentTime = 0
     audio.play()
-  }, [])
-
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)")
-    setReduceMotion(mq.matches)
-    const onChange = () => setReduceMotion(mq.matches)
-    mq.addEventListener("change", onChange)
-    return () => mq.removeEventListener("change", onChange)
-  }, [])
-
-  useEffect(() => {
-    const mq = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`)
-    setIsMobile(mq.matches)
-    const onChange = () => setIsMobile(mq.matches)
-    mq.addEventListener("change", onChange)
-    return () => mq.removeEventListener("change", onChange)
   }, [])
 
   useEffect(() => {
