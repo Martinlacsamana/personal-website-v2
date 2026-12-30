@@ -214,8 +214,7 @@
     .flightpath:not([data-fallback]) .path-panel[data-open] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     .flightpath:not([data-fallback]) .path-panel[data-open] .path-copy { grid-template-columns: none; grid-template-rows: none; align-self: center; }
     .flightpath:not([data-fallback]) .path-panel[data-open] .path-copy > * { grid-area: auto; }
-    .path-berth { --gap: clamp(2rem, 5cqi, 3.5rem); display: block; position: absolute; top: 0; left: calc(50% + var(--gap) / 2); width: calc(50% - var(--gap) / 2); height: calc((50cqi - var(--gap) / 2) * 2 / 3); pointer-events: none; transition: left 1200ms var(--ease-out), top 1200ms var(--ease-out), width 1200ms var(--ease-out); }
-    .path-berth[data-away] { left: calc(100% + 11%); top: -5rem; width: 22%; }
+    .path-berth { --gap: clamp(2rem, 5cqi, 3.5rem); display: block; position: absolute; top: 0; left: calc(50% + var(--gap) / 2); width: calc(50% - var(--gap) / 2); height: calc((50cqi - var(--gap) / 2) * 2 / 3); pointer-events: none; }
     .path-view {
       --c: var(--color-line-strong); --l: 1.5rem;
       display: block; aspect-ratio: 3 / 2;
@@ -231,7 +230,7 @@
     :root:not([data-still]) [data-moved] .path-panel[data-on] > * { animation: path-in 550ms var(--ease-out) both; }
     :root:not([data-still]) [data-moved] .path-panel[data-on] > .path-copy { animation-delay: 60ms; }
   }
-  [data-still] :is(.path-flown, .path-berth) { transition: none; }
+  [data-still] .path-flown { transition: none; }
 
   /* Things I'm proud of: themed groups hung in open sky, placed by `lib/mosaic.ts`. */
   [data-wide] { position: relative; isolation: isolate; overflow-x: clip; padding-block: calc(var(--section) * 0.75); }
@@ -391,6 +390,10 @@
   [data-featured] .entry-line { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; align-content: normal; gap: 0.75rem; padding-block: 1rem; }
   [data-featured] .entry-stat { font-size: var(--text-small); column-gap: 0.75rem; }
   [data-featured] .entry-stat .display { font-size: clamp(2.25rem, 7cqi, 3rem); }
+  [data-featured] .entry-stat + .entry-stat { flex-direction: row; gap: 0.5rem; margin-top: -0.25rem; }
+  [data-featured] .entry-stat + .entry-stat .display { font-size: 1.25rem; color: var(--color-ink); }
+  .entry-point { position: relative; padding-left: 1rem; font-size: var(--text-small); line-height: 1.5; color: var(--color-ink-2); }
+  .entry-point::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 4px; height: 4px; border-radius: 50%; background: var(--color-accent); }
 
   @container mosaic (width < 40rem) {
     .card::before { inset: -3rem -6rem; }

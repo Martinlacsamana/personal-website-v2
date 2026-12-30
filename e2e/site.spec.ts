@@ -413,10 +413,10 @@ test("cards keep their authored order at every width", async ({ page }) => {
 });
 
 test("secondary detail and its links wait in the viewer", async ({ page }) => {
-  const card = accomplishments.find((c) => c.highlights.slice(1).some((h) => h.points?.length || h.text));
+  const card = accomplishments.find((c) => c.highlights.slice(1).some((h) => h.text));
   test.skip(!card);
-  const h = card!.highlights.slice(1).find((h) => h.points?.length || h.text)!;
-  const detail = h.points?.[0] ?? h.text!;
+  const h = card!.highlights.slice(1).find((h) => h.text)!;
+  const detail = h.text!;
   await openMosaic(page);
   const group = page.locator(`#${card!.id}`);
   await expect(group.getByText(detail)).toHaveCount(0);

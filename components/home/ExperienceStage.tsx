@@ -16,10 +16,14 @@ const CURVE = Array.from({ length: 61 }, (_, i) => `${i ? "L" : "M"}${(i / 60) *
 
 const calm = () => sceneStore.get().paused || matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Steers the ship while the roles are on screen: into the opening beside the current one, or out and back from a picture. */
-function Berth({ away }: { away: boolean }) {
+/**
+ * Invites the ship into the opening beside the current role while the roles are on screen.
+ * For past roles the scene stands the ship back on its own, reading `data-role`, `data-on`, and `data-current`.
+ */
+function Berth({ on }: { on: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
+    if (!on) return;
     const el = ref.current!;
     const observer = new IntersectionObserver(([e]) => sceneStore.set({ dock: e.intersectionRatio >= 0.5 ? el : null }), { threshold: [0, 0.5] });
     observer.observe(el.parentElement!);
@@ -27,12 +31,8 @@ function Berth({ away }: { away: boolean }) {
       observer.disconnect();
       sceneStore.set({ dock: null });
     };
-  }, []);
-  // A paused scene draws only when told to.
-  useEffect(() => {
-    if (sceneStore.get().dock === ref.current) sceneStore.set({});
-  }, [away]);
-  return <span ref={ref} className="path-berth" data-away={away || undefined} aria-hidden="true" />;
+  }, [on]);
+  return <span ref={ref} className="path-berth" aria-hidden="true" />;
 }
 
 /** The whole career on one rising path. Picking a stop opens that role beneath it. */
@@ -155,7 +155,7 @@ export function ExperienceStage({ stops }: { stops: Stop[] }) {
         </div>
       )}
       <div className="path-stage">
-        {!fallback && <Berth away={!!stops[active].picture} />}
+        {!fallback && <Berth on={!stops[active].picture} />}
         <div className="path-panels" style={{ "--dir": dir } as CSSProperties} data-moved={dir !== 0 || undefined} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
           {stops.map((s, i) => (
             <div key={s.id} id={`${s.id}-panel`} data-role="" data-current={s.current || undefined} data-open={!s.picture || undefined}

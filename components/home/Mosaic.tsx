@@ -284,7 +284,7 @@ function Part({ h, lead }: { h: Highlight; lead: boolean }) {
 function Details({ card }: { card: Accomplishment }) {
   return <>
     {card.quote && <blockquote className="card-quote">“{card.quote}”</blockquote>}
-    {card.highlights.map((h, i) => (i > 0 || inViewer(h, i)) && <Part key={h.title} h={h} lead={i === 0} />)}
+    {card.highlights.map((h, i) => (i > 0 || inViewer(card, i)) && <Part key={h.title} h={h} lead={i === 0} />)}
   </>;
 }
 

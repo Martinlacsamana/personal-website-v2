@@ -80,7 +80,7 @@ roles: [
 },
 ```
 
-- Cards appear in the order you list them, on every screen. Change `size` to give a card more or less room. Wherever cards sit side by side, every `large` card stays clearly bigger than the others. On phones, order and type size carry that weight. In a `large` card the other highlights get more weight.
+- Cards appear in the order you list them, on every screen. Change `size` to give a card more or less room. Wherever cards sit side by side, every `large` card stays clearly bigger than the others. On phones, order and type size carry that weight. In a `large` card the other highlights get more weight and also show their second figure and first point.
 - `desktopLayout` at the end of the file sketches the desktop arrangement. Each number is a card's place in the list. Repeat it across or down to stretch that card, and keep the numbers in reading order. When you add or remove a card, update the sketch or leave it: if the counts differ, the cards flow in rows by themselves.
 - Move a highlight from one card's list to another's to regroup, or start a new card with it.
 - Leave `label` off a lead figure when the title finishes the phrase, as in "12 pieces played".

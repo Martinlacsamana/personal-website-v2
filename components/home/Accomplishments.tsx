@@ -9,7 +9,7 @@ import { Section } from "@/components/ui/Section";
 import { accomplishments, desktopLayout, type Accomplishment, type CardImage, type Highlight, type Stat } from "@/content/accomplishments";
 import { sections } from "@/content/intro";
 import type { ExternalLink } from "@/content/types";
-import { featured, fullTitle, hasMore, imagesOf } from "@/lib/highlights";
+import { brief, featured, fullTitle, hasMore, imagesOf } from "@/lib/highlights";
 import { FOLDED, mosaic, pairs, type Cell } from "@/lib/mosaic";
 import { youtubeId } from "@/lib/video";
 import { Figure, MoreButton, Mosaic, PlayButton, PlayCaption } from "./Mosaic";
@@ -89,11 +89,12 @@ function Stage({ item, video, image, children }: { item: Highlight; video: NonNu
 
 /** A secondary highlight in one short line. The viewer holds the rest. */
 function Entry({ item, card, opens }: { item: Highlight; card: Accomplishment; opens: boolean }) {
-  const stat = item.stats?.[0];
+  const { stats, point } = brief(card, item);
   const inner = (
     <>
       <span className="card-sub">{item.title}</span>
-      {stat && <span className="entry-stat"><span className="display tabular-nums">{stat.value}</span>{stat.label && <> <span>{stat.label}</span></>}</span>}
+      {stats.map((stat) => <span key={stat.value + stat.label} className="entry-stat"><span className="display tabular-nums">{stat.value}</span>{stat.label && <> <span>{stat.label}</span></>}</span>)}
+      {point && <span className="entry-point">{point}</span>}
     </>
   );
   return (
