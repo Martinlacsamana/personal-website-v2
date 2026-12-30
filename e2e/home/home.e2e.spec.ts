@@ -51,6 +51,17 @@ test('shows the hero, terminal, experience, and projects', async ({ page }) => {
     expect(width < 640 ? tops : [...tops].reverse()).toEqual(topToBottom);
   });
 
+  if (width < 640) {
+    await test.step('order flips at 640px', async () => {
+      const size = page.viewportSize()!;
+      await page.setViewportSize({ ...size, width: 640 });
+      const oldest = await box(experienceHeading(page, experiences[0]));
+      const newest = await box(experienceHeading(page, experiences[4]));
+      expect(newest.y).toBeLessThan(oldest.y);
+      await page.setViewportSize(size);
+    });
+  }
+
   await test.step('projects', async () => {
     await expect(page.getByRole('heading', { name: 'PROJECTS' })).toBeVisible();
     await expect(page.getByText('From passion projects to quick builds.')).toBeVisible();
@@ -95,12 +106,15 @@ test('hovering the carousel and an experience image reveals their labels', async
 test('clicking the meals callout scrolls to the role behind it', async ({ page }) => {
   const callout = mealsCallout(page);
   const heading = experienceHeading(page, experiences[0]);
-  await centerOn(callout);
+  await callout.evaluate((el) => el.scrollIntoView({ block: 'end', behavior: 'instant' }));
   await expect(callout).toContainText('Leveraged technology to raise');
   await expect(callout).toContainText('for children in need.');
   await expect(heading).not.toBeInViewport();
 
   await callout.click();
+  // The role comes to rest in the top half of the screen.
+  const half = page.viewportSize()!.height / 2;
+  await expect.poll(async () => (await box(heading)).y).toBeLessThan(half);
   await expect(heading).toBeInViewport();
   await expect(page).toHaveURL('/');
 });

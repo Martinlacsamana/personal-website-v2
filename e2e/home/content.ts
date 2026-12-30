@@ -133,7 +133,7 @@ export const heroBlock = (page: Page) =>
 
 /** The terminal has no text before typing starts, so it is found by its code lines. */
 export const terminalBlock = (page: Page) =>
-  block(page, page.locator('code').first(), page.locator('code').last());
+  block(page, page.locator('code').nth(terminalLines.length - 1));
 
 export const calloutBlock = (page: Page) =>
   block(page, mealsCallout(page), page.getByText('84K', { exact: true }));
