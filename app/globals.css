@@ -105,6 +105,7 @@
   @media (width >= 40rem) and (height < 34rem) { .finale-legal { padding-block: 2.5rem 0.75rem; } .finale-legal > div { flex-direction: row; flex-wrap: wrap; } }
   @media (width >= 40rem) and (width < 80rem), (height < 34rem) { .finale-legal { background: linear-gradient(transparent, rgb(6 8 14 / 0.8) 45%, rgb(6 8 14 / 0.92)); } }
   @media (width >= 80rem) { .finale-legal > div { flex-direction: row; flex-wrap: wrap; justify-content: space-between; } }
+  @media (height < 44rem) { .finale-invite { font-size: clamp(1.5rem, 1.2rem + 1vw, 2.25rem); } }
   .arrival { min-height: clamp(10rem, calc(100svh - 30rem), 50svh); }
   @media (width < 40rem) {
     .finale-mail a { font-size: min(2.5rem, 10.5vw); }
@@ -114,7 +115,7 @@
     .arrival { min-height: clamp(12rem, calc(100svh - 30rem), 50svh); }
   }
   @media (width >= 48rem) { .finale-stage { padding-top: 7rem; } }
-  @media (height < 44rem) { .finale-stage { padding-top: 5.5rem; } .finale-invite { font-size: clamp(1.5rem, 1.2rem + 1vw, 2.25rem); } }
+  @media (height < 44rem) { .finale-stage { padding-top: 5.5rem; } }
 
   /* Experience: one rising path of stops above a single open role. */
   .flightpath { position: relative; container-type: inline-size; }
