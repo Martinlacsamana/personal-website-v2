@@ -49,7 +49,7 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
   let time = 20, age = 0, progress = 0, velocity = 0, covered = 0, earth = 0;
   let homeward = 0, depart = 0;
   const pointer = [0, 0], pointerTarget = [0, 0];
-  let spin = 0, spinSpeed = 0, dragX: number | null = null;
+  let spin = 0, spinSpeed = 0, push = 0, dragX: number | null = null;
   let fade = 1, fadeTime = 0.8, dip = false, still = -1;
   let raf = 0, last = 0, disposed = false, live = false;
   let lastFrame: Frame | null = null;
@@ -71,7 +71,7 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
   }
 
   function remeasure() {
-    layout = measure(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight);
+    layout = measure(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight, shot === "night");
     request();
   }
 
@@ -83,6 +83,7 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
     const d = docked > 0 && dock?.isConnected ? dock.getBoundingClientRect() : null;
     return {
       aspect, covered, contentRight, scroll: y / h,
+      blocks: layout.blocks.map((b) => ({ top: Y(b.top - y), bottom: Y(b.bottom - y) })),
       dock: d ? { at: [X(d.left + d.width / 2), Y(d.top + d.height * 0.58)], width: d.width / h, left: X(d.left), amount: smooth(0, 1, docked) } : undefined,
       lane: !!content && w >= LANE_MIN_WIDTH,
       stacked: aspect < 1.15,
@@ -115,7 +116,7 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
     if (!shot || document.hidden || s.hidden || disposed || !assets.ready(shot)) return;
     const raw = last ? Math.max(0, (now - last) / 1000) : 1 / 60;
     // Ambient motion alone needs only 30 frames a second.
-    const busy = scrollY !== lastY || Math.abs(velocity) > 1e-3 || fade < 1 || age < 6 || s.departing || (homeward > 0 && homeward < 1) || (assets.globe && earth < 1) || (docked > 0 && docked < 1) || Math.abs(spinSpeed) > 0.05;
+    const busy = scrollY !== lastY || Math.abs(velocity) > 1e-3 || fade < 1 || age < 9 || s.departing || (homeward > 0 && homeward < 1) || (assets.globe && earth < 1) || (docked > 0 && docked < 1) || Math.abs(spinSpeed) > 0.05 || Math.abs(push) > 0.01;
     if (busy) active = now;
     const idle = !paused && now - active > 1000;
     if (idle && last && raw < IDLE_FRAME - 0.004) return request();
@@ -143,6 +144,8 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
     } else {
       time += dt;
       age += dt;
+      // Scrolling away during the countdown hurries the launch along.
+      if (shot === "flight" && age < SETTLED && y > layout.height * 0.05) age += dt * 8;
       // Long jumps cut ahead and settle over the last stretch.
       if (Math.abs(target - progress) > 0.25) progress = target - Math.sign(target - progress) * 0.06;
       // Narrow layouts tie the vehicle to the page, so it follows the scroll closely.
@@ -157,8 +160,11 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
       const ease = 1 - Math.exp(-dt * 6);
       covered += (coverTarget - covered) * ease;
       homeward = clamp(homeward + (s.homeward ? dt * 0.9 : s.departing ? 0 : -dt * 0.5));
+      // A heavy body: it takes up a push gradually and coasts for a long while.
+      const taken = push * (1 - Math.exp(-dt * 5));
+      push -= taken;
+      spinSpeed = clamp(spinSpeed + taken, -2.2, 2.2) * Math.exp(-dt * 0.55);
       spin += spinSpeed * dt;
-      spinSpeed *= Math.exp(-dt * 0.9);
       depart = s.departing ? clamp(depart + dt / DEPART_SECONDS) : 0;
       pointer[0] += (pointerTarget[0] - pointer[0]) * ease * 0.5;
       pointer[1] += (pointerTarget[1] - pointer[1]) * ease * 0.5;
@@ -209,10 +215,10 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
       if (shot) {
         if (prev) crossfade(paused ? 0.3 : 0.9, !paused);
         else lastFrame = null;
-        layout = measure(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight);
+        layout = measure(canvas.clientWidth || innerWidth, canvas.clientHeight || innerHeight, shot === "night");
         progress = progressAt(layout, scrollY);
         covered = coverageAt(layout, scrollY);
-        velocity = homeward = depart = spin = spinSpeed = docked = 0;
+        velocity = homeward = depart = spin = spinSpeed = push = docked = 0;
         still = -1;
         last = 0;
         age = paused || (shot === "flight" && (seenIntro() || progress > 0.02)) ? SETTLED : 0;
@@ -228,7 +234,7 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
     pointerTarget[0] = e.clientX / innerWidth - 0.5;
     pointerTarget[1] = 0.5 - e.clientY / innerHeight;
     if (dragX !== null) {
-      spinSpeed = clamp(spinSpeed + ((e.clientX - dragX) / innerWidth) * 12, -3, 3);
+      push = clamp(push + ((e.clientX - dragX) / innerWidth) * 10, -2.5, 2.5);
       dragX = e.clientX;
     }
   };

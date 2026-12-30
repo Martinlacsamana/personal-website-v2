@@ -32,6 +32,7 @@ uniform sampler2D uTex;
 uniform sampler2D uNoise;
 uniform float uTime;
 uniform vec4 uFire;   // x, y, reach, strength of the light on the smoke
+uniform vec2 uFlame;  // where the engines are
 uniform vec3 uAmbient;
 uniform float uScrim;
 out vec4 outColor;
@@ -85,6 +86,7 @@ vec3 exhaust() {
 
 void main() {
   float mode = vMode.x;
+  vec2 uvStep = sign(vec2(dFdx(vUv.x), dFdy(vUv.y)));
   vec4 c;
   if (mode < 0.5) {
     c = texture(uTex, vUv) * vColor;
@@ -114,7 +116,17 @@ void main() {
     vec2 o = (vPos - uFire.xy) / uFire.z;
     float light = uFire.w * exp(-dot(o, o));
     float a = s.b;
-    vec3 col = uAmbient * (s.r * 1.0 + a * 0.3) + fireRamp(s.g * 1.25 * light / max(a, 0.05)) * a;
+    float relief = s.r / max(a, 0.05);
+    // Faces turned toward the flame catch its light; thin edges let it through.
+    vec2 toFlame = (uFlame - vPos) / uFire.z;
+    float near = uFire.w * exp(-dot(toFlame, toFlame) * 1.6);
+    vec2 dir = normalize(toFlame + 1e-4);
+    vec2 uvDir = dir * uvStep;
+    float ahead = textureLod(uTex, vUv + uvDir * 0.012, 2.0).b;
+    float facing = sat(0.5 + (a - ahead) * 3.0);
+    float through = (1.0 - smoothstep(0.15, 0.9, a)) * a;
+    vec3 col = uAmbient * (s.r * (0.7 + 0.6 * relief) + a * 0.16) + fireRamp(s.g * 1.25 * light / max(a, 0.05)) * a;
+    col += fireRamp(near * (facing * 0.55 * relief + through * 1.3)) * a;
     // Afterglow from the sky behind catches the far side.
     col += vec3(0.5, 0.24, 0.12) * s.r * smoothstep(0.2, 1.4, o.x);
     c = vec4(col * vColor.rgb, a * vColor.a) * mask;
@@ -124,6 +136,28 @@ void main() {
     float l = t.r / max(t.g, 0.02);
     vec3 col = mix(vColor.rgb * vec3(0.35, 0.4, 0.6), vColor.rgb, l * l);
     c = vec4(col * t.g, t.g * vColor.a * 0.7);
+  } else if (mode > 9.5) {
+    // A hard sun: core, halo, a horizontal streak, and a few thin rays.
+    vec2 q = vUv * 2.0 - 1.0;
+    float r = length(q), ang = atan(q.y, q.x) + vMode.y;
+    float edge = 1.0 - smoothstep(0.6, 1.0, r);
+    float g = (1.0 - smoothstep(0.012, 0.022, r)) * 4.0 + exp(-r * 30.0) * 1.4 + exp(-r * 9.0) * 0.22;
+    g += exp(-abs(q.y) * 160.0) * exp(-abs(q.x) * 4.0) * 0.7 + exp(-abs(q.y) * 30.0) * exp(-abs(q.x) * 7.0) * 0.12;
+    g += (pow(abs(cos(ang * 3.0)), 120.0) * 0.35 + pow(abs(cos(ang * 5.0 + 1.0)), 160.0) * 0.15) * exp(-r * 11.0);
+    c = vec4(vColor.rgb * g * edge, 0.0);
+  } else if (mode > 8.5) {
+    // A structure washed by the engines' light, strongest on the side that faces them.
+    c = texture(uTex, vUv) * vColor;
+    vec2 o = (vPos - uFlame) / uFire.z;
+    float light = uFire.w * exp(-dot(o, o) * 1.4);
+    float grain = 0.25 + dot(c.rgb, vec3(0.33)) / max(c.a, 0.05) * 2.5;
+    c.rgb += fireRamp(light * grain * mix(1.0, 0.35, vLocal.x)) * c.a * vMode.y;
+  } else if (mode > 7.5) {
+    // A fleck of ice catching the light.
+    vec2 q = abs(vUv * 2.0 - 1.0);
+    float r = length(q);
+    float g = exp(-r * r * 40.0) * 1.5 + exp(-r * r * 8.0) * 0.15 + (exp(-q.x * 40.0) * sq(1.0 - q.y) + exp(-q.y * 40.0) * sq(1.0 - q.x)) * vMode.y;
+    c = vec4(vColor.rgb * g, 0.0);
   } else if (mode > 6.5) {
     // A burst of cold gas.
     float t = vUv.y, w = mix(0.06, 1.0, sqrt(t));

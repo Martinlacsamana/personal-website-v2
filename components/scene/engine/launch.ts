@@ -1,14 +1,21 @@
-import { clamp, easeOut, mix, smooth, type Vec2, type Vec3, type Vec4 } from "./math";
-import { CLOUD, CLOUD_ANCHOR, CLOUD_ASPECT, glow, puff, standing } from "./parts";
+import { clamp, easeOut, mix, mix3, smooth, type Vec2, type Vec3, type Vec4 } from "./math";
+import { CLOUD, CLOUD_ANCHOR, CLOUD_ASPECT, gas, glow, puff, standing } from "./parts";
 import { Mode, type Sprite } from "./renderer";
 
 export const FIRE: Vec3 = [1, 0.5, 0.2];
 export const SMOKE_AMBIENT: Vec3 = [0.42, 0.42, 0.56];
 
+/** Seconds into the opening when the engines light and when the clamps let go. */
+export const IGNITE = 1.2;
+export const RELEASE = 2.4;
+
+/** 0..1 engine power through the opening. */
+export const ignition = (age: number) => smooth(IGNITE, IGNITE + 0.7, age);
+
 export type Site = {
   pad: Vec2;
   size: number;
-  /** Seconds since ignition. */
+  /** Seconds since the opening began. */
   age: number;
   time: number;
   thrust: number;
@@ -36,12 +43,15 @@ const FRONT: [number, number, number, number, number][] = [
 
 /** Returns the light the engines throw on the smoke. */
 export function launchSite(back: Sprite[], front: Sprite[], s: Site): Vec4 {
-  const { pad: [x, y], size, age, time, thrust, nozzle, pitch, trail, glint, away } = s;
+  const { pad: [x, y], size, time, thrust, nozzle, pitch, trail, glint, away } = s;
+  const age = Math.max(0, s.age - IGNITE);
   const flick = 0.93 + Math.sin(time * 17) * 0.04 + Math.sin(time * 29) * 0.03;
+  // The first surge of light as the engines catch.
+  const surge = 1 + 0.7 * smooth(0, 0.5, age) * (1 - smooth(0.8, 3, age));
   const rise = Math.max(0, nozzle[1] - y);
   // The fire's hold on the cloud weakens as the engines climb away.
   const hold = thrust * mix(1, 0.25, smooth(size * 1.3, size * 5, rise));
-  const firelight: Vec4 = [x, y + size * 0.3, size * 1.5, hold * flick * 1.15];
+  const firelight: Vec4 = [x, y + size * 0.3, size * 1.5, hold * flick * 1.15 * surge];
 
   const W = size * 3.7, H = W * CLOUD_ASPECT;
   const left = x - CLOUD_ANCHOR[0] * W, top = y + CLOUD_ANCHOR[1] * H - size * 0.03;
@@ -50,11 +60,12 @@ export function launchSite(back: Sprite[], front: Sprite[], s: Site): Vec4 {
   // Reflections.
   if (glint > 0) {
     back.push({ tex: "smoke", mode: Mode.mirror, at: [left + W / 2, y - H * 0.4], size: [W * mix(0.4, 1, grow), H * 0.8], uv: [0, CLOUD[3] * 0.95, 1, 0.1], alpha: 0.5 * glint * grow, color: [0.8, 0.8, 0.9] });
-    for (let i = 0; i < 6; i++) {
-      const t = i / 6, h = size * 0.28;
-      back.push({ tex: "glints", at: [x, y - h * (i + 0.5)], size: [size * (0.35 + t * 1.3), h], uv: [0, t * 1.5 - time * 0.03, 1, t * 1.5 + 0.25 - time * 0.03], add: true, color: [1, 0.6, 0.3], alpha: hold * (1 - t) * (1 - t) * 0.9 * flick * glint });
+    for (let i = 0; i < 8; i++) {
+      const t = i / 8, h = size * 0.24;
+      back.push({ tex: "glints", at: [x, y - h * (i + 0.5)], size: [size * (0.4 + t * 1.6), h], uv: [0, t * 2 - time * 0.03, 1, t * 2 + 0.25 - time * 0.03], add: true, color: [1, 0.6, 0.3], alpha: hold * surge * Math.pow(1 - t, 1.5) * flick * glint });
     }
-    back.push(glow([x, y - size * 0.1], [size * 2.5, size * 0.5], FIRE, 0.22 * hold * glint));
+    back.push(glow([x, y - size * 0.1], [size * 2.8, size * 0.5], FIRE, 0.26 * hold * surge * glint));
+    back.push(glow([x, y - size * 0.7], [size * 0.6, size * 1.6], FIRE, 0.14 * hold * surge * glint));
   }
 
   const shoreW = size * 9;
@@ -113,13 +124,30 @@ export function launchSite(back: Sprite[], front: Sprite[], s: Site): Vec4 {
   roll(back, PUFFS, 0.1, [0.95, 0.92, 0.95]);
 
   const th = size * 1.4;
-  back.push(standing("tower", [x, y - size * 0.01], th * (490 / 1200), th, 0.27));
+  back.push(standing("tower", [x, y - size * 0.01], th * (490 / 1200), th, 0.27, { mode: Mode.lit, params: [0.9] }));
   const mast: Vec2 = [x + th * (490 / 1200) * 0.37, y + th * 0.99];
   back.push(glow(mast, size * 0.07, [1, 0.2, 0.1], 0.6 + 0.4 * Math.sin(time * 2)));
   back.push(glow([x + th * 0.12, y + th * 0.55], size * 0.05, [1, 0.8, 0.55], 0.8));
   back.push(glow([x + th * 0.2, y + th * 0.3], size * 0.05, [1, 0.8, 0.55], 0.7));
 
+  // Vapor vents from the tanks and the pad while the vehicle waits, and burns off at ignition.
+  const vent = smooth(0, 0.5, s.age) * (1 - smooth(0.3, 1.4, age));
+  if (vent > 0.01) {
+    const tint = mix3([0.7, 0.76, 0.92], [1.1, 0.7, 0.45], thrust);
+    const breathe = (k: number) => 0.75 + 0.25 * Math.sin(time * 1.7 + k * 2.1);
+    for (const [h, side, reach, k] of [[0.86, -1, 0.42, 0], [0.66, 1, 0.5, 1], [0.4, -1, 0.55, 2], [0.16, 1, 0.7, 3]]) {
+      const from: Vec2 = [x + side * size * 0.03, y + h * size];
+      const angle = side * (1.75 + k * 0.08);
+      front.push(gas(from, angle, size * reach * 0.55, size * reach, vent * 0.8 * breathe(k), time * 0.8 + k * 3, tint));
+      front.push(gas(from, angle + side * 0.35, size * reach * 0.7, size * reach * 0.8, vent * 0.35 * breathe(k + 1), time * 0.5 + k * 5, tint));
+    }
+    front.push(glow([x, y + size * 0.08], [size * 1.1, size * 0.3], tint, vent * 0.18));
+  }
+
   roll(front, FRONT, 0.5, [0.8, 0.75, 0.8]);
+  // Light spilling through the cloud around the flame.
+  front.push(glow([x, y + size * 0.25], [size * 2.6, size * 1.1], FIRE, 0.1 * hold * surge * flick));
+  if (surge > 1.01) front.push(glow([x, y + size * 0.1], [size * 2.2, size * 0.05], [1, 0.75, 0.5], (surge - 1) * 0.8));
   front.push(glow([x, y + size * 0.15], size * 1.1, FIRE, 0.3 * hold * flick));
   // The flame blooms where it meets the cloud.
   front.push(glow([x, y + size * 0.35], [size * 0.7, size * 0.6], [1, 0.6, 0.3], 0.45 * hold * flick * (1 - smooth(size * 1.2, size * 2.2, rise))));

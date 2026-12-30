@@ -27,6 +27,7 @@ uniform vec4 uFire;    // x, y, strength, unused
 uniform vec4 uLight;   // depth daylight reaches, warmth, surface exposure, glint
 uniform float uSunGain;
 uniform float uKindled;
+uniform vec2 uFloor; // y where the planet has dissolved, and over what height
 uniform vec4 uGlare;   // x, y, strength, warmth of a light off frame
 
 const float HORIZON = 481.0 / 720.0;
@@ -140,14 +141,15 @@ void main() {
 
   if (uAir.x < 0.999) {
     vec3 above = c, below = c;
+    float planet = uFloor.y > 0.0 ? uAir.z * smoothstep(uFloor.x, uFloor.x + uFloor.y, p.y) : uAir.z;
     if (h > -aa) {
       vec2 g = (p + uView.xy * 0.5) / vec2(2.4, 1.35);
       float wash = mix(1.0, smoothstep(0.15, 1.1, length(p - sunPos())), uSun.w);
       above += textureLod(uGalaxy, vec2(g.x + 0.5, 0.5 - g.y), 0.0).rgb * uGlobe.w * wash;
-      above += atmosphere(s, max(h, 0.0)) * uAir.z;
+      above += atmosphere(s, max(h, 0.0)) * planet;
     }
-    if (h < aa) below = mix(c, globe(s, max(-h, 0.0)), uAir.z);
-    c = mix(below, above, smoothstep(-aa, aa, h));
+    if (h < aa) below = mix(c, globe(s, max(-h, 0.0)), planet);
+      c = mix(below, above, smoothstep(-aa, aa, h));
 
     if (uSun.w > 0.0) {
       vec2 o = p - sunPos();

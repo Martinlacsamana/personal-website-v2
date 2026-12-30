@@ -13,6 +13,8 @@ export type Layout = {
   open: Band[];
   content: { left: number; right: number } | null;
   hero: DOMRect | null;
+  /** Runs of text and pictures in the page flow, top to bottom. */
+  blocks: Band[];
 };
 
 const band = (el: Element): Band => {
@@ -22,7 +24,23 @@ const band = (el: Element): Band => {
 const visible = (el: Element) => el.getClientRects().length > 0;
 const all = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)].filter(visible);
 
-export function measure(width: number, height: number): Layout {
+/** Merges the text and pictures of the page into runs separated by real open space. */
+function blocks(height: number): Band[] {
+  const found = all("main :is(h1, h2, p, li, img, blockquote)")
+    .filter((el) => !el.closest("[data-caption]"))
+    .map(band)
+    .filter((b) => b.bottom - b.top > 4)
+    .sort((a, b) => a.top - b.top);
+  const runs: Band[] = [];
+  for (const b of found) {
+    const prev = runs[runs.length - 1];
+    if (prev && b.top - prev.bottom < height * 0.25) prev.bottom = Math.max(prev.bottom, b.bottom);
+    else runs.push({ ...b });
+  }
+  return runs;
+}
+
+export function measure(width: number, height: number, text = false): Layout {
   const maxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight);
   const beats: [number, number][] = [];
   const add = (y: number, at: number) => {
@@ -54,6 +72,7 @@ export function measure(width: number, height: number): Layout {
     hero: r ? new DOMRect(r.left, r.top + scrollY, r.width, r.height) : null,
     gaps: [],
     open: all("[data-clear]").map(band),
+    blocks: text ? blocks(height) : [],
     content: col ? { left: col.left, right: col.right } : null,
   };
   layout.gaps = all("[data-gap]").map((el) => {

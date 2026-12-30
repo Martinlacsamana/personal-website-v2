@@ -48,7 +48,9 @@ in vec3 vShadow;
 out vec4 outColor;
 uniform sampler2D uNoise, uBase, uOrm, uNormal, uDusk, uDay, uNight;
 uniform highp sampler2DShadow uShadow;
-uniform vec3 uKey, uKeyCol, uRim, uRimCol, uSky, uGround, uBand, uUnder, uFill;
+uniform vec3 uKey, uKeyCol, uRim, uRimCol, uSky, uGround, uBand, uUnder;
+uniform vec3 uAxis, uSide, uFace; // the hull's long axis, one side across it, and the side facing the viewer
+uniform float uLit; // which way across the key light falls, -1..1
 uniform vec4 uState;  // frost, base height, opacity, exposure
 uniform vec3 uMat;    // normal scale, camera distance, shadow texel
 uniform vec4 uWorld;  // dusk amount, earth amount, horizon dip, deep space
@@ -84,37 +86,54 @@ vec3 orbit(vec3 r, float rough) {
   float d = abs(s - uSun.x);
   float lit = exp(-sq(d / (uSun.y * 1.4))) * uSun.z;
   float core = exp(-sq(d / (uSun.y * 0.6))) * uLight.y * uSun.z;
-  float soft = 0.015 + rough * 0.25;
-  float H = 0.03 * uLight.w + rough * 0.12;
+  float soft = 0.006 + rough * rough * 0.4;
+  float H = 0.018 * uLight.w + rough * rough * 0.2;
   vec3 air = mix(vec3(0.25, 0.5, 1.0), vec3(1.0, 0.5, 0.22), sat(core * 1.1));
   vec3 above = lin(air * (0.08 + 0.9 * lit)) * exp(-max(h, 0.0) / H) * 2.2;
   float depth = max(-h, 0.0) * 0.8;
   vec2 uv = vec2(0.5 + (s * uGlobe.y + uGlobe.x) / 3.2, clamp(depth * uGlobe.y / 0.6 + r.z * 0.15, 0.02, 0.98));
-  float lod = 3.0 + rough * 8.0;
+  float lod = 1.5 + rough * 9.0;
   vec3 day = textureLod(uDay, uv, lod).rgb;
   float l = exp(-(sq(d / uSun.y) + sq(depth / uLight.x))) * uSun.z;
   vec3 tint = mix(vec3(1.0, 0.6, 0.4), vec3(1.0), smoothstep(0.1, 0.7, l) * (1.0 - uLight.y * 0.55));
   vec3 below = day * tint * l * uLight.z + textureLod(uNight, uv, lod).rgb * uGlobe.z * (1.0 - smoothstep(0.05, 0.4, l));
   below = mix(below, mix(vec3(0.02, 0.04, 0.1), vec3(0.3, 0.48, 0.85), lit * sat(0.2 + l)), exp(-depth / 0.06) * 0.7);
-  return mix(lin(below) * 2.0, above, smoothstep(-soft, soft, h));
+  // A crisp line where the atmosphere meets the limb.
+  vec3 line = lin(mix(air, vec3(0.8, 0.9, 1.0), 0.4)) * exp(-abs(h) / (0.008 + rough * rough * 0.2)) * (0.15 + 1.6 * lit);
+  return mix(lin(below) * 2.4, above, smoothstep(-soft, soft, h)) + line;
+}
+
+// A long strip of light running beside the hull, seen at radians around it from the viewer.
+float strip(float around, float at, float width, float rough) {
+  float d = abs(around - at);
+  float w = width + rough * rough * 0.9;
+  return (1.0 - smoothstep(w * 0.55, w, d)) * width / w;
 }
 
 vec3 env(vec3 r, float rough) {
-  float soft = 0.04 + rough * 0.5;
+  float soft = 0.01 + rough * rough * 0.6;
   // Base fill authored for each phase of flight.
-  vec3 c = mix(uGround, uSky * mix(1.3, 0.6, sat(r.y)), smoothstep(-soft, soft, r.y + uWorld.z));
-  c += uBand * exp(-abs(r.y + uWorld.z) / (0.05 + rough * 0.3)) * mix(0.7, 0.35, uWorld.y) * (1.0 - uWorld.w);
+  vec3 c = mix(uGround, uSky * mix(1.2, 0.35, sat(r.y)), smoothstep(-soft, soft, r.y + uWorld.z));
+  c += uBand * exp(-abs(r.y + uWorld.z) / (0.02 + rough * rough * 0.4)) * mix(1.4, 0.6, uWorld.y) * (1.0 - uWorld.w);
   if (uWorld.y > 0.0) c += orbit(r, rough) * uWorld.y;
-  if (uWorld.x > 0.0) c = mix(c, dusk(r, rough) + c * 0.3, uWorld.x);
+  if (uWorld.x > 0.0) c = mix(c, dusk(r, rough) * 0.8 + c * 0.3, uWorld.x);
   if (uWorld.w > 0.0) {
     // Deep space: a soft echo of the galaxy's warm band, tilted like the backdrop.
     float g = dot(r, normalize(vec3(-0.45, 0.85, 0.25))) + 0.1;
-    c += vec3(0.30, 0.24, 0.21) * exp(-sq(g / (0.16 + rough * 0.4))) * uWorld.w;
+    c += vec3(0.30, 0.24, 0.21) * exp(-sq(g / (0.1 + rough * 0.4))) * uWorld.w;
   }
-  // A broad, soft source on the lit side keeps the form readable.
-  float k = sat(dot(r, uFill));
-  c += uKeyCol * (pow(k, mix(16.0, 4.0, rough)) * 0.26 + pow(k, 2.0) * 0.025);
-  c += uRimCol * pow(sat(dot(r, uRim)), mix(12.0, 4.0, rough)) * mix(0.5, 0.25, uWorld.w);
+  // Hard-edged sources either side of the hull draw clean highlights down the steel at any attitude.
+  float sx = dot(r, uSide);
+  float around = atan(abs(sx), dot(r, uFace));
+  float lit = 0.5 + 0.5 * uLit * sign(sx);
+  float along = dot(r, uAxis);
+  // The sources have ends, so highlights swell and fade down the length of the hull.
+  float reach = 1.0 - smoothstep(0.5, 0.95, abs(along));
+  float swell = 0.75 + 0.35 * cos((vLocal.y - 0.85) * 14.0 + along * 3.0);
+  vec3 key = mix(uKeyCol, vec3(lum(uKeyCol)), 0.35);
+  vec3 near = key * swell * (strip(around, 0.95, 0.13, rough) * 0.6 + strip(around, 1.6, 0.05, rough) * 0.7 + strip(around, 1.0, 0.7, 0.6) * 0.06);
+  vec3 far = uRimCol * strip(around, 2.0, 0.18, rough) * mix(0.5, 1.0, uWorld.w) + uBand * strip(around, 1.2, 0.25, rough) * 0.25;
+  c += mix(far, near, lit) * reach;
   return c;
 }
 
@@ -128,7 +147,7 @@ vec3 perturb(vec3 n, vec3 t) {
 }
 
 float shadow() {
-  float o = uMat.z * 1.2, s = 0.0;
+  float o = uMat.z * 0.8, s = 0.0;
   vec3 p = vShadow - vec3(0.0, 0.0, 0.003);
   s += texture(uShadow, p + vec3(o, o * 0.4, 0.0));
   s += texture(uShadow, p + vec3(-o * 0.4, o, 0.0));
@@ -148,7 +167,7 @@ vec3 direct(vec3 n, vec3 v, vec3 l, vec3 diff, vec3 f0, float rough) {
   vec3 F = f0 + (1.0 - f0) * pow(1.0 - sat(dot(h, v)), 5.0);
   // A soft ceiling keeps highlights from clipping to white.
   float sp = D * V * PI;
-  return (diff + sp / (1.0 + sp / 4.0) * F) * nl;
+  return (diff + sp / (1.0 + sp / 10.0) * F) * nl;
 }
 
 void main() {
@@ -156,7 +175,7 @@ void main() {
   vec3 orm = texture(uOrm, vUV).rgb;
   vec3 tn = texture(uNormal, vUV).xyz * 2.0 - 1.0;
   tn.xy *= uMat.x;
-  float ao = orm.r, rough = clamp(orm.g, 0.2, 1.0), metal = orm.b;
+  float ao = orm.r, rough = clamp(orm.g, 0.12, 1.0), metal = orm.b;
   vec3 g = normalize(vNormal);
   vec3 n = perturb(g, tn);
   vec3 v = normalize(vec3(0.0, 0.0, uMat.y) - vP);
@@ -173,14 +192,14 @@ void main() {
   }
   // Widen highlights where normals change quickly, against sparkle.
   vec3 dn = fwidth(g);
-  rough = clamp(max(rough, sqrt(sat(dot(dn, dn) * 1.5))), 0.2, 1.0);
+  rough = clamp(max(rough, sqrt(sat(dot(dn, dn) * 0.8))), 0.12, 1.0);
 
   vec3 diff = base * (1.0 - metal);
   vec3 f0 = mix(vec3(0.04), base, metal);
   float nv = sat(dot(n, v));
   float sh = shadow();
 
-  vec3 col = direct(n, v, uKey, diff, f0, rough) * uKeyCol * sh * mix(1.0, ao, 0.4);
+  vec3 col = direct(n, v, uKey, diff, f0, rough) * uKeyCol * sh * mix(1.0, ao, 0.6);
   col += direct(n, v, uRim, diff, f0, max(rough, 0.35)) * uRimCol * mix(0.5, 0.25, uWorld.w) * ao;
 
   vec3 r = reflect(-v, n);
@@ -188,20 +207,22 @@ void main() {
   r = normalize(r + g * max(0.0, 0.05 - dot(r, g)));
   vec3 Fe = f0 + (max(vec3(1.0 - rough), f0) - f0) * pow(1.0 - nv, 5.0);
   float spec = sat(ao * ao + (1.0 - ao) * (1.0 - rough) * 0.3);
-  col += env(r, rough) * Fe * spec * mix(0.75, 1.0, sh);
-  vec3 amb = env(n, 1.0);
-  col += diff * amb * ao * 1.3;
+  // The shaded side of the hull mirrors less of the lit surroundings.
+  float facing = smoothstep(-0.6, 0.3, dot(g, uKey));
+  col += env(r, rough) * Fe * spec * mix(0.45, 1.0, sh) * mix(0.45, 1.0, facing);
+  vec3 amb = mix(uGround, uSky, n.y * 0.5 + 0.5) + uBand * 0.06 + uKeyCol * 0.012;
+  col += diff * amb * ao;
   // Brushed steel scatters a little light broadly.
-  col += base * metal * uKeyCol * sat(dot(n, uKey)) * 0.035 * sh;
+  col += base * metal * uKeyCol * sat(dot(n, uKey)) * 0.02 * sh;
 
-  col += uRimCol * pow(1.0 - sat(dot(g, v)), 3.0) * sat(dot(g, uRim) + 0.2) * mix(0.45, 0.15, uWorld.w) * ao;
+  col += uRimCol * pow(1.0 - sat(dot(g, v)), 4.0) * sat(dot(g, uRim) + 0.1) * mix(0.6, 0.5, uWorld.w) * ao;
   float h = max(y - uState.y, 0.0);
-  col += uUnder * exp(-h * 18.0) * (0.25 + 0.75 * (1.0 - nv)) * (0.4 + base) * ao;
+  col += uUnder * exp(-h * 24.0) * (0.15 + 0.85 * (1.0 - nv)) * (0.4 + base) * ao;
 
   col = max(col, 0.0);
   // Roll off on the brightest channel so warm light stays warm.
   float peak = max(max(col.r, col.g), max(col.b, 1e-4));
   vec3 kept = col * (clamp((peak * (2.51 * peak + 0.03)) / (peak * (2.43 * peak + 0.59) + 0.14), 0.0, 1.0) / peak);
-  col = mix(clamp((col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14), 0.0, 1.0), kept, 0.6);
+  col = mix(clamp((col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14), 0.0, 1.0), kept, 0.35);
   outColor = vec4(pow(col, vec3(1.0 / 2.2)) * uState.w, 1.0) * uState.z;
 }`;

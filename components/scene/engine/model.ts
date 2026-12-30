@@ -162,13 +162,14 @@ export function createModelPass(gl: WebGL2RenderingContext, model: Model, noise:
     const L = b.light;
     const deep = sky.horizon[1] < -10;
     const earth = deep ? 0 : sky.air[2];
-    let key = norm(L.key), rim = norm(L.rim);
+    const key = norm(L.key);
+    let rim = norm(L.rim);
     if (earth > 0) {
       const s = sunAt(sky);
       const dx = s[0] - b.at[0], dy = s[1] - b.at[1], d = Math.hypot(dx, dy) || 1;
       const pull = earth * (sky.sunGain ?? 1) * mix(0.35, 0.8, sky.sun[3]);
       const toward = (v: Vec3): Vec3 => norm(mix3(v, norm([dx / d, dy / d, v[2]]), pull));
-      key = toward(key);
+      // Only the rim follows the sun; the key holds its side so the form stays readable.
       rim = toward(rim);
     }
     // Light space: looking along -key in model coordinates.
@@ -221,8 +222,13 @@ export function createModelPass(gl: WebGL2RenderingContext, model: Model, noise:
     prog.set("uGround", ...L.ground);
     prog.set("uBand", ...L.band);
     prog.set("uUnder", ...L.under);
-    // The soft fill sits between the key and the viewer.
-    prog.set("uFill", ...norm([key[0], key[1] * 0.8 + 0.1, 0.35 + key[2] * 0.5]));
+    // A frame across the hull, so highlights run down its length at any attitude.
+    const axis = apply(rot, [0, 1, 0]);
+    const side = norm(cross(axis, [0, 0, 1]));
+    prog.set("uAxis", ...axis);
+    prog.set("uSide", ...side);
+    prog.set("uFace", ...cross(side, axis));
+    prog.set("uLit", clamp((side[0] * key[0] + side[1] * key[1] + side[2] * key[2]) * 4, -1, 1));
     prog.set("uState", L.frost, b.part === "ship" ? SPLIT : 0, b.alpha ?? 1, exposure);
     const dip = deep ? 0 : clamp(0.9 / Math.sqrt(sky.horizon[2]), 0.05, 0.4) * earth;
     prog.set("uWorld", sky.air[0], earth, dip, deep ? 1 : 0);

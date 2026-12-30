@@ -29,9 +29,11 @@ export type Backdrop = {
   sunGain?: number;
   /** How many clusters of city lights have come on, one per whole step. */
   kindled?: number;
+  /** Dissolves the planet into the dark: the y where it is gone and the height of the fade. */
+  floor?: Vec2;
 };
 
-export const Mode = { plain: 0, glow: 1, cone: 2, exhaust: 3, smoke: 4, cloud: 5, mirror: 6, gas: 7 } as const;
+export const Mode = { plain: 0, glow: 1, cone: 2, exhaust: 3, smoke: 4, cloud: 5, mirror: 6, gas: 7, fleck: 8, lit: 9, flare: 10 } as const;
 
 export type Sprite = {
   tex?: TextureName;
@@ -61,6 +63,8 @@ export type Frame = {
   front?: Sprite[];
   /** Light falling on smoke: x, y, reach, strength. */
   firelight?: Vec4;
+  /** Where the engines are, when they light the smoke and tower. */
+  flame?: Vec2;
   ambient?: Vec3;
 };
 
@@ -224,7 +228,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
       bind(0, "snapshot");
       gl.copyTexImage2D(gl.TEXTURE_2D, 0, gl.RGB, 0, 0, width, height, 0);
     },
-    render({ time, backdrop: b, sprites, bodies = [], front = [], firelight = [0, 0, 1, 0], ambient = [0, 0, 0] }, fade = 1) {
+    render({ time, backdrop: b, sprites, bodies = [], front = [], firelight = [0, 0, 1, 0], flame, ambient = [0, 0, 0] }, fade = 1) {
       if (!linked) link();
       const aspect = width / height;
       const hulls: Sprite[] = [];
@@ -241,6 +245,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
       sky.set("uLight", ...b.light);
       sky.set("uSunGain", b.sunGain ?? 1);
       sky.set("uKindled", b.kindled ?? 0);
+      sky.set("uFloor", ...(b.floor ?? [0, 0]));
       sky.set("uPlate", ...b.plate);
       sky.set("uGlobe", ...b.globe);
       sky.set("uFire", ...b.fire, 0);
@@ -261,6 +266,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
       sprite.set("uAspect", aspect);
       sprite.set("uTime", time);
       sprite.set("uFire", ...firelight);
+      sprite.set("uFlame", ...(flame ?? [firelight[0], firelight[1]]));
       sprite.set("uAmbient", ...ambient);
       gl.activeTexture(gl.TEXTURE1);
       gl.bindTexture(gl.TEXTURE_2D, noise);

@@ -21,6 +21,11 @@ export const glow = (at: Vec2, size: number | Vec2, color: Vec3, alpha = 1, angl
   at, size: typeof size === "number" ? [size, size] : size, color, alpha, angle, mode: Mode.glow,
 });
 
+/** A glinting fleck of ice: a point with short crossed rays. */
+export const fleck = (at: Vec2, size: number, color: Vec3, alpha: number, angle = 0, rays = 0.5): Sprite => ({
+  at, size: [size, size], color, alpha, angle, mode: Mode.fleck, params: [rays],
+});
+
 /** A sprite hanging from its top center, pointing away from `angle`. */
 export function exhaust(tex: TextureName | undefined, from: Vec2, angle: number, width: number, length: number, rest: Partial<Sprite>): Sprite {
   return { tex, at: along(from, angle, -length / 2), size: [width, length], angle, add: true, ...rest };
@@ -72,23 +77,24 @@ export function mixLight(a: Lighting, b: Lighting, t: number): Lighting {
 
 export const LIGHT = {
   dusk: {
-    key: [-0.75, 0.3, 0.5], keyCol: [0.9, 0.95, 1.3], rim: [1, -0.1, -0.3], rimCol: [2.4, 1.05, 0.45],
-    sky: [0.07, 0.09, 0.18], ground: [0.02, 0.02, 0.03], band: [0.7, 0.32, 0.18], under: [0, 0, 0], frost: 0.6,
+    key: [-0.8, 0.35, 0.45], keyCol: [1.3, 1.35, 1.8], rim: [1, -0.1, -0.3], rimCol: [2.6, 1.15, 0.5],
+    sky: [0.05, 0.065, 0.13], ground: [0.012, 0.012, 0.02], band: [0.8, 0.38, 0.2], under: [0, 0, 0], frost: 0.5,
   },
+  // In flight the key falls on the steel flank from above and the sun rims the hull from below.
   high: {
-    key: [0.9, -0.15, 0.4], keyCol: [2.6, 1.9, 1.4], rim: [-0.6, -0.7, -0.2], rimCol: [0.3, 0.5, 1.0],
-    sky: [0.03, 0.04, 0.08], ground: [0.08, 0.12, 0.22], band: [0.8, 0.6, 0.5], under: [0, 0, 0], frost: 0.3,
+    key: [-0.35, 0.8, 0.5], keyCol: [3.2, 2.75, 2.4], rim: [0.6, -0.75, -0.25], rimCol: [1.8, 1.1, 0.7],
+    sky: [0.012, 0.016, 0.035], ground: [0.04, 0.06, 0.12], band: [0.5, 0.6, 0.9], under: [0, 0, 0], frost: 0.2,
   },
   day: {
-    key: [0.8, 0.35, 0.45], keyCol: [2.6, 2.5, 2.4], rim: [-0.5, -0.8, -0.2], rimCol: [0.35, 0.55, 1.0],
-    sky: [0.03, 0.04, 0.07], ground: [0.12, 0.18, 0.3], band: [0.4, 0.55, 0.9], under: [0, 0, 0], frost: 0,
+    key: [-0.3, 0.85, 0.45], keyCol: [3.4, 3.3, 3.2], rim: [0.5, -0.85, -0.25], rimCol: [0.7, 1.1, 2.0],
+    sky: [0.01, 0.014, 0.03], ground: [0.07, 0.11, 0.2], band: [0.4, 0.6, 1.0], under: [0, 0, 0], frost: 0,
   },
   night: {
-    key: [0.5, 0.6, 0.6], keyCol: [1.8, 2.0, 2.6], rim: [-0.3, -0.9, -0.3], rimCol: [1.6, 2.2, 3.6],
-    sky: [0.06, 0.07, 0.11], ground: [0.08, 0.1, 0.16], band: [0.3, 0.42, 0.75], under: [0, 0, 0], frost: 0,
+    key: [-0.35, 0.85, 0.4], keyCol: [2.3, 2.7, 3.6], rim: [-0.3, -0.9, -0.3], rimCol: [1.2, 1.7, 3.0],
+    sky: [0.012, 0.016, 0.03], ground: [0.04, 0.06, 0.12], band: [0.3, 0.45, 0.9], under: [0, 0, 0], frost: 0,
   },
   dawn: {
-    key: [0.2, -0.9, -0.4], keyCol: [3.5, 2.3, 1.4], rim: [0.15, -1, -0.35], rimCol: [5.0, 3.0, 1.6],
-    sky: [0.05, 0.06, 0.1], ground: [0.1, 0.08, 0.09], band: [0.8, 0.45, 0.25], under: [0, 0, 0], frost: 0,
+    key: [-0.4, 0.8, 0.45], keyCol: [3.0, 2.6, 2.3], rim: [0.15, -1, -0.35], rimCol: [5.5, 3.2, 1.7],
+    sky: [0.015, 0.02, 0.04], ground: [0.08, 0.06, 0.06], band: [0.9, 0.55, 0.35], under: [0, 0, 0], frost: 0,
   },
 } satisfies Record<string, Lighting>;

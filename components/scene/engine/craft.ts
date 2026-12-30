@@ -1,8 +1,8 @@
 import { PHASES } from "../phases";
 import { FIRE } from "./launch";
-import { clamp, mix, mix3, random, scale3, smooth, type Vec2 } from "./math";
-import { BOOSTER_MID, SPLIT } from "./mesh";
-import { along, gas, glow, jet } from "./parts";
+import { clamp, mix, mix3, random, scale3, smooth, track, type Vec2 } from "./math";
+import { BOOSTER_MID, RADIUS, SPLIT } from "./mesh";
+import { along, fleck, gas, glow, jet } from "./parts";
 import type { Sprite } from "./renderer";
 import type { Body, Lighting } from "./vehicle";
 
@@ -13,6 +13,7 @@ export type Craft = {
   pitch: number;
   roll: number;
   lean: number;
+  dist?: number;
   /** Largest the plume may grow, in vehicle lengths. */
   bloom: number;
   scrim: number;
@@ -25,27 +26,31 @@ export type Craft = {
 
 const rand = random(4);
 const WISPS = Array.from({ length: 48 }, () => [rand() - 0.5, rand()]);
+/** Flakes of frost: [height on the hull, side, speed, spread, size, phase]. */
+const FLAKES = Array.from({ length: 40 }, () => [mix(0.36, 0.72, (rand() + rand()) / 2), rand() < 0.5 ? -1 : 1, rand(), rand(), rand(), rand() * 40]);
 
 export const SEP_SPAN = 0.07;
 export const bloomAt = (f: number) => smooth(0.17, 0.3, f) * (1 - smooth(PHASES.separation - 0.03, PHASES.separation - 0.005, f));
 export const separation = (f: number) => clamp((f - PHASES.separation) / SEP_SPAN);
+/** Separation as staged: the first moments play slowly, then the booster falls away. */
+export const staged = (f: number) => track([[0, 0], [0.55, 0.3], [1, 1]], separation(f));
 
 /** How open the exhaust is: 0 a flame in dense air, 1 a plume in vacuum. */
 export const openness = (f: number) => smooth(0.1, 0.24, f);
 
 export function thrustAt(f: number) {
-  const cut = smooth(PHASES.separation - 0.015, PHASES.separation - 0.002, f) * (1 - smooth(PHASES.separation + 0.015, PHASES.separation + 0.035, f));
+  const cut = smooth(PHASES.separation - 0.015, PHASES.separation - 0.002, f) * (1 - smooth(PHASES.separation + 0.03, PHASES.separation + 0.048, f));
   return (1 - cut) * (1 - smooth(PHASES.cutoff - 0.03, PHASES.cutoff + 0.02, f));
 }
 
 export function craft(out: Sprite[], bodies: Body[], c: Craft, f: number, thrust: number, light: Lighting, time: number, floor: number) {
-  const { at, pivot, len, pitch, roll, lean, scrim } = c;
-  const staged = f >= PHASES.separation;
-  const sep = separation(f);
+  const { at, pivot, len, pitch, roll, lean, dist, scrim } = c;
+  const split = f >= PHASES.separation;
+  const sep = staged(f);
   const open = openness(f);
   const fore = Math.cos(lean);
-  const nozzle = along(at, pitch, ((staged ? SPLIT - 0.012 : -0.005) - pivot) * len * fore);
-  const lit: Lighting = { ...light, under: scale3(mix3([1.3, 0.55, 0.18], [0.5, 0.6, 1.0], open), thrust) };
+  const nozzle = along(at, pitch, ((split ? SPLIT - 0.007 : -0.005) - pivot) * len * fore);
+  const lit: Lighting = { ...light, under: scale3(mix3([1.3, 0.55, 0.18], [0.35, 0.42, 0.75], open), thrust) };
 
   if (c.wake && c.opened > 0.01) {
     // Exhaust left behind, widening and breaking up as it falls back toward the horizon.
@@ -75,8 +80,8 @@ export function craft(out: Sprite[], bodies: Body[], c: Craft, f: number, thrust
     if (open > 0) out.push(glow(along(nozzle, pitch, -len * 0.02), len * 0.25, [0.8, 0.85, 1], 0.6 * thrust * open));
   }
 
-  if (!staged) {
-    bodies.push({ part: "stack", at, pivot, len, pitch, lean, roll, light: lit });
+  if (!split) {
+    bodies.push({ part: "stack", at, pivot, len, pitch, lean, roll, dist, light: lit });
     return;
   }
   if (sep < 1) {
@@ -89,7 +94,7 @@ export function craft(out: Sprite[], bodies: Body[], c: Craft, f: number, thrust
     bodies.push({ part: "booster", at: pos, pivot: BOOSTER_MID, len, pitch: turn, lean: lean + sep * 0.5, roll: roll + sep, light: { ...light, under: [0, 0, 0] } });
 
     const joint = along(at, pitch, (SPLIT - pivot) * len * fore);
-    const burst = smooth(0, 0.03, sep) * (1 - smooth(0.05, 0.28, sep));
+    const burst = smooth(0, 0.02, sep) * (1 - smooth(0.05, 0.28, sep));
     if (burst > 0.01) {
       // An uneven shell of vapor spreading from the joint.
       const grow = 1 - Math.exp(-sep * 12);
@@ -100,9 +105,22 @@ export function craft(out: Sprite[], bodies: Body[], c: Craft, f: number, thrust
       out.push(gas(shell, pitch + 1.9, r * 0.5, r * 0.9, burst * 0.3, sep * 3));
       out.push(glow(joint, len * (0.4 + sep * 2.5), [1, 0.75, 0.5], Math.exp(-sep * 10) * 0.9));
     }
+    // Frost shaken off both hulls drifts outward and back.
+    const shed = separation(f);
+    const flakes = smooth(0, 0.06, shed) * (1 - smooth(0.6, 1, shed));
+    if (flakes > 0.01) {
+      const drift = 1 - Math.exp(-shed * 2.2);
+      for (const [h, side, speed, spread, size, phase] of FLAKES) {
+        const from = along(at, pitch, (h - pivot) * len * fore, side * RADIUS * len);
+        const wide = drift * len * (0.03 + spread * spread * 0.3);
+        const p = along(from, pitch, -drift * len * (0.05 + speed * 0.4), side * wide);
+        const twinkle = 0.4 + 0.6 * Math.pow(Math.abs(Math.sin(time * 1.3 + phase + shed * 6)), 3);
+        out.push({ ...fleck(p, len * (0.018 + size * size * 0.04), [0.85, 0.92, 1.1], flakes * twinkle * 0.9, phase, size * 0.4), scrim });
+      }
+    }
     // Cold-gas thrusters start the flip.
     const flip = smooth(0.12, 0.2, sep) * (1 - smooth(0.35, 0.5, sep));
     if (flip > 0.01) out.push(gas(along(pos, turn, len * 0.25, len * 0.04), turn + Math.PI / 2, len * 0.12, len * 0.25, flip * 0.7, sep * 4));
   }
-  bodies.push({ part: "ship", at, pivot, len, pitch, lean, roll, light: lit });
+  bodies.push({ part: "ship", at, pivot, len, pitch, lean, roll, dist, light: lit });
 }
