@@ -1,26 +1,24 @@
-"use client"
-import React from "react"
-import { motion } from "framer-motion"
+"use client";
 
-const PersonalityIntro = () => {
+import { motion } from "framer-motion";
+import { INTRO_ID } from "./content";
+import { reveal } from "./reveal";
+import Section from "./Section";
+
+export default function PersonalityIntro() {
   return (
-    <div id="background-intro" className="flex flex-col items-center justify-center w-full py-20 px-4 bg-black scroll-mt-32">
-      <div className="w-full max-w-4xl mx-auto">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-80px" }}
-          transition={{ duration: 0.8, ease: "easeOut" }}
-          className="flex flex-col items-center"
-        >
-           <h2 className="text-center text-2xl md:text-2xl lg:text-4xl font-light tracking-tight text-white">
-            I am authentically myself - overtly<span className="text-cyan-400 opacity-90 font-semibold"> ambitious</span>, partly <span className="text-rose-400/90 italic">sarcastic</span>,{" "}
-            and perpetually <span className="text-slate-400 underline">caffeinated</span>. <span className="spotlight-target">Most importantly...</span>
-          </h2>
-        </motion.div>
-      </div>
-    </div>
-  )
+    <Section id={INTRO_ID} className="scroll-mt-32 py-20">
+      <motion.div
+        {...reveal({ y: 30, duration: 0.8, margin: "-80px" })}
+        className="flex flex-col items-center"
+      >
+        <h2 className="text-center text-2xl font-light tracking-tight text-foreground lg:text-4xl">
+          I am authentically myself - overtly
+          <span className="font-semibold text-cyan-400 opacity-90"> ambitious</span>, partly{" "}
+          <span className="italic text-rose-400/90">sarcastic</span>, and perpetually{" "}
+          <span className="text-slate-400 underline">caffeinated</span>. Most importantly...
+        </h2>
+      </motion.div>
+    </Section>
+  );
 }
-
-export default PersonalityIntro
