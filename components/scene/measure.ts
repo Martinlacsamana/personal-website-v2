@@ -13,7 +13,7 @@ export type Layout = {
   open: Band[];
   content: { left: number; right: number } | null;
   hero: DOMRect | null;
-  /** Runs of text and pictures in the page flow, top to bottom. */
+  /** Runs of text and pictures in the page flow, or sections that span the flight corridor, top to bottom. */
   blocks: Band[];
 };
 
@@ -72,7 +72,7 @@ export function measure(width: number, height: number, text = false): Layout {
     hero: r ? new DOMRect(r.left, r.top + scrollY, r.width, r.height) : null,
     gaps: [],
     open: all("[data-clear]").map(band),
-    blocks: text ? blocks(height) : [],
+    blocks: text ? blocks(height) : all("[data-wide]").map(band),
     content: col ? { left: col.left, right: col.right } : null,
   };
   layout.gaps = all("[data-gap]").map((el) => {

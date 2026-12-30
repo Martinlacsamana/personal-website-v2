@@ -175,6 +175,16 @@ export function flight({ progress: f, time, age, earth }: Input, st: Stage): Fra
       pitch = mix(pitch, 1.05, amount);
       edge = mix(edge, left, amount);
     }
+    // Give way to a section that spans the corridor: ride ahead of it, glide out, and come back in beneath it.
+    const reach = ship * 0.45;
+    for (const wide of st.blocks ?? []) {
+      const away = smooth(0, 1, Math.min((wide.top - (y - reach)) / 0.45 + 0.35, ((y + reach) - wide.bottom) / 0.45 + 0.35));
+      if (away <= 0) continue;
+      const above = wide.top < y + reach && (wide.top + wide.bottom) / 2 < y;
+      y = above ? Math.max(y, Math.min(wide.top + reach, 0.36)) : Math.min(y, Math.max(wide.bottom - reach, -0.36));
+      x = mix(x, half + ship * 0.8, away);
+      pitch = mix(pitch, 1.4, away);
+    }
     const dist = mix(1.8, 1.3, smooth(0.08, 0.4, f));
     c = { at: [x, y], pivot, len: shown, pitch, roll, lean, dist, bloom: mix(4, 3, smooth(0.3, 0.38, f)) * Math.min(1, 0.32 / shown), opened, gain: mix(1, 0.6, st.dock?.amount ?? 0), scrim: 0.85 * smooth(0.04, 0.1, f), wake: [laneX - laneW * 0.7, limbY + 0.08] };
     b.shade = [edge, 0.85 * smooth(0.03, 0.1, f) * (1 - 0.7 * end)];
