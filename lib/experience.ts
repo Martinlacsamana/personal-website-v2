@@ -13,7 +13,7 @@ export const formatRange = ({ start, end }: { start: Period; end?: Period }) =>
   `${formatPeriod(start)} – ${end === undefined ? "Present" : formatPeriod(end)}`;
 
 /** Every role held at a company, oldest first. */
-export const rolesOf = (job: Experience): Role[] => job.roles ?? [{ title: job.title, start: job.start, end: job.end }];
+export const rolesOf = (job: Experience): Role[] => job.roles ?? [{ title: job.title, start: job.start, end: job.end, highlight: job.highlight }];
 
 /** The full span at a company. */
 export function tenureOf(job: Experience) {

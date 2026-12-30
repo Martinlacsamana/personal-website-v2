@@ -31,7 +31,7 @@ type Company = {
 };
 
 /** One title at a company, or several (`roles`, oldest first) grouped under one summary. */
-export type Experience = Company & ((Role & { roles?: never }) | { roles: Role[]; title?: never; start?: never; end?: never });
+export type Experience = Company & ((Role & { roles?: never }) | { roles: [Role, ...Role[]]; title?: never; start?: never; end?: never; highlight?: never });
 
 /** Oldest first, so the career climbs with the flight. */
 export const experience: Experience[] = [

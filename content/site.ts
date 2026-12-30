@@ -15,7 +15,7 @@ export const site = {
   name,
   role,
   email,
-  url: "https://martinlacsamana.com",
+  url: "https://www.martinlacsamana.com",
   title: role ? `${name} | ${role}` : name,
   description: `${[name, role].filter(Boolean).join(", ")}. Work experience, projects, and background.`,
   themeColor: "#06080e",

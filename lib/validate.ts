@@ -1,0 +1,24 @@
+import { experience } from "@/content/experience";
+import { projects } from "@/content/projects";
+import { writing } from "@/content/writing";
+import { rolesOf } from "./experience";
+
+const PERIOD = /^\d{4}(-(0[1-9]|1[0-2]))?$/;
+
+/** Fails the build with a readable message when a content file has a mistake. */
+export function validateContent() {
+  const problems: string[] = [];
+  const unique = (file: string, ids: string[]) =>
+    ids.forEach((id, i) => ids.indexOf(id) !== i && problems.push(`${file}: duplicate id "${id}"`));
+  unique("experience.ts", experience.map((e) => e.id));
+  unique("projects.ts", projects.map((p) => p.id));
+  for (const job of experience) {
+    const roles = rolesOf(job);
+    if (!roles.length) problems.push(`experience.ts: "${job.id}" has an empty roles list`);
+    for (const r of roles) for (const d of [r.start, r.end]) {
+      if (d !== undefined && !PERIOD.test(String(d))) problems.push(`experience.ts: "${job.id}" has an invalid date "${d}" (use 2027 or "2027-03")`);
+    }
+  }
+  for (const w of writing) if (Number.isNaN(Date.parse(w.date))) problems.push(`writing.ts: "${w.title}" has an invalid date "${w.date}"`);
+  if (problems.length) throw new Error(`Content problems:\n${problems.join("\n")}`);
+}

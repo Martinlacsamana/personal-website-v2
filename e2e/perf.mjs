@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import { chromium } from "@playwright/test";
 
-const BUDGET = { scriptKB: 220, styleKB: 20, documentKB: 40, fontKB: 450, sceneKB: 800, cls: 0.05, lcp: 4000 };
+const BUDGET = { scriptKB: 220, styleKB: 20, documentKB: 40, fontKB: 300, sceneKB: 800, cls: 0.05, lcp: 4000 };
 const SCENE_TOTAL_KB = 2500;
 const PORT = 3101;
 const base = `http://localhost:${PORT}`;

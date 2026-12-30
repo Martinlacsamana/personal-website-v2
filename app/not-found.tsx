@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ReturnHome } from "@/components/lost/ReturnHome";
 import { Page } from "@/components/ui/Page";
 
-export const metadata: Metadata = { title: "Lost in space", robots: { index: false }, alternates: { canonical: null } };
+export const metadata: Metadata = { title: "Lost in space", alternates: { canonical: null } };
 
 export default function NotFound() {
   return (

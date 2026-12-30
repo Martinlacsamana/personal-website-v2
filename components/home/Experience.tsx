@@ -81,7 +81,7 @@ function Past({ job, roles }: { job: Job; roles: Role[] }) {
   const grouped = roles.length > 1;
   return (
     <article data-reveal className="grid gap-5 md:grid-cols-2 md:gap-10 lg:gap-12">
-      {job.image && <Media image={job.image} href={job.href} sizes="(min-width: 768px) 40vw, 100vw" className="aspect-[5/2] md:order-2 md:aspect-[3/2]" />}
+      <Media image={job.image} href={job.href} sizes="(min-width: 768px) 40vw, 100vw" className={`aspect-[5/2] md:order-2 md:aspect-[3/2] ${job.image ? "" : "max-md:hidden"}`} />
       <div className="space-y-3 md:space-y-4">
         <header>
           {!grouped && <p className="label mb-2 md:mb-3">{formatRange(roles[0])}</p>}
@@ -89,7 +89,7 @@ function Past({ job, roles }: { job: Job; roles: Role[] }) {
           {!grouped && <p className="mt-2 text-ink">{roles[0].title}</p>}
           {job.status && <p className="mt-1 text-small text-ink-3">{job.status}</p>}
         </header>
-        <Expandable paragraphs={job.summary} />
+        <Expandable paragraphs={job.summary} about={job.company} />
         {grouped ? <Roles roles={roles} /> : roles[0].highlight && <Result highlight={roles[0].highlight} />}
         <Stack items={job.stack} />
       </div>
@@ -102,7 +102,7 @@ export function Experience() {
   return (
     <Section id="experience" {...sections.experience} {...beat(PHASES.burn + 0.04)}>
       <div>
-        <ExperienceIndex items={experience.map((job) => ({ id: job.id, company: job.company, start: yearOf(tenureOf(job).start) }))} />
+        {experience.length > 1 && experience.length <= 12 && <ExperienceIndex items={experience.map((job) => ({ id: job.id, company: job.company, start: yearOf(tenureOf(job).start) }))} />}
         <ol className="space-y-10 md:space-y-20">
           {experience.map((job) => {
             const current = tenureOf(job).end === undefined;

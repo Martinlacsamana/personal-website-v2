@@ -37,7 +37,7 @@ function Card({ project }: { project: Project }) {
         className="aspect-[16/10] md:aspect-[3/2]" />
       <div className="space-y-2 md:space-y-3">
         <h3 className={wide ? "title" : "text-lead font-[450] leading-tight tracking-tight"}>{project.title}</h3>
-        <Expandable paragraphs={[project.description]} />
+        <Expandable paragraphs={[project.description]} about={project.title} />
         <Stack items={project.stack} />
         <Links project={project} />
       </div>
@@ -61,7 +61,7 @@ export function Projects() {
           <ul className="border-t border-line">
             {more.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-8 gap-y-1 border-b border-line py-4">
-                <div><h3 className="font-medium">{p.title}</h3><Stack items={p.stack} /></div>
+                <div className="max-w-[60ch]"><h3 className="font-medium">{p.title}</h3><p className="my-1 text-small text-ink-2">{p.description}</p><Stack items={p.stack} /></div>
                 <Links project={p} />
               </li>
             ))}

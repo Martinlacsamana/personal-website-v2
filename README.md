@@ -18,7 +18,7 @@ Install the test browser once with `npx playwright install chromium`.
 
 ## Edit content
 
-Everything on the site comes from the typed files in `content/`. Sections with no entries are hidden, along with their navigation links.
+Everything on the site comes from the typed files in `content/`. The build stops with a message if a date is malformed or an id repeats. Sections with no entries are hidden, along with their navigation links.
 
 | File | What it holds |
 | --- | --- |
@@ -58,7 +58,7 @@ roles: [
 
 ### Add a project
 
-Add an entry to `content/projects.ts`. The first link is the primary one. `featured: true` gives it a full row. Without an `image`, a drawn orbit is shown. After eight projects, the rest appear as a compact list.
+Add an entry to `content/projects.ts`. The first link is the primary one. `featured: true` gives it a full row. Without an `image`, a drawn orbit is shown. After eight projects, the rest appear as a compact list without images.
 
 ```ts
 {
@@ -80,7 +80,7 @@ Put files in `public/images/`. Use `kind: "screenshot"` for interface captures, 
 
 ### Change the current role
 
-Edit `role` in `content/site.ts`, then refresh the link preview image:
+Edit `role` in `content/site.ts`. It is kept separate from `content/experience.ts` so the headline can be shorter than the full company name. Then refresh the link preview image:
 
 ```bash
 npm run build && npm start
@@ -95,6 +95,8 @@ npm run capture   # in a second terminal
 - `engine/flight.ts`, `engine/night.ts`, and `engine/lost.ts` direct the home, About, and 404 scenes.
 - `engine/mesh.ts` builds the vehicle that the home and 404 pages share, and `engine/vehicle.ts` draws it.
 - `engine/controller.ts` loads assets, smooths scrolling, and adapts resolution to the device. Add `?quality=0` through `?quality=3` to the URL to pin a tier.
+
+After replacing a file in `public/scene/`, bump `ASSET_VERSION` in `engine/controller.ts`. The layout of the smoke atlas is described in `engine/parts.ts`.
 
 Design tokens live at the top of `app/globals.css`.
 
