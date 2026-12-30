@@ -39,8 +39,6 @@ export default function Typewriter({
 
     let count = 0;
     let timeoutId: ReturnType<typeof setTimeout>;
-    setTypedCount(0);
-
     const typeNextChar = () => {
       if (count < text.length) {
         count++;
@@ -54,7 +52,10 @@ export default function Typewriter({
     };
 
     timeoutId = setTimeout(typeNextChar, typingSpeed);
-    return () => clearTimeout(timeoutId);
+    return () => {
+      clearTimeout(timeoutId);
+      setTypedCount(0);
+    };
   }, [text, typingSpeed, hasStarted, pauseAt, pauseDuration, cursorLingerDuration]);
 
   const showCursor = hasStarted && !isCursorHidden;

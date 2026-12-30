@@ -25,7 +25,7 @@ function HomeLink({ pill }: { pill: boolean }) {
         pill ? "h-auto min-h-0 px-2 py-0.5 hover:opacity-80" : "whitespace-nowrap text-xl/6 font-light",
       )}
     >
-      {pill ? <Image src={LOGO.src} alt={LOGO.alt} width={120} height={40} className="h-9 w-auto" priority /> : "Martin"}
+      {pill ? <Image src={LOGO.src} alt={LOGO.alt} width={120} height={40} className="h-9 w-auto" preload fetchPriority="high" /> : "Martin"}
     </Link>
   );
 }

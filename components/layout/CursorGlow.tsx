@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { motion } from "framer-motion";
 
 /** Distance from the pointer to the glow's top-left corner. */
@@ -8,19 +8,21 @@ const GLOW_OFFSET = 56;
 
 const GLOW_SPRING = { type: "spring", damping: 20, stiffness: 700, mass: 0.5 } as const;
 
+// Hover support is read once and not watched for changes.
+const subscribeNever = () => () => {};
+const readCanHover = () => window.matchMedia("(hover: hover)").matches;
+
 export default function CursorGlow() {
   const [pointer, setPointer] = useState({ x: 0, y: 0 });
-  const [canHover, setCanHover] = useState(false);
+  const canHover = useSyncExternalStore(subscribeNever, readCanHover, () => false);
 
   useEffect(() => {
-    const hasHover = window.matchMedia("(hover: hover)").matches;
-    setCanHover(hasHover);
-    if (!hasHover) return;
+    if (!canHover) return;
 
     const onMouseMove = (event: MouseEvent) => setPointer({ x: event.clientX, y: event.clientY });
     window.addEventListener("mousemove", onMouseMove);
     return () => window.removeEventListener("mousemove", onMouseMove);
-  }, []);
+  }, [canHover]);
 
   if (!canHover) return null;
 

@@ -57,7 +57,7 @@ Every spec runs in three projects: `mobile` 390x844, `tablet` 820x1180, `desktop
 
 Import from `../support/harness`.
 
-- `test`, `expect`: Playwright with a controlled clock (2026-07-01), seeded `Math.random`, and stubbed external network. Known external images come from `support/fixtures/`, unknown ones get a generated placeholder, and external links open a stub page.
+- `test`, `expect`: Playwright with a controlled clock (2026-07-01), seeded `Math.random`, and stubbed external network. Known external images come from `support/fixtures/`, unknown ones get a generated placeholder, and external links open a stub page. Optimized local images come from `support/fixtures/local/`, recorded with the Next.js 14 encoder the baseline used.
 - `settle(page)`: waits for fonts and images and plays entrance animations to the end. The first call on a page scrolls through it to trigger scroll reveals and then restores the scroll position. Later calls stay in place.
 - `snap(page, name, target?)`: compares the full page, or one locator, with the baseline. Calls `settle` if needed and lets in-flight transitions finish. Names must be unique within an area.
 - `snapViewport(page, name)`: same as `snap` for the visible viewport only. Prefer it for hover states and fixed or sticky elements, which a full-page capture repositions when the page is scrolled.
@@ -111,7 +111,7 @@ Defined once in `support/constants.ts`: per-pixel `threshold` 0.02 and at most 2
 ## Other checks
 
 - `npm run lint`, `npm run typecheck`, `npm run build`.
-- `npm run test:perf` compares transfer sizes and layout shift with `perf/baseline.json`. Add `-- --reference <dir>` (another checkout with a production build) to also enforce load timings, measured in alternation on the same machine. CI uses the pre-refactor commit as the reference.
+- `npm run test:perf` compares transfer sizes and layout shift with `perf/baseline.json`. Add `-- --reference <dir>` (another checkout with a production build) to also enforce load timings, measured in alternation on the same machine. CI uses the pre-refactor commit as the reference. The `scriptKB` values were re-measured after the upgrade to Next.js 16 and React 19.
 - `node e2e/recordings/record.mjs http://localhost:3100 <outDir>` records the main flows. The baseline recordings are in `recordings/`.
 - `node e2e/support/guard.mjs <base> <head>` fails if a change touches `e2e/`, the Playwright config, CI workflows, or the check scripts. CI runs it on PRs into `refactor/migration`, except the PR that introduced the baseline.
 

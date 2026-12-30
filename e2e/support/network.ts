@@ -8,6 +8,15 @@ const FIXTURES = new Map(
   Object.entries(fixtures).map(([url, file]) => [new URL(url).href, fs.readFileSync(path.join(__dirname, "fixtures", file))]),
 );
 
+/**
+ * Local images as Next.js 14's Squoosh encoder produced them for the baseline, keyed by
+ * "<file>-<width>". Next.js 16 encodes with sharp, which shifts pixels past the tolerance.
+ */
+const LOCAL_DIR = path.join(__dirname, "fixtures", "local");
+const LOCAL_FIXTURES = new Map(
+  fs.readdirSync(LOCAL_DIR).map((file) => [file.replace(/\.webp$/, ""), fs.readFileSync(path.join(LOCAL_DIR, file))]),
+);
+
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 function isExternal(url: URL) {
@@ -28,6 +37,12 @@ function externalImageSource(url: URL): string | null {
     }
   }
   return null;
+}
+
+function localImageFixture(url: URL): Buffer | undefined {
+  if (isExternal(url) || url.pathname !== "/_next/image") return undefined;
+  const source = url.searchParams.get("url") ?? "";
+  return LOCAL_FIXTURES.get(`${source.slice(1)}-${url.searchParams.get("w")}`);
 }
 
 function hash(text: string) {
@@ -54,6 +69,9 @@ async function handle(route: Route) {
   const request = route.request();
   const url = new URL(request.url());
   const type = request.resourceType();
+  const local = localImageFixture(url);
+  if (local) return route.fulfill({ contentType: "image/webp", body: local });
+
   const source = externalImageSource(url);
 
   if (source && (type === "image" || !isExternal(url))) {
@@ -73,7 +91,7 @@ async function handle(route: Route) {
 
 export async function stubExternalNetwork(context: BrowserContext) {
   await context.route(
-    (url) => isExternal(url) || externalImageSource(url) !== null,
+    (url) => isExternal(url) || externalImageSource(url) !== null || localImageFixture(url) !== undefined,
     handle,
   );
 }

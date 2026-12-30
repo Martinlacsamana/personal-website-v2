@@ -24,7 +24,8 @@ export default function Hero() {
               className="rounded-md brightness-90 object-contain"
               src="https://personal-website-company-images.s3.us-west-1.amazonaws.com/MartinAvatarNoBackground.png"
               fill
-              priority
+              preload
+              fetchPriority="high"
             />
           </div>
           <span className="text-xs text-muted mt-2">(AI-generated)</span>
