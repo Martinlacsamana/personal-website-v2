@@ -1,22 +1,16 @@
 import type { Locator, Page } from '@playwright/test';
 import { settle, snap, test } from '../support/harness';
 import {
-  block, centerOn, experienceHeading, experienceLink, experiences, mealsCallout,
-  projectLink, projects, viewportWidth,
+  calloutBlock, carouselBlock, centerOn, experienceCard, experiences, linkTo, logo,
+  mealsCallout, pointAt, pointAtCarousel, projectCard, projects, technologies, terminalBlock,
 } from './content';
 
-const [, elavize, , , current] = experiences;
-const patent = projects[2];
-const patentLinks = patent.links as Record<string, string>;
-
-const experienceCard = (page: Page, { company, years }: { company: string; years: string }) =>
-  block(page, experienceHeading(page, company, years), page.getByRole('img'));
-const projectCard = (page: Page) =>
-  block(page, page.getByText(patent.title, { exact: true }), page.getByRole('link'));
+const [, unlinked, , , current] = experiences;
+const project = projects[2];
 
 async function snapHover(page: Page, name: string, hovered: Locator, frame: Locator) {
   await centerOn(frame);
-  await hovered.hover({ force: true });
+  await pointAt(page, hovered);
   await snap(page, name, frame);
   await page.mouse.move(0, 0);
 }
@@ -35,33 +29,33 @@ test.beforeEach(async ({ page }) => {
   await settle(page);
 });
 
-test('full page', async ({ page }) => {
+test('full page', async ({ page }, testInfo) => {
   await snap(page, 'full-page');
+  if (testInfo.project.name === 'desktop') {
+    // The terminal colors follow the system theme. One width is enough to cover that.
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await centerOn(terminalBlock(page));
+    await snap(page, 'terminal-dark-scheme', terminalBlock(page));
+  }
 });
 
-test('hover states', async ({ page }) => {
-  const label = page.getByText('Technologies Used');
-  const carousel = block(page, label, page.getByAltText('Firebase logo'));
-  await centerOn(carousel);
-  const { y, height } = (await carousel.boundingBox())!;
-  await page.mouse.move(viewportWidth(page) / 2, y + height / 2);
-  await snap(page, 'carousel-hover', carousel);
+test('hover and focus states', async ({ page }) => {
+  await centerOn(logo(page, technologies[0]));
+  await pointAtCarousel(page);
+  await snap(page, 'carousel-hover', carouselBlock(page));
   await page.mouse.move(0, 0);
 
-  const callout = block(page, mealsCallout(page), page.getByText('84K', { exact: true }));
-  await snapHover(page, 'callout-hover', mealsCallout(page), callout);
+  await snapHover(page, 'callout-hover', mealsCallout(page), calloutBlock(page));
 
-  await snapHover(page, 'experience-hover', experienceLink(page, current.url!), experienceCard(page, current));
-  const unlinked = experienceCard(page, elavize);
-  await snapHover(page, 'experience-unlinked-hover', unlinked.getByRole('img'), unlinked);
+  const site = linkTo(page, 'Visit Website', 'https://cursor.com');
+  await snapHover(page, 'experience-hover', site, experienceCard(page, current));
+  await snapFocus(page, 'experience-focus', site, experienceCard(page, current));
+  const unlinkedCard = experienceCard(page, unlinked);
+  await snapHover(page, 'experience-unlinked-hover', unlinkedCard.getByRole('img'), unlinkedCard);
 
-  const card = projectCard(page);
-  await snapHover(page, 'project-hover', card.getByText(patent.summary), card);
+  const card = projectCard(page, project);
+  const demo = linkTo(page, 'Demo', project.links.Demo);
   await snapHover(page, 'project-badge-hover', card.getByText('Redux', { exact: true }), card);
-  await snapHover(page, 'project-link-hover', projectLink(page, 'Demo', patentLinks.Demo), card);
-});
-
-test('keyboard focus states', async ({ page }) => {
-  await snapFocus(page, 'experience-focus', experienceLink(page, current.url!), experienceCard(page, current));
-  await snapFocus(page, 'project-link-focus', projectLink(page, 'Github', patentLinks.Github), projectCard(page));
+  await snapHover(page, 'project-link-hover', demo, card);
+  await snapFocus(page, 'project-link-focus', demo, card);
 });

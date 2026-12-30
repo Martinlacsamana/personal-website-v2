@@ -16,8 +16,11 @@ export const technologies = [
   'Java', 'Golang', 'Typescript', 'Docker', 'Postman', 'Linear',
 ];
 
+type Experience = { company: string; title: string; years: string; summary: string; url?: string };
+type Project = { title: string; summary: string; tech: string[]; links: Record<string, string> };
+
 /** Oldest first. */
-export const experiences = [
+export const experiences: Experience[] = [
   {
     company: 'Superlative Secret Society',
     title: 'Partnership & Development Lead',
@@ -54,7 +57,7 @@ export const experiences = [
   },
 ];
 
-export const projects = [
+export const projects: Project[] = [
   {
     title: "Personal AI Assistant 'Jarvis'",
     summary: 'Built a phone-based assistant',
@@ -91,25 +94,32 @@ export const projects = [
       Github: 'https://github.com/Martinlacsamana/learnify/tree/main/learnify',
     },
   },
-] satisfies { title: string; summary: string; tech: string[]; links: Record<string, string> }[];
+];
 
 export const viewportWidth = (page: Page) => page.viewportSize()!.width;
 
+export async function box(target: Locator) {
+  const found = await target.boundingBox();
+  if (!found) throw new Error(`${target} has no layout box`);
+  return found;
+}
+
 /** The site may render one copy per breakpoint, so pick the one on screen. */
-export const visibleText = (page: Page, text: string | RegExp) =>
+export const visibleText = (page: Page, text: string) =>
   page.getByText(text).filter({ visible: true });
 
-export const experienceHeading = (page: Page, company: string, years: string) =>
+export const experienceHeading = (page: Page, { company, years }: Experience) =>
   page.getByRole('heading', { name: `${company} · ${years}` });
 
 export const mealsCallout = (page: Page) =>
   page.getByRole('heading', { name: /84,000 meals/ });
 
-export const experienceLink = (page: Page, url: string) =>
-  page.getByRole('link', { name: 'Visit Website' }).and(page.locator(`[href="${url}"]`));
+export const carouselLabel = (page: Page) => page.getByText('Technologies Used');
 
-export const projectLink = (page: Page, label: string, url: string) =>
-  page.getByRole('link', { name: label, exact: true }).and(page.locator(`[href="${url}"]`));
+export const logo = (page: Page, tech: string) => page.getByAltText(`${tech} logo`).first();
+
+export const linkTo = (page: Page, name: string, url: string) =>
+  page.getByRole('link', { name, exact: true }).and(page.locator(`[href="${url}"]`));
 
 /** The smallest visible block that contains all of the given content. */
 export function block(page: Page, ...content: Locator[]) {
@@ -118,9 +128,39 @@ export function block(page: Page, ...content: Locator[]) {
   return found.filter({ visible: true }).last();
 }
 
+export const heroBlock = (page: Page) =>
+  block(page, page.getByText('Introducing', { exact: true }), page.getByText('(AI-generated)'));
+
+/** The terminal has no text before typing starts, so it is found by its code lines. */
+export const terminalBlock = (page: Page) =>
+  block(page, page.locator('code').first(), page.locator('code').last());
+
+/** The logos overflow their own container, so the frame also takes in the callout below. */
+export const carouselBlock = (page: Page) => block(page, carouselLabel(page), mealsCallout(page));
+
+export const calloutBlock = (page: Page) =>
+  block(page, mealsCallout(page), page.getByText('84K', { exact: true }));
+
+export const experienceCard = (page: Page, experience: Experience) =>
+  block(page, experienceHeading(page, experience), page.getByRole('img'));
+
+export const projectCard = (page: Page, { title }: Project) =>
+  block(page, page.getByText(title, { exact: true }), page.getByRole('link'));
+
 /** Scrolls instantly so the target sits in the middle of the viewport. */
 export const centerOn = (target: Locator) =>
   target.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+
+/** Moves the pointer over the target even when an overlay covers it. */
+export async function pointAt(page: Page, target: Locator) {
+  const { x, y, width, height } = await box(target);
+  await page.mouse.move(x + width / 2, y + height / 2);
+}
+
+export async function pointAtCarousel(page: Page) {
+  const { y, height } = await box(logo(page, technologies[0]));
+  await page.mouse.move(viewportWidth(page) / 2, y + height / 2);
+}
 
 /** Opacity as the user sees it, including faded ancestors. */
 export const shownOpacity = (target: Locator) =>
