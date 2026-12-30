@@ -1,77 +1,57 @@
-import { expect, settle, snap, test } from '../support/harness';
+import { settle, snap, test } from "../support/harness";
 import {
   card,
-  cardContent,
-  cardTexts,
+  cards,
   center,
   childhoodPhoto,
   familyPhoto,
   hover,
-  intro,
   jumpTo,
   region,
   scrollArrow,
-  visibleOpacity,
-  waitForScrollEnd,
-} from './helpers';
+  scrollToY,
+} from "./helpers";
 
-test('for-sina full page', async ({ page }) => {
-  await page.goto('/for-sina');
-  await settle(page);
-  await snap(page, 'for-sina');
+test("for-sina full page", async ({ page }) => {
+  await page.goto("/for-sina");
+  await snap(page, "for-sina");
 });
 
-test.describe('background', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/background');
-    await settle(page);
-  });
+test("background full page and interactive states", async ({ page, viewport }) => {
+  await page.goto("/background");
+  await settle(page);
+  await snap(page, "background");
 
-  test('full page', async ({ page }) => {
-    await snap(page, 'background');
-  });
+  // On phones the floating audio player overlaps the arrow until the page moves a little.
+  await scrollToY(page, 150);
+  const arrow = await scrollArrow(page);
+  const arrowFrame = await region(page, [arrow], { pad: 24 });
+  await hover(page, arrow);
+  await snap(page, "background-arrow-hover", arrowFrame);
 
-  test('down arrow hover and the view after clicking it', async ({ page, hasTouch }) => {
-    await page.evaluate(() => window.scrollTo({ top: 150, behavior: 'instant' }));
-    const arrow = await scrollArrow(page);
-    if (!hasTouch) {
-      await hover(page, arrow);
-      await snap(page, 'background-arrow-hover', await region(page, [arrow], 24));
-    }
+  const { x, y } = await center(arrow);
+  await page.mouse.click(x, y);
+  await page.mouse.move(0, 0);
+  await snap(page, "background-after-arrow", await region(page));
 
-    const { x, y } = await center(arrow);
-    await page.mouse.click(x, y);
-    await page.mouse.move(0, 0);
-    await expect(intro(page)).toBeInViewport({ ratio: 1 });
-    await waitForScrollEnd(page);
-    await expect.poll(() => visibleOpacity(intro(page))).toBe(1);
-    // Padding larger than the viewport frames everything below the navbar.
-    await snap(page, 'background-after-arrow', await region(page, [intro(page)], 2000));
-  });
+  const wide = (viewport?.width ?? 0) >= 768;
+  for (let index = 0; index < cards.length; index++) {
+    await jumpTo(card(page, index), 300);
+    // Side-by-side cards share the height of the tallest one.
+    const content = [page.getByText(cards[index].emoji), card(page, index)];
+    if (wide) content.push(card(page, 0), card(page, 2));
+    const frame = await region(page, content, { pad: 50, padBottom: 90 });
+    await hover(page, card(page, index));
+    await snap(page, `background-card-${index + 1}-hover`, frame);
+  }
 
-  test('hover states', async ({ page, hasTouch, viewport }) => {
-    test.skip(hasTouch, 'Hover needs a mouse');
-    const wide = (viewport?.width ?? 0) >= 768;
-
-    for (const index of cardTexts.keys()) {
-      const target = card(page, index);
-      await jumpTo(target, 300);
-      // Side-by-side cards share the height of the tallest one.
-      const content = wide ? [...cardContent(page, index), card(page, 2)] : cardContent(page, index);
-      const frame = await region(page, content, 60, 100);
-      await hover(page, target);
-      await snap(page, `background-card-${index + 1}-hover`, frame);
-    }
-
-    const photos = [
-      ['family', familyPhoto(page)],
-      ['childhood', childhoodPhoto(page)],
-    ] as const;
-    for (const [name, photo] of photos) {
-      await jumpTo(photo, 150);
-      const frame = await region(page, [photo], 40);
-      await hover(page, photo);
-      await snap(page, `background-${name}-photo-hover`, frame);
-    }
-  });
+  for (const [name, photo] of [
+    ["family", familyPhoto(page)],
+    ["childhood", childhoodPhoto(page)],
+  ] as const) {
+    await jumpTo(photo, 150);
+    const frame = await region(page, [photo], { pad: 40 });
+    await hover(page, photo);
+    await snap(page, `background-${name}-photo-hover`, frame);
+  }
 });

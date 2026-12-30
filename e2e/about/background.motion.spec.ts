@@ -1,65 +1,55 @@
-import { settle, snapAt, test } from '../support/harness';
+import { advance, markTime, snapAt, test, type Locator, type Page } from "../support/harness";
 import {
   card,
-  cardContent,
   childhoodPhoto,
   familyPhoto,
   hover,
   intro,
   jumpTo,
   loveHeading,
-  quote,
-  region,
   rootsHeading,
-} from './helpers';
+} from "./helpers";
 
-// Timing is the same at every width, so frames are captured on desktop,
-// plus the hero entrance on mobile where the lamp is clipped.
-test.describe('background motion', () => {
-  test.beforeEach(async ({ page }, testInfo) => {
-    const onMobile = testInfo.project.name === 'mobile' && testInfo.title.startsWith('hero');
-    test.skip(testInfo.project.name !== 'desktop' && !onMobile, 'Covered on desktop');
-    await page.goto('/background');
+type Reveal = { name: string; target: (page: Page) => Locator; frames: number[]; offset?: number };
+
+const reveals: Reveal[] = [
+  { name: "intro", target: intro, frames: [200], offset: 400 },
+  { name: "cards", target: loveHeading, frames: [150, 400] },
+  { name: "why", target: (page) => page.getByText("My why"), frames: [300], offset: 300 },
+  { name: "roots", target: rootsHeading, frames: [250] },
+  { name: "closing", target: childhoodPhoto, frames: [250, 600], offset: 120 },
+];
+
+test.describe("background motion", () => {
+  // Timing is the same at every width. Mobile adds the stacked layout.
+  test.skip(({ viewport }) => viewport?.width === 820, "Covered by desktop and mobile");
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/background");
   });
 
-  for (const ms of [200, 700, 1200]) {
-    test(`hero entrance at ${ms}ms`, async ({ page }) => {
-      await snapAt(page, `background-hero-${ms}ms`, ms);
+  test("hero entrance", async ({ page }) => {
+    for (const ms of [200, 700, 1500]) await snapAt(page, `background-hero-${ms}`, ms);
+  });
+
+  // Each reveal starts from a fresh load, because reveals play only once.
+  for (const { name, target, frames, offset = 150 } of reveals) {
+    test(`${name} reveal`, async ({ page, viewport }) => {
+      const stacked = (viewport?.width ?? 0) < 768;
+      const anchor = name === "roots" && stacked ? familyPhoto(page) : target(page);
+      await jumpTo(anchor, offset);
+      await markTime(page);
+      for (const ms of frames) await snapAt(page, `background-${name}-${ms}`, ms);
     });
   }
 
-  test('intro reveal', async ({ page }) => {
-    await jumpTo(intro(page));
-    await snapAt(page, 'background-intro-200ms', 200, await region(page, [intro(page)], 60));
-  });
-
-  test('staggered card reveal', async ({ page }) => {
-    await jumpTo(loveHeading(page), 150);
-    const frame = await region(
-      page,
-      [loveHeading(page), ...cardContent(page, 0), ...cardContent(page, 2)],
-      60,
-    );
-    await snapAt(page, 'background-cards-300ms', 300, frame);
-  });
-
-  test('roots reveal', async ({ page }) => {
-    await jumpTo(rootsHeading(page), 150);
-    const frame = await region(page, [rootsHeading(page), familyPhoto(page)], 60);
-    await snapAt(page, 'background-roots-300ms', 300, frame);
-  });
-
-  test('closing reveal', async ({ page }) => {
-    await jumpTo(childhoodPhoto(page), 130);
-    const frame = await region(page, [childhoodPhoto(page), quote(page)], 40, 100);
-    await snapAt(page, 'background-closing-500ms', 500, frame);
-  });
-
-  test('card hover transition', async ({ page }) => {
-    await settle(page);
-    await jumpTo(card(page, 0), 300);
-    const frame = await region(page, [...cardContent(page, 0), card(page, 2)], 60, 100);
-    await hover(page, card(page, 0));
-    await snapAt(page, 'background-card-hover-150ms', 150, frame);
+  test("card hover transition", async ({ page }) => {
+    // The third card reuses its 300ms stagger delay on hover.
+    await jumpTo(card(page, 2), 400);
+    await markTime(page);
+    await advance(page, 1500);
+    await markTime(page);
+    await hover(page, card(page, 2));
+    await snapAt(page, "background-card-hover-400", 400);
   });
 });
