@@ -95,3 +95,11 @@
 
 /* Hover styles also apply on touch devices, as they did before Tailwind 4. */
 @custom-variant hover (&:hover);
+
+/*
+ * Moves an element through `transform` instead of Tailwind 4's `translate` property.
+ * The trailing rotation keeps the interpolation, and so the text rasterization, of Tailwind 3.
+ */
+@utility slide-y-* {
+  transform: translateY(calc(var(--spacing) * --value(integer))) rotate(0);
+}
