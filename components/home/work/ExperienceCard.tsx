@@ -4,7 +4,7 @@ import { CompanyLine, ExperienceDescription, ExperienceImage } from "./Experienc
 export default function ExperienceCard({ experience }: { experience: Experience }) {
   const text = (
     <div className="flex-1 space-y-6 max-w-xl">
-      <h2 className="w-3/4 text-4xl font-normal text-white">{experience.title}</h2>
+      <h2 className="w-3/4 text-4xl font-normal text-foreground">{experience.title}</h2>
       <CompanyLine experience={experience} />
       <ExperienceDescription experience={experience} className="w-3/4" />
     </div>

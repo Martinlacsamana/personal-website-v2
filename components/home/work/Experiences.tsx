@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/utils";
 import { experiences } from "./content";
 import ExperienceCard from "./ExperienceCard";
 import ExperienceCardMobile from "./ExperienceCardMobile";
@@ -20,14 +21,14 @@ export default function Experiences() {
   return (
     <div className="flex flex-col items-center justify-center w-full pb-24 md:-mt-28 space-y-28">
       <div id="experiences" className="relative text-center scroll-mt-20 -mb-12">
-        <h1 className="sm:text-lg md:text-4xl md:font-bold text-white opacity-80 tracking-wide hidden md:block">WORK EXPERIENCE</h1>
-        <p className="text-xl text-white opacity-80 mt-4 hidden md:block">
-          Striving to develop <span className="text-yellow-400">impactful</span> tech.
+        <h1 className="text-4xl font-bold text-foreground opacity-80 tracking-wide hidden md:block">WORK EXPERIENCE</h1>
+        <p className="text-xl text-foreground opacity-80 mt-4 hidden md:block">
+          Striving to develop <span className="text-highlight">impactful</span> tech.
         </p>
       </div>
 
       {experiences.map((experience, index) => (
-        <div key={experience.company} id={experience.id} className={`experience-card ${ORDER[index]}`}>
+        <div key={experience.company} id={experience.id} className={cn("experience-card", ORDER[index])}>
           <div className="hidden md:block">
             <ExperienceCard experience={experience} />
           </div>
