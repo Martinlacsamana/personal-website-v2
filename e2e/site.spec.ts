@@ -210,6 +210,10 @@ test("the letter is quiet and unindexed", async ({ page }) => {
 test("email can be copied", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/");
+  await expect(page.locator("#contact").getByRole("link", { name: site.email })).toBeVisible();
+  for (const href of await page.locator('a[href^="mailto:"]').evaluateAll((links) => links.map((a) => a.getAttribute("href")))) {
+    expect(href).toBe(`mailto:${site.email}`);
+  }
   await page.getByRole("button", { name: "Copy email" }).click();
   await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(site.email);

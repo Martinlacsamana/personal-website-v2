@@ -9,7 +9,7 @@ export const photoHosts = {
 const name = "Martin Lacsamana";
 /** Shown in the hero, page titles, and link previews. */
 const role = "Field Engineer II @ SpaceX";
-const email = "martinlacsamana.dev@gmail.com";
+const email = "martinlacsamana@gmail.com";
 
 export const site = {
   name,
