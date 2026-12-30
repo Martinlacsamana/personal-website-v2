@@ -12,6 +12,7 @@ const two = (n: number) => String(n).padStart(2, "0");
 /** Roles scroll past a pinned stage that shows each one in turn, beside a reading of the flight. */
 export function ExperienceStage({ stops, children }: { stops: Stop[]; children: ReactNode }) {
   const [active, setActive] = useState(0);
+  const [held, setHeld] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const view = useRef<HTMLDivElement>(null);
   const alt = useRef<HTMLSpanElement>(null);
@@ -28,6 +29,7 @@ export function ExperienceStage({ stops, children }: { stops: Stop[]; children: 
       let idx = 0;
       tops.forEach((t, i) => { if (t <= mark) idx = i; });
       setActive(idx);
+      setHeld(el.getBoundingClientRect().bottom > innerHeight * 0.6);
       entries.forEach((e, i) => e.toggleAttribute("data-active", i === idx));
       const next = tops[idx + 1];
       const within = next === undefined ? 0 : Math.min(1, Math.max(0, (mark - tops[idx]) / (next - tops[idx])));
@@ -51,10 +53,10 @@ export function ExperienceStage({ stops, children }: { stops: Stop[]; children: 
 
   const stop = stops[active];
   useEffect(() => {
-    if (!stop.live) return;
+    if (!stop.live || !held) return;
     sceneStore.set({ dock: view.current });
     return () => sceneStore.set({ dock: null });
-  }, [stop.live]);
+  }, [stop.live, held]);
 
   return (
     <div ref={root} className="climb">
