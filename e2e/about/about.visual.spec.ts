@@ -1,4 +1,4 @@
-import { advance, settle, snap, test, type Locator, type Page } from "../support/harness";
+import { advance, settle, snap, snapViewport, test, type Locator, type Page } from "../support/harness";
 import {
   card,
   cards,
@@ -10,21 +10,14 @@ import {
   loveHeading,
   scrollArrow,
   scrollToY,
-  snapViewport,
 } from "./helpers";
 
 // The site theme follows the OS color scheme, so each page is captured in both.
 test.use({ colorScheme: "dark" });
 
-async function snapBothSchemes(page: Page, name: string) {
+async function open(page: Page, name: string) {
   await page.goto(`/${name}`);
   await settle(page);
-  await snap(page, `${name}-dark`);
-  // The scheme only changes colors, so one width covers the light variant.
-  if ((page.viewportSize()?.width ?? 0) < 1024) return;
-  await page.emulateMedia({ colorScheme: "light" });
-  await snap(page, `${name}-light`);
-  await page.emulateMedia({ colorScheme: "dark" });
 }
 
 async function snapHover(page: Page, name: string, target: Locator, anchor = target, offset = 150) {
@@ -35,12 +28,28 @@ async function snapHover(page: Page, name: string, target: Locator, anchor = tar
   await snapViewport(page, name);
 }
 
-test("for-sina full page", async ({ page }) => {
-  await snapBothSchemes(page, "for-sina");
-});
+// One full-page capture per test, because the capture itself can remount parts of the navbar.
+for (const name of ["for-sina", "background"]) {
+  test(`${name} full page`, async ({ page }) => {
+    await open(page, name);
+    await snap(page, `${name}-dark`);
+  });
 
-test("background full page and interactive states", async ({ page, viewport }) => {
-  await snapBothSchemes(page, "background");
+  test.describe("light color scheme", () => {
+    test.use({ colorScheme: "light" });
+    test(`${name} full page`, async ({ page, viewport }) => {
+      // The scheme only changes colors. Desktop covers both pages, and mobile covers
+      // /background, where the page canvas shows beside the content.
+      const width = viewport?.width ?? 0;
+      test.skip(width < 1024 && !(name === "background" && width < 768), "Covered at another width");
+      await open(page, name);
+      await snap(page, `${name}-light`);
+    });
+  });
+}
+
+test("background interactive states", async ({ page, viewport }) => {
+  await open(page, "background");
 
   // On phones the floating audio player overlaps the arrow until the page moves a little.
   await scrollToY(page, 150);

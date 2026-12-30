@@ -134,9 +134,3 @@ export async function waitForScrollEnd(page: Page) {
     )
     .toBe(true);
 }
-
-/** Captures the viewport once transitions have finished. */
-export async function snapViewport(page: Page, name: string) {
-  await markTime(page);
-  await snapAt(page, name, 2000);
-}

@@ -61,5 +61,5 @@ Nothing on these routes responds to `prefers-reduced-motion`. "Inset" is how far
 
 - `background.e2e.spec.ts`, `for-sina.e2e.spec.ts`: content, order, reveals, layout, arrow scroll, card hover.
 - `about.visual.spec.ts`: full pages, every hover state, and the view after clicking the arrow. Interactive states capture the whole viewport.
-- Color schemes: the site theme follows the OS scheme. Captures are pinned to the dark scheme, and each full page is also captured in the light scheme on desktop. `../theme/color-scheme.visual.spec.ts` covers both schemes at every width.
+- Color schemes: the site theme follows the OS scheme. Captures are pinned to the dark scheme, and each full page is also captured in the light scheme on desktop, plus `/background` on mobile.
 - `background.motion.spec.ts`: key frames on desktop and mobile. Tablet is skipped because timing doesn't vary by width.

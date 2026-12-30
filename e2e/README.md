@@ -21,7 +21,20 @@ Extra arguments go to Playwright, for example `npm run test:e2e -- e2e/home --pr
 
 `npm run build:e2e` makes the production build the suite uses. It pins the date so the prerendered footer year matches the test clock.
 
-Capture baselines only through `npm run test:docker`. Host captures can differ slightly from CI.
+## Docker
+
+Run visual comparisons through `npm run test:docker`. It uses the same pinned Playwright image as CI (`support/docker.sh`), and host captures can differ slightly. Run `npm ci` on the host first; the container reuses `node_modules`.
+
+On a fresh Ubuntu VM without Docker:
+
+```bash
+sudo apt-get update -qq && sudo apt-get install -y -qq docker.io
+sudo service docker start
+sudo chmod 666 /var/run/docker.sock   # lets the current user run docker without sudo
+docker pull "$(sed -n 's/^IMAGE="\(.*\)"/\1/p' e2e/support/docker.sh)"
+```
+
+If `service docker start` doesn't bring it up, start the daemon with `sudo dockerd > /tmp/dockerd.log 2>&1 &`.
 
 ## Layout
 
@@ -104,7 +117,7 @@ Defined once in `support/constants.ts`: per-pixel `threshold` 0.02 and at most 2
 
 ## Color scheme
 
-Specs run with `prefers-color-scheme: dark` unless they opt out with `test.use({ colorScheme: 'light' })` or `page.emulateMedia()`. Every route is captured in both schemes: `/` in `home/`, the 404 page in `chrome/`, and `/background` and `/for-sina` in `theme/`.
+Specs run with `prefers-color-scheme: dark` unless they opt out with `test.use({ colorScheme: 'light' })` or `page.emulateMedia()`. Each area captures its routes in both schemes.
 
 ## Independence from source layout
 
