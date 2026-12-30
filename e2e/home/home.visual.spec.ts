@@ -30,12 +30,15 @@ test.beforeEach(async ({ page }) => {
 });
 
 // The theme follows the OS color scheme, so both are pinned explicitly.
-test('full page in both color schemes', async ({ page }) => {
-  await page.emulateMedia({ colorScheme: 'dark' });
-  await snap(page, 'full-page-dark');
-  await page.emulateMedia({ colorScheme: 'light' });
-  await snap(page, 'full-page-light');
-});
+// Separate tests, because a full-page capture can restart the carousel.
+for (const colorScheme of ['dark', 'light'] as const) {
+  test.describe(`${colorScheme} color scheme`, () => {
+    test.use({ colorScheme });
+    test('full page', async ({ page }) => {
+      await snap(page, `full-page-${colorScheme}`);
+    });
+  });
+}
 
 test('hover and focus states', async ({ page }) => {
   await snapHover(page, 'callout-hover', mealsCallout(page), calloutBlock(page));

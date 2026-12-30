@@ -1,10 +1,9 @@
 import { expect, settle, snap, test, type Page } from "../support/harness";
 
+// Home and the 404 page are covered in both schemes by the home and chrome specs.
 const ROUTES = [
-  { path: "/", name: "home" },
   { path: "/background", name: "about" },
   { path: "/for-sina", name: "for-sina" },
-  { path: "/this-page-does-not-exist", name: "not-found" },
 ];
 
 /** The page canvas color, which shows on overscroll and is missing from screenshots. */

@@ -60,6 +60,7 @@ test.describe('hover transitions', () => {
       ['project-hover-100', linkTo(page, 'Demo', project.links.Demo), projectCard(page, project)],
     ] as const;
     for (const [name, hovered, frame] of cases) {
+      await page.mouse.move(0, 0);
       await centerOn(frame);
       await advance(page, 500);
       await markTime(page);

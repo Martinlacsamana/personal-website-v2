@@ -108,8 +108,9 @@ function fileName(name: string) {
   return `${name.replace(/\.(png|webp)$/, "")}.webp`;
 }
 
-/** Compares the settled page (full page) or one element with the baseline. */
-export async function snap(page: Page, name: string, target?: Locator) {
+const CAPTURE = { ...TOLERANCE, animations: "allow", caret: "hide", scale: "css" } as const;
+
+async function prepareSnap(page: Page, target?: Locator) {
   const settled = await page.evaluate(
     () => (window as HarnessWindow).__harness!.state.settledPath === location.pathname,
   );
@@ -124,9 +125,28 @@ export async function snap(page: Page, name: string, target?: Locator) {
     h.state.origin = h.now();
   }, SNAP_SETTLE_MS);
 
-  const options = { ...TOLERANCE, animations: "allow", caret: "hide", scale: "css" } as const;
-  if (target) await expect(target).toHaveScreenshot(fileName(name), options);
-  else await expect(page).toHaveScreenshot(fileName(name), { ...options, fullPage: true });
+}
+
+async function captureSettled(page: Page, name: string, target: Locator | undefined, fullPage: boolean) {
+  await prepareSnap(page, target);
+  // A capture can itself trigger transitions. Settled captures show end states only.
+  const style = await page.addStyleTag({ content: "*, *::before, *::after { transition: none !important; }" });
+  try {
+    if (target) await expect(target).toHaveScreenshot(fileName(name), CAPTURE);
+    else await expect(page).toHaveScreenshot(fileName(name), { ...CAPTURE, fullPage });
+  } finally {
+    await style.evaluate((el) => (el as Element).remove()).catch(() => {});
+  }
+}
+
+/** Compares the settled page (full page) or one element with the baseline. */
+export async function snap(page: Page, name: string, target?: Locator) {
+  await captureSettled(page, name, target, true);
+}
+
+/** Compares the settled viewport with the baseline. Use this for hover states and fixed elements. */
+export async function snapViewport(page: Page, name: string) {
+  await captureSettled(page, name, undefined, false);
 }
 
 /**
@@ -148,7 +168,6 @@ export async function snapAt(page: Page, name: string, ms: number, target?: Loca
   if (ms < elapsed) {
     throw new Error(`snapAt(${name}, ${ms}): already ${elapsed}ms past the origin. Call markTime(page) first.`);
   }
-  const options = { ...TOLERANCE, animations: "allow", caret: "hide", scale: "css" } as const;
-  if (target) await expect(target).toHaveScreenshot(fileName(name), options);
-  else await expect(page).toHaveScreenshot(fileName(name), options);
+  if (target) await expect(target).toHaveScreenshot(fileName(name), CAPTURE);
+  else await expect(page).toHaveScreenshot(fileName(name), CAPTURE);
 }

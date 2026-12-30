@@ -102,6 +102,12 @@ export function installDriver(frozen: boolean) {
       return a;
     };
 
+    // Claim CSS transitions and animations as soon as they start, so short
+    // ones can't finish in real time before the harness next looks.
+    for (const type of ["transitionrun", "animationstart"]) {
+      window.addEventListener(type, syncAll, true);
+    }
+
     // Smooth scrolling runs on real time, so make it instant.
     const instant = (o: any) => (o && typeof o === "object" ? { ...o, behavior: "instant" } : o);
     for (const [proto, names] of [
@@ -129,6 +135,9 @@ export function installDriver(frozen: boolean) {
   const advance = async (ms: number) => {
     const step = 16;
     let left = ms;
+    // Let scroll and resize handlers react before time moves.
+    await frames(2);
+    await clock.controller.runFor(0);
     syncAll();
     while (left > 0) {
       const d = Math.min(step, left);
@@ -197,9 +206,11 @@ export function installDriver(frozen: boolean) {
     for (let i = 0; i <= stops; i++) {
       const max = document.documentElement.scrollHeight - window.innerHeight;
       go(Math.round((max * i) / stops));
-      await frames(2);
       if (frozen) await advance(256);
-      else await clock.controller.runFor(256);
+      else {
+        await frames(2);
+        await clock.controller.runFor(256);
+      }
     }
     go(top);
     await frames(2);

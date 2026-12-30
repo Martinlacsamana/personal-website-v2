@@ -47,6 +47,7 @@ Import from `../support/harness`.
 - `test`, `expect`: Playwright with a controlled clock (2026-07-01), seeded `Math.random`, and stubbed external network. Known external images come from `support/fixtures/`, unknown ones get a generated placeholder, and external links open a stub page.
 - `settle(page)`: waits for fonts and images and plays entrance animations to the end. The first call on a page scrolls through it to trigger scroll reveals and then restores the scroll position. Later calls stay in place.
 - `snap(page, name, target?)`: compares the full page, or one locator, with the baseline. Calls `settle` if needed and lets in-flight transitions finish. Names must be unique within an area.
+- `snapViewport(page, name)`: same as `snap` for the visible viewport only. Prefer it for hover states and fixed or sticky elements, which a full-page capture repositions when the page is scrolled.
 - `snapAt(page, name, ms, target?)`: compares the viewport, or one locator, `ms` milliseconds after the time origin.
 - `markTime(page)`: resets that origin to now.
 - `advance(page, ms)`: moves the clock forward without capturing.
@@ -66,7 +67,7 @@ test('links menu', async ({ page }) => {
   await page.goto('/');
   await settle(page); // before interacting, so the scroll sweep doesn't undo it
   await page.getByText('Links').hover();
-  await snap(page, 'links-menu', page.getByRole('navigation'));
+  await snapViewport(page, 'links-menu');
 });
 ```
 
@@ -92,7 +93,7 @@ test('hover transition', async ({ page }) => {
 
 ## Tolerance
 
-Defined once in `support/constants.ts`: per-pixel `threshold` 0.1 and at most 200 differing pixels per capture.
+Defined once in `support/constants.ts`: per-pixel `threshold` 0.02 and at most 100 differing pixels per capture. This catches a one-step shift in the Tailwind palette or a 10% opacity change, and ignores 1/255 rounding differences.
 
 ## Other checks
 
@@ -103,7 +104,7 @@ Defined once in `support/constants.ts`: per-pixel `threshold` 0.1 and at most 20
 
 ## Color scheme
 
-Specs run with `prefers-color-scheme: dark` unless they opt out with `test.use({ colorScheme: 'light' })` or `page.emulateMedia()`. `theme/` captures every route in both schemes.
+Specs run with `prefers-color-scheme: dark` unless they opt out with `test.use({ colorScheme: 'light' })` or `page.emulateMedia()`. Every route is captured in both schemes: `/` in `home/`, the 404 page in `chrome/`, and `/background` and `/for-sina` in `theme/`.
 
 ## Independence from source layout
 

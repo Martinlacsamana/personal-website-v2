@@ -1,4 +1,4 @@
-import { advance, expect, markTime, snap, snapAt, test, type Locator, type Page } from "../support/harness";
+import { advance, expect, snap, snapViewport, test, type Locator, type Page } from "../support/harness";
 import {
   BOTTOM, aboutLink, expectInitialNav, expectPillNav, expectPlaying, footer, homeLink, isDesktop,
   isNarrow, linksTrigger, menuLink, nav, openSettled, player, scrollAndSettle, tabTo,
@@ -10,12 +10,6 @@ test.use({ colorScheme: "dark" });
 const parkPointer = (page: Page) => page.mouse.move(0, 0);
 const skipTablet = (page: Page) =>
   test.skip(!isNarrow(page) && !isDesktop(page), "Covered on mobile and desktop");
-
-/** Captures the settled viewport. A full-page capture can drop hover and shifts fixed elements. */
-async function snapViewport(page: Page, name: string) {
-  await markTime(page);
-  await snapAt(page, name, 2000);
-}
 
 async function openMenu(page: Page) {
   await linksTrigger(page).hover();
