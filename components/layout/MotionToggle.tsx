@@ -12,8 +12,8 @@ export function MotionToggle({ className = "", compact = false }: { className?: 
       title={status === "fallback" ? "Motion isn’t available in this browser" : compact ? label : undefined}
       aria-label={compact ? label : undefined}
       onClick={() => setMotionPaused(!paused)}>
-      <Icon name={paused ? "play" : "pause"} className="text-xs" />
-      {!compact && label}
+      <Icon name={paused ? "still" : "motion"} className="text-base" />
+      {compact ? <span className="max-lg:hidden">Motion</span> : label}
     </button>
   );
 }

@@ -57,14 +57,14 @@ roles: [
 
 ### Add something you're proud of
 
-`content/accomplishments.ts` holds one object per themed card. Each card has a `size` and a list of `highlights`. The first highlight leads the card and the rest sit beneath it.
+`content/accomplishments.ts` holds one object per themed card. Each card has a `size` and a list of `highlights`. The first highlight leads the card. Each of the rest shows beneath it as one short line with its title and first figure, and everything else about it opens in the viewer.
 
 ```ts
 {
   id: "music",
   theme: "Music",
   size: "medium", // "large", "medium", or "small"
-  moreLabel: "See the program",
+  moreLabel: "See the program", // optional
   highlights: [
     {
       title: "pieces played at my first recital",
@@ -80,15 +80,16 @@ roles: [
 },
 ```
 
-- Cards appear in the order you list them, on every screen. Change `size` to give a card more or less room. Wherever cards sit side by side, every `large` card stays clearly bigger than the others. On phones, order and type size carry that weight. In a `large` card the other highlights are featured too.
+- Cards appear in the order you list them, on every screen. Change `size` to give a card more or less room. Wherever cards sit side by side, every `large` card stays clearly bigger than the others. On phones, order and type size carry that weight. In a `large` card the other highlights get more weight.
 - `desktopLayout` at the end of the file sketches the desktop arrangement. Each number is a card's place in the list. Repeat it across or down to stretch that card, and keep the numbers in reading order. When you add or remove a card, update the sketch or leave it: if the counts differ, the cards flow in rows by themselves.
 - Move a highlight from one card's list to another's to regroup, or start a new card with it.
 - Leave `label` off a lead figure when the title finishes the phrase, as in "12 pieces played".
-- `kind: "photo"` and `"artwork"` fill the frame. `"screenshot"` sets a capture or clipping on a lit stage. `focus` keeps the subject in frame, `credit` is listed under the mosaic, `contain` keeps a wordmark whole, `cutout` marks a subject on a transparent background, and `inset` adds a second, smaller picture.
+- `stage: true` shows a card with a single video highlight as an open stage. `inset` adds a second, smaller picture beside the main one there.
+- Pictures fill their frame, and `"screenshot"` is dimmed to suit the night sky. `focus` keeps the subject in frame, `credit` is listed under "Image credits", and `cutout` marks an image on a transparent background.
 - `video` takes a YouTube link and plays in a shared viewer, pausing the site's music. Nothing loads from YouTube until the visitor presses play. Use `link` for videos on other sites.
 - `more` holds extra text, points, a chart, or images behind the card's button.
-- Give a highlight an `id` to link straight to it. `quote` and `serif` on a card set text in the serif.
-- On phones the first three cards show and a button reveals the rest. Descriptions of secondary highlights move into the viewer there.
+- Give a highlight an `id` to link straight to it. `quote` opens the card's viewer in the serif, and `serif` sets the card's title in it.
+- On phones the first three cards show and a button reveals the rest.
 
 ### Add writing
 

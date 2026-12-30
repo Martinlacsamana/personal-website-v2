@@ -345,7 +345,7 @@ async function openMosaic(page: Page) {
 const boxes = (page: Page) => page.locator("#mosaic [data-card]").evaluateAll((els) => els.map((el) => {
   const { left, top } = el.getBoundingClientRect();
   const card = el.querySelector<HTMLElement>(".card")!;
-  return { id: el.id, size: card.dataset.size, left, top, area: card.offsetWidth * card.offsetHeight };
+  return { id: el.id, size: card.dataset.size, left, top, height: card.offsetHeight, area: card.offsetWidth * card.offsetHeight };
 }));
 
 async function atWidth(page: Page, width: number) {
@@ -363,7 +363,10 @@ test("Grok Bot 101 is clearly one of the two largest cards wherever cards sit si
     expect(cards.slice(0, 2).map((c) => c.id), `top two at ${width}px`).toContain(lead.id);
     for (const c of cards.slice(2)) expect(lead.area / c.area, `against ${c.id} at ${width}px`).toBeGreaterThan(1.15);
     for (const big of cards.filter((c) => c.size === "large")) {
-      for (const c of cards.filter((c) => c.size !== "large")) expect(big.area / c.area, `${big.id} against ${c.id} at ${width}px`).toBeGreaterThan(1.15);
+      for (const c of cards.filter((c) => c.size !== "large")) {
+        expect(big.area / c.area, `${big.id} against ${c.id} at ${width}px`).toBeGreaterThan(1.15);
+        if (width >= 1100) expect(big.height, `${big.id} taller than ${c.id} at ${width}px`).toBeGreaterThan(c.height);
+      }
     }
   }
 });
@@ -397,6 +400,22 @@ test("cards keep their authored order at every width", async ({ page }) => {
   }
 });
 
+test("secondary detail and its links wait in the viewer", async ({ page }) => {
+  const card = accomplishments.find((c) => c.highlights.slice(1).some((h) => h.points?.length || h.text));
+  test.skip(!card);
+  const h = card!.highlights.slice(1).find((h) => h.points?.length || h.text)!;
+  const detail = h.points?.[0] ?? h.text!;
+  await openMosaic(page);
+  const group = page.locator(`#${card!.id}`);
+  await expect(group.getByText(detail)).toHaveCount(0);
+  const line = group.getByRole("button", { name: h.title });
+  expect((await line.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+  await line.click();
+  const viewer = page.getByRole("dialog", { name: card!.theme });
+  await expect(viewer.getByText(detail)).toBeVisible();
+  for (const l of card!.highlights.slice(1).flatMap((x) => x.link ?? [])) await expect(viewer.locator(`a[href="${l.href}"]`).first()).toBeAttached();
+});
+
 test("card contents fit, figures lead their labels, and covers keep their height", async ({ page }) => {
   await openMosaic(page);
   for (const width of isMobile() ? [320, 390] : [820, 1100, 1440]) {
@@ -405,7 +424,7 @@ test("card contents fit, figures lead their labels, and covers keep their height
       const found: string[] = [];
       for (const card of grid.querySelectorAll<HTMLElement>(".card")) {
         const id = card.parentElement!.id, edge = card.getBoundingClientRect();
-        for (const el of card.querySelectorAll<HTMLElement>(".entry, .card-stats, .card-stats > div, .card-stats dd, .card-title, .play-badge")) {
+        for (const el of card.querySelectorAll<HTMLElement>(".entry, .entry-line, .card-stats, .card-stats > div, .card-stats dd, .card-title, .play-badge")) {
           const r = el.getBoundingClientRect();
           if (r.right > edge.right + 1 || r.left < edge.left - 1 || el.scrollWidth > el.clientWidth + 1) found.push(`${id}: ${el.className} overflows`);
         }

@@ -6,9 +6,10 @@ import { sceneStore } from "@/components/scene/store";
 import { useScene } from "@/components/scene/useScene";
 import { Arrow, Icon } from "@/components/ui/Icon";
 import { OutLink } from "@/components/ui/OutLink";
-import type { Accomplishment, CardImage, Chart } from "@/content/accomplishments";
-import { fullTitle, tucked } from "@/lib/highlights";
+import type { Accomplishment, CardImage, Chart, Highlight } from "@/content/accomplishments";
+import { fullTitle, imagesOf, inViewer } from "@/lib/highlights";
 import { FOLDED, LEAD } from "@/lib/mosaic";
+import { youtubeId } from "@/lib/video";
 
 const FIGURE = /^(\D*)(\d[\d,]*(?:\.\d+)?)(.*)$/;
 
@@ -57,16 +58,21 @@ export function Figure({ value }: { value: string }) {
 type View = { kind: "video"; id: string; url: string; title: string } | { kind: "more"; card: Accomplishment };
 const ViewContext = createContext<(v: View) => void>(() => {});
 
-/** Where cards sit side by side, grows large cards that would not clearly outweigh the rest. */
+/** Where cards sit side by side, grows large cards until they clearly outweigh the rest, and on the wide grid stand taller too. */
 function keepLead(grid: HTMLElement) {
   const cards = [...grid.querySelectorAll<HTMLElement>("[data-card] > .card")];
   cards.forEach((c) => c.style.removeProperty("--floor"));
-  if (getComputedStyle(grid).gridTemplateColumns.split(" ").length < 2) return;
+  const columns = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+  if (columns < 2) return;
   const large = cards.filter((c) => c.dataset.size === "large");
   const others = cards.filter((c) => !large.includes(c));
   if (!large.length || !others.length) return;
   const most = Math.max(...others.map((c) => c.offsetWidth * c.offsetHeight)) * LEAD;
-  const floors = large.map((c) => (c.offsetWidth * c.offsetHeight < most ? Math.ceil(most / c.offsetWidth) : 0));
+  const tallest = columns > 2 ? Math.max(...others.map((c) => c.offsetHeight)) * 1.1 : 0;
+  const floors = large.map((c) => {
+    const need = Math.ceil(Math.max(most / c.offsetWidth, tallest));
+    return c.offsetHeight < need ? need : 0;
+  });
   large.forEach((c, i) => floors[i] && c.style.setProperty("--floor", `${floors[i]}px`));
 }
 
@@ -205,11 +211,14 @@ export function PlayCaption({ id, url, title }: Clip) {
   );
 }
 
-export function MoreButton({ card }: { card: Accomplishment }) {
+/** Opens a card's details. `plain` turns a line of the card itself into the button. */
+export function MoreButton({ card, plain, children }: { card: Accomplishment; plain?: boolean; children?: ReactNode }) {
   const show = use(ViewContext);
+  const open = () => show({ kind: "more", card });
+  if (plain) return <button type="button" className="entry-line" aria-haspopup="dialog" onClick={open}>{children}</button>;
   return (
-    <button type="button" className="link card-link" aria-haspopup="dialog" onClick={() => show({ kind: "more", card })}>
-      <span className="link-text">{card.moreLabel ?? "See more"}</span><span className="sr-only">: {card.theme}</span><Arrow dir="right" />
+    <button type="button" className="link card-link" aria-haspopup="dialog" onClick={open}>
+      <span className="link-text">{card.moreLabel ?? `More about ${card.theme}`}</span>{card.moreLabel && <span className="sr-only">: {card.theme}</span>}<Arrow dir="right" />
     </button>
   );
 }
@@ -238,7 +247,7 @@ const List = ({ points }: { points?: string[] }) =>
 
 /** Screenshots of small text open full size. */
 function Shot({ image }: { image: CardImage }) {
-  const img = <Image src={image.src} alt={image.alt} width={image.width} height={image.height} sizes="(min-width: 640px) 36rem, 100vw" className="viewer-shot" />;
+  const img = <Image src={image.src} alt={image.alt} width={image.width} height={image.height} sizes="(min-width: 900px) 24rem, 100vw" className="viewer-shot" data-kind={image.kind} />;
   return (
     <figure>
       {image.kind === "screenshot" ? <a href={image.src} target="_blank" rel="noopener" className="block cursor-zoom-in">{img}<span className="sr-only"> (opens full size in a new tab)</span></a> : img}
@@ -247,22 +256,35 @@ function Shot({ image }: { image: CardImage }) {
   );
 }
 
-function Details({ card }: { card: Accomplishment }) {
-  const parts = card.highlights.map((h, i) => ({ h, extra: tucked(card, i) })).filter((p) => p.h.more || p.extra)
-    .sort((a, b) => Number(!!b.h.more?.chart) - Number(!!a.h.more?.chart));
-  return <>
-    {parts.map(({ h, extra }) => (
-      <section key={h.title} className="grid gap-4">
+function Part({ h, lead }: { h: Highlight; lead: boolean }) {
+  const images = lead ? h.more?.images ?? [] : imagesOf(h);
+  const video = !lead && h.video && youtubeId(h.video.url);
+  return (
+    <section className="part" data-media={images.length ? "" : undefined}>
+      <div className="part-copy">
         <h4 className="card-sub">{fullTitle(h)}</h4>
-        {extra && h.text && <p className="text-ink-2">{h.text}</p>}
-        {extra && <List points={h.points} />}
+        {!lead && h.stats?.length ? (
+          <dl className="part-stats">
+            {h.stats.map((s) => <div key={s.value + s.label}><dt>{s.label}</dt><dd className="display tabular-nums">{s.value}</dd></div>)}
+          </dl>
+        ) : null}
+        {!lead && h.text && <p className="text-ink-2">{h.text}</p>}
+        {!lead && <List points={h.points} />}
         {h.more?.text && <p className="text-ink-2">{h.more.text}</p>}
         <List points={h.more?.points} />
         {h.more?.chart && <Bars chart={h.more.chart} />}
-        {h.more?.images?.map((img) => <Shot key={img.src} image={img} />)}
-      </section>
-    ))}
+        {video && h.video && <PlayButton id={video} {...h.video} />}
+        {h.link && <OutLink href={h.link.href} className="link justify-self-start text-small"><span className="link-text">{h.link.label}</span><span className="sr-only">: {fullTitle(h)}</span><Arrow dir="out" /></OutLink>}
+      </div>
+      {images.length > 0 && <div className="part-media">{images.map((img) => <Shot key={img.src} image={img} />)}</div>}
+    </section>
+  );
+}
+
+function Details({ card }: { card: Accomplishment }) {
+  return <>
     {card.quote && <blockquote className="card-quote">“{card.quote}”</blockquote>}
+    {card.highlights.map((h, i) => (i > 0 || inViewer(h, i)) && <Part key={h.title} h={h} lead={i === 0} />)}
   </>;
 }
 

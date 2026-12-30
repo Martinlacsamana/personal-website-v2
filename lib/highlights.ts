@@ -1,4 +1,4 @@
-import type { Accomplishment, Highlight } from "@/content/accomplishments";
+import type { Accomplishment, CardImage, Highlight } from "@/content/accomplishments";
 
 /** The title with its figure, when the figure reads straight into it. */
 export function fullTitle(h: Highlight) {
@@ -6,11 +6,16 @@ export function fullTitle(h: Highlight) {
   return lead ? `${lead} ${h.title}` : h.title;
 }
 
-/** Large cards give their other highlights real weight too. */
+/** Large cards give their other highlights more weight. */
 export const featured = (card: Accomplishment) => card.size === "large" && card.highlights.length > 1;
 
-/** Whether phones tuck this highlight's details away in the viewer. */
-export const tucked = (card: Accomplishment, i: number) => i > 0 && !featured(card) && !!(card.highlights[i].text || card.highlights[i].points?.length);
+/**
+ * The page shows each secondary highlight as a title and its first figure.
+ * Everything else about it, and the card's quote, waits in the viewer.
+ */
+export const inViewer = (h: Highlight, i: number) =>
+  !!h.more || (i > 0 && !!(h.text || h.points?.length || h.image || h.video || (h.stats?.length ?? 0) > 1));
 
-export const hasMore = (card: Accomplishment) => card.highlights.some((h) => h.more);
-export const hasTucked = (card: Accomplishment) => !!card.quote || card.highlights.some((_, i) => tucked(card, i));
+export const hasMore = (card: Accomplishment) => !!card.quote || card.highlights.some(inViewer);
+
+export const imagesOf = (h: Highlight): CardImage[] => [h.image, h.image?.inset, ...(h.more?.images ?? [])].filter((i) => !!i);

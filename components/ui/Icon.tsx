@@ -8,7 +8,8 @@ const PATHS = {
   close: "m4 4 8 8M12 4l-8 8",
   menu: "M2.5 5.5h11M2.5 10.5h11",
   play: "M5 3.5v9l7-4.5z",
-  pause: "M5 3.5v9M11 3.5v9",
+  motion: "M1.5 8c1.5-4 3.5-4 5 0s3.5 4 5 0c.8-2 1.8-2.8 3-2.6",
+  still: "M1.5 8h13",
 } as const;
 
 export type IconName = keyof typeof PATHS;

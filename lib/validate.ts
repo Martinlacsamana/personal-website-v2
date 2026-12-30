@@ -29,6 +29,10 @@ export function validateContent() {
   }
   for (const a of accomplishments) {
     if (!a.highlights.length) problems.push(`accomplishments.ts: "${a.id}" has no highlights`);
+    const [lead] = a.highlights;
+    if (a.stage && lead && (!lead.video || !lead.image || lead.link || lead.more || a.quote || a.highlights.length > 1)) {
+      problems.push(`accomplishments.ts: "${a.id}" uses \`stage\`, which takes one highlight with a \`video\` and an \`image\` and no \`link\`, \`more\`, or \`quote\``);
+    }
     for (const h of a.highlights) {
       if (h.video && !youtubeId(h.video.url)) problems.push(`accomplishments.ts: "${h.title}" needs a YouTube link for \`video\`; use \`link\` for other sites`);
       const images: (CardImage | undefined)[] = [h.image, h.image?.inset, ...(h.more?.images ?? [])];

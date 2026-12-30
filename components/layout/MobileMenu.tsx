@@ -36,7 +36,7 @@ export function MobileMenu({ pages, links, track }: { pages: PageLink[]; links: 
           if (e.detail > 0) dialog.current?.focus();
           setOpen(true);
         }}>
-        Menu <Icon name="menu" />
+        <span className="max-[22.5rem]:sr-only">Menu</span> <Icon name="menu" />
       </button>
       <dialog ref={dialog} tabIndex={-1} className="sheet outline-none" aria-label="Menu" onClose={() => setOpen(false)}>
         <div className="shell flex min-h-full flex-col pb-8">

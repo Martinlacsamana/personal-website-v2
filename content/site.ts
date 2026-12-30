@@ -20,6 +20,8 @@ export const site = {
   description: `${[name, role].filter(Boolean).join(", ")}. Work experience, accomplishments, and background.`,
   themeColor: "#06080e",
   intro: "Introducing",
+  /** Opens the contact block at the end of the home page. */
+  invite: "Say hello",
   portrait: {
     src: `${photoHosts.company}/MartinAvatarNoBackground.png`,
     alt: `Portrait of ${name}`,

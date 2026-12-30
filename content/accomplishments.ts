@@ -8,8 +8,6 @@ export type Stat = { value: string; label?: string };
 export type CardImage = WorkImage & {
   /** Photographer or source. */
   credit?: string;
-  /** Shows the whole picture inside its frame, for wordmarks and logos. */
-  contain?: boolean;
   /** The subject is cut out on a transparent background, so it can stand in open sky. */
   cutout?: boolean;
   /** A second, smaller picture shown with this one. */
@@ -35,7 +33,7 @@ export type Highlight = {
   video?: { url: string; title: string };
   /** Label it with an action, such as "Read the article". */
   link?: ExternalLink;
-  /** Extra detail, kept behind the card's "More" button. */
+  /** Extra detail, kept in the viewer behind the card's button. */
   more?: { text?: string; points?: string[]; chart?: Chart; images?: CardImage[] };
 };
 
@@ -47,11 +45,13 @@ export type Accomplishment = {
   theme: string;
   /** How much it mattered: "large", "medium", or "small". */
   size: CardSize;
-  /** The first highlight leads the card. Move a highlight between cards to regroup. */
+  /** The first highlight leads the card and the rest show as short lines. Move a highlight between cards to regroup. */
   highlights: Highlight[];
   /** A line in your own words, set in the serif. */
   quote?: string;
-  /** Text of the button that opens the `more` details. */
+  /** Shows one video highlight as an open stage, with its `image` standing over the figures. */
+  stage?: boolean;
+  /** Text of the button that opens the viewer. Defaults to "More about" and the theme. */
   moreLabel?: string;
   /** Sets the card's title in the serif, for a personal moment. */
   serif?: boolean;
@@ -65,6 +65,7 @@ export const accomplishments: Accomplishment[] = [
     id: "grok-bot-101",
     theme: "Teaching",
     size: "large",
+    stage: true,
     highlights: [
       {
         title: "I got to lead a Grok Bot 101 session",
@@ -73,7 +74,7 @@ export const accomplishments: Accomplishment[] = [
           { value: "3k", label: "live viewers" },
         ],
         image: {
-          src: "/images/highlights/grok-bot-host.webp", alt: "Martin Lacsamana speaking into a microphone", width: 470, height: 512, kind: "photo", cutout: true, credit: "Cursor Workshops",
+          src: "/images/highlights/grok-bot-speaker-cutout.webp", alt: "Martin Lacsamana speaking into a microphone", width: 470, height: 512, kind: "photo", cutout: true, credit: "Cursor Workshops",
           inset: { src: "/images/highlights/grok-bot-team.webp", alt: "Three Grok Bot characters from the session’s Meet the team slide", width: 383, height: 451, kind: "artwork", cutout: true, credit: "Grok Bot / SpaceXAI" },
         },
         video: { url: "https://www.youtube.com/watch?v=8xXhE25vJZY", title: "Grok Bot 101" },
@@ -123,7 +124,6 @@ export const accomplishments: Accomplishment[] = [
   },
   {
     id: "community",
-    moreLabel: "See the original posts",
     theme: "Community",
     size: "medium",
     highlights: [
@@ -153,7 +153,6 @@ export const accomplishments: Accomplishment[] = [
   },
   {
     id: "entrepreneurship",
-    moreLabel: "See more of the podcast",
     theme: "Entrepreneurship",
     size: "medium",
     highlights: [
@@ -171,21 +170,21 @@ export const accomplishments: Accomplishment[] = [
         title: "Helping run Tumalon",
         stats: [{ value: "10K+", label: "following" }],
         text: "A streetwear brand we sold in school and online, with designs that spread awareness of climate change and the harm of CO2 emissions.",
-        image: { src: "/images/highlights/tumalon-wordmark.webp", alt: "Tumalon wordmark printed on a burgundy shirt", width: 640, height: 300, kind: "photo", contain: true, credit: "Tumalon" },
+        image: { src: "/images/highlights/tumalon-wordmark.webp", alt: "Tumalon wordmark printed on a burgundy shirt", width: 640, height: 300, kind: "photo", credit: "Tumalon" },
         link: { label: "Watch behind the scenes", href: "https://x.com/tumalonusa/status/775006354897571840" },
       },
     ],
   },
   {
     id: "research",
-    moreLabel: "See the announcement",
     theme: "AI research",
     size: "medium",
     highlights: [
       {
         title: "Co-author on the Ataraxis Breast RISK validation paper",
         text: "In Diagnostics (2026), we checked that the AI test gives consistent results across operators and labs.",
-        image: { src: "/images/highlights/risk-paper.webp", alt: "Title and author list of the paper Analytical Validation of Multimodal AI Test Predicting Breast Cancer Recurrence Risk", width: 1100, height: 336, kind: "screenshot", credit: "Dantone et al., CC BY 4.0" },
+        image: { src: "/images/highlights/risk-paper-title.webp", alt: "Title and author list of the paper Analytical Validation of Multimodal AI Test Predicting Breast Cancer Recurrence Risk", width: 1000, height: 190, kind: "screenshot", cutout: true, credit: "Dantone et al., CC BY 4.0" },
+        more: { images: [{ src: "/images/highlights/risk-paper.webp", alt: "Title and author list of the paper Analytical Validation of Multimodal AI Test Predicting Breast Cancer Recurrence Risk", width: 1100, height: 336, kind: "screenshot", credit: "Dantone et al., CC BY 4.0" }] },
         link: { label: "Read the paper", href: "https://doi.org/10.3390/diagnostics16071023" },
       },
       {
@@ -233,5 +232,5 @@ export const accomplishments: Accomplishment[] = [
 export const desktopLayout: string[] = [
   "1 1 1 1 1 1 2 2 2 2 2 2",
   "3 3 3 3 4 4 4 4 5 5 5 5",
-  "3 3 3 3 6 6 6 6 6 7 7 7",
+  "6 6 6 6 6 6 7 7 7 7 7 7",
 ];

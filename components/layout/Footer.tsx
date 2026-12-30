@@ -10,7 +10,7 @@ function Legal() {
     <>
       <p>© <Year built={new Date().getFullYear()} /> {site.name}. All rights reserved.</p>
       <p>{site.tagline}</p>
-      <p className="text-label">{site.credit}</p>
+      <p>{site.credit}</p>
     </>
   );
 }
@@ -18,9 +18,10 @@ function Legal() {
 /** The full footer closes the flight; the compact one stays out of the way of a page's finale. */
 export function Footer({ arrival = false }: { arrival?: boolean }) {
   const [user, domain] = site.email.split("@");
+  // The full footer already shows the address.
   const links = (
     <ul className="flex flex-wrap gap-x-6 sm:gap-x-8">
-      {site.links.map((l) => (
+      {(arrival ? site.links.filter((l) => !l.href.startsWith("mailto:")) : site.links).map((l) => (
         <li key={l.href}>
           <OutLink href={l.href} className="link"><span className="link-text">{l.label}</span><Arrow dir="out" /></OutLink>
         </li>
@@ -43,15 +44,17 @@ export function Footer({ arrival = false }: { arrival?: boolean }) {
       <span className="pin-fallback" {...beat(PHASES.orbit)} aria-hidden="true" />
       <div className="finale-stage">
         <div className="shell">
-          <h2 className="label">Contact</h2>
-          <a href={`mailto:${site.email}`} className="display mt-4 inline-block text-[clamp(1.375rem,0.5rem+3.6vw,3.75rem)] leading-tight transition-colors duration-200 hover:text-accent active:opacity-80">
-            {user}<wbr />@{domain}
-          </a>
-          <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-1">
-            {links}
+          <h2 className="finale-invite">{site.invite}</h2>
+          <div className="finale-mail">
+            <a href={`mailto:${site.email}`} aria-label={site.email} className="display transition-colors duration-200 hover:text-accent active:opacity-80">
+              {user}<wbr /><span>@{domain}</span>
+            </a>
             <CopyButton value={site.email} label="Copy email" />
           </div>
-          <div className="mt-8 space-y-1 text-small text-ink-3"><Legal /></div>
+          <div className="finale-foot">
+            {links}
+            <div className="finale-legal"><Legal /></div>
+          </div>
         </div>
         <div className="arrival flex-1" {...landing} aria-hidden="true" />
       </div>

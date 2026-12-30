@@ -81,21 +81,15 @@ export function mosaic(sizes: CardSize[], lines: string[] = []): Mosaic {
   return drawn && drawn.cells.length === sizes.length && inOrder(drawn.cells) ? drawn : flow(sizes);
 }
 
-/**
- * Two columns for tablets, in order. Large cards take a full row, cards of one size pair up,
- * and a medium card can stand beside two stacked small ones. Anything left over takes a full row.
- */
+/** Two columns for tablets, in order. Large cards take a full row, cards of one size pair up, and anything left over takes a full row. */
 export function pairs(sizes: CardSize[]): Cell[] {
   const cells: Cell[] = [];
   let row = 0;
   for (let i = 0; i < sizes.length; ) {
-    const [a, b, c] = sizes.slice(i, i + 3);
+    const [a, b] = sizes.slice(i, i + 2);
     if (a !== "large" && a === b) {
       cells.push({ col: 0, row, cols: 1, rows: 1 }, { col: 1, row, cols: 1, rows: 1 });
       i += 2; row += 1;
-    } else if (a === "medium" && b === "small" && c === "small") {
-      cells.push({ col: 0, row, cols: 1, rows: 2 }, { col: 1, row, cols: 1, rows: 1 }, { col: 1, row: row + 1, cols: 1, rows: 1 });
-      i += 3; row += 2;
     } else {
       cells.push({ col: 0, row, cols: 2, rows: 1 });
       i += 1; row += 1;
