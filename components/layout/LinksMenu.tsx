@@ -1,39 +1,57 @@
-import Image from "next/image";
-import { clsx } from "clsx";
-import { linkTarget, menuLinks } from "./content";
+"use client";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { Icon } from "@/components/ui/Icon";
+import { OutLink } from "@/components/ui/OutLink";
+import type { ExternalLink } from "@/content/types";
 
-type LinksMenuProps = {
-  /** Match the floating pill navbar (glass border and blur). */
-  pill: boolean;
-};
+export function LinksMenu({ links }: { links: ExternalLink[] }) {
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const id = useId();
 
-export default function LinksMenu({ pill }: LinksMenuProps) {
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => { if (!root.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [open]);
+
+  const items = () => [...(root.current?.querySelectorAll<HTMLAnchorElement>("a") ?? [])];
+  const focusItem = (i: number) => {
+    const list = items();
+    list[(i + list.length) % list.length]?.focus();
+  };
+
+  const onKeyDown = (e: KeyboardEvent) => {
+    const i = items().indexOf(document.activeElement as HTMLAnchorElement);
+    if (e.key === "Escape" && open) {
+      setOpen(false);
+      button.current?.focus();
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      if (!open) {
+        setOpen(true);
+        requestAnimationFrame(() => focusItem(step > 0 ? 0 : -1));
+      } else focusItem(i < 0 && step < 0 ? -1 : i + step);
+    }
+  };
+
   return (
-    <div className="dropdown">
-      <li
-        tabIndex={0}
-        className={clsx(
-          "rounded-lg",
-          pill ? "hover:bg-foreground/10" : "hover:bg-surface",
-        )}
-      >
-        <a className="cursor-pointer">Links</a>
-      </li>
-      <ul
-        tabIndex={0}
-        className={clsx(
-          "dropdown-content menu z-1 w-52 p-2",
-          pill
-            ? "rounded-2xl border border-foreground/15 bg-background/80 shadow-lg shadow-background/25 backdrop-blur-xl menu-link-hover:bg-foreground/10 menu-link-focus:bg-foreground/10"
-            : "rounded-box bg-background shadow-sm menu-link-hover:bg-surface-raised",
-        )}
-      >
-        {menuLinks.map(({ label, href, icon, iconAlt }) => (
-          <li key={label}>
-            <a className="flex items-center" href={href} {...linkTarget(href)}>
-              <Image src={icon} alt={iconAlt} width={20} height={20} />
-              <p>{label}</p>
-            </a>
+    <div ref={root} className="relative" onKeyDown={onKeyDown}
+      onBlur={(e) => { if (e.relatedTarget && !root.current?.contains(e.relatedTarget)) setOpen(false); }}>
+      <button ref={button} type="button" className="control gap-1" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+        Links
+        <Icon name="chevron" className={`transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+      </button>
+      <ul id={id} className="menu" data-open={open} inert={!open}>
+        {links.map((l) => (
+          <li key={l.href}>
+            <OutLink href={l.href} onClick={() => setOpen(false)}>
+              {l.label}
+              <Icon name="out" className="text-ink-3" />
+            </OutLink>
           </li>
         ))}
       </ul>
