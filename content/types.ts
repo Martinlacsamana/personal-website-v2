@@ -10,8 +10,8 @@ export type Photo = {
 };
 
 export type WorkImage = Photo & {
-  /** Screenshots sit inset on a lit stage; artwork fills the frame. */
-  kind: "screenshot" | "artwork";
+  /** Screenshots sit inset on a lit stage; artwork and photos fill the frame. */
+  kind: "screenshot" | "artwork" | "photo";
   /** CSS object-position, for example "50% 20%". */
   focus?: string;
 };

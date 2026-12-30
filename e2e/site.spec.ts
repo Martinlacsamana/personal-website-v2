@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { accomplishments } from "../content/accomplishments";
 import { experience } from "../content/experience";
-import { impact } from "../content/intro";
+import { impact, navLabels } from "../content/intro";
 import { site } from "../content/site";
 import { writing } from "../content/writing";
 
@@ -56,7 +56,7 @@ test("navigation keeps the same scene and music across pages", async ({ page }) 
   expect(await page.evaluate(() => document.querySelector("audio")!.paused)).toBe(false);
 
   test.skip(!accomplishments.length);
-  await (await openMenu(page)).getByRole("link", { name: "Accomplishments" }).click();
+  await (await openMenu(page)).getByRole("link", { name: navLabels.accomplishments }).click();
   await expect(page).toHaveURL(/\/#accomplishments$/);
   await expect(page.locator("#accomplishments-title")).toBeInViewport();
 });
@@ -65,7 +65,7 @@ test("a section link works repeatedly and the next page opens at the top", async
   test.skip(!accomplishments.length);
   await page.goto("/");
   const go = async () => {
-    await (await openMenu(page)).getByRole("link", { name: "Accomplishments" }).click();
+    await (await openMenu(page)).getByRole("link", { name: navLabels.accomplishments }).click();
     await expect(page.locator("#accomplishments-title")).toBeInViewport();
   };
   await go();
@@ -83,7 +83,7 @@ test("a section link works repeatedly and the next page opens at the top", async
 test("Back returns to the previous section", async ({ page }) => {
   test.skip(!accomplishments.length || !experience.length);
   await page.goto("/");
-  for (const [name, id] of [["Experience", "experience"], ["Accomplishments", "accomplishments"]]) {
+  for (const [name, id] of [["Experience", "experience"], [navLabels.accomplishments, "accomplishments"]]) {
     await (await openMenu(page)).getByRole("link", { name }).click();
     await expect(page.locator(`#${id}-title`)).toBeInViewport();
   }
@@ -219,4 +219,16 @@ test("the impact figure leads to its accomplishment", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: impact.action }).click();
   await expect(page.locator(`#accomplishments #${impact.accomplishmentId}`)).toBeInViewport();
+});
+
+test("figures count up and settle on their value", async ({ page }) => {
+  const value = accomplishments.find((a) => a.stats?.length)?.stats?.[0].value;
+  test.skip(!value);
+  await page.goto("/");
+  const figure = page.locator("[data-count]").first();
+  await expect(page.locator('[data-tile="wait"]').first()).toBeAttached();
+  await figure.scrollIntoViewIfNeeded();
+  await expect(figure.locator("xpath=ancestor::li")).toHaveAttribute("data-tile", "in");
+  await page.waitForTimeout(400);
+  await expect(figure).toHaveText(value!);
 });

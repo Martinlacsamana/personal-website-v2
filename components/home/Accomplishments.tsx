@@ -8,27 +8,32 @@ import { OutLink } from "@/components/ui/OutLink";
 import { Section } from "@/components/ui/Section";
 import { accomplishments, type Accomplishment } from "@/content/accomplishments";
 import { sections } from "@/content/intro";
-import type { ExternalLink } from "@/content/types";
+import type { ExternalLink, WorkImage } from "@/content/types";
 import { mosaic } from "@/lib/mosaic";
+import { youtubeId } from "@/lib/video";
+import { Figure, Mosaic, VideoEmbed } from "./Mosaic";
 
-function More({ link, about, lead }: { link: ExternalLink; about: string; lead?: boolean }) {
-  const className = lead ? "button button-quiet feat-link" : "link feat-link";
-  const inner = <><span className={lead ? undefined : "link-text"}>{link.label}</span><span className="sr-only">: {about}</span></>;
-  if (link.href.startsWith("/")) return <Link href={link.href} className={className}>{inner}<Arrow dir="right" /></Link>;
-  return <OutLink href={link.href} className={className}>{inner}<Arrow dir="out" /></OutLink>;
+function More({ link, about }: { link: ExternalLink; about: string }) {
+  const inner = <><span className="link-text">{link.label}</span><span className="sr-only">: {about}</span></>;
+  if (link.href.startsWith("/")) return <Link href={link.href} className="link feat-link">{inner}<Arrow dir="right" /></Link>;
+  return <OutLink href={link.href} className="link feat-link">{inner}<Arrow dir="out" /></OutLink>;
 }
 
+const Fill = ({ image, sizes }: { image: WorkImage; sizes: string }) => (
+  <Image src={image.src} alt={image.alt} fill sizes={sizes} quality={85} className="feat-art" style={image.focus ? { objectPosition: image.focus } : undefined} />
+);
+
 function Tile({ item }: { item: Accomplishment }) {
-  const { kind, title, text, stats, image, link, aside, featured } = item;
-  const sizes = featured ? "(min-width: 1024px) 40vw, 100vw" : "(min-width: 1024px) 30vw, (min-width: 640px) 50vw, 100vw";
+  const { kind, title, text, stats, image, video, aside, featured } = item;
+  const sizes = featured ? "(min-width: 1024px) 50vw, 100vw" : "(min-width: 1024px) 30vw, (min-width: 640px) 50vw, 100vw";
+  const embed = video?.embed ? youtubeId(video.url) : null;
+  const links = [video && !embed ? { label: video.label ?? "Watch video", href: video.url } : null, item.link ?? null].filter((l) => l !== null);
+  const look = embed ? "video" : image ? image.kind : aside ? "aside" : stats?.length ? "figure" : "plain";
   return (
-    <article className={`feat ${link ? "group" : ""}`} data-linked={link ? "" : undefined} data-look={aside ? "aside" : undefined}>
-      {image?.kind === "artwork" && (
-        <div className="feat-media feat-art">
-          <Image src={image.src} alt={image.alt} fill sizes={sizes} quality={85} className="object-cover" style={image.focus ? { objectPosition: image.focus } : undefined} />
-        </div>
-      )}
-      {image?.kind === "screenshot" && <Media image={image} sizes={sizes} className="feat-media" />}
+    <article className={`feat ${links.length ? "group" : ""}`} data-look={look} data-linked={links.length === 1 && !embed ? "" : undefined}>
+      {embed && <VideoEmbed id={embed} title={title}>{image && <Fill image={image} sizes={sizes} />}</VideoEmbed>}
+      {(look === "artwork" || look === "photo") && image && <Fill image={image} sizes={sizes} />}
+      {look === "screenshot" && <Media image={image} sizes={sizes} className="feat-shot" />}
       <div className="feat-body">
         <p className="label">{kind}</p>
         {stats?.length ? (
@@ -36,17 +41,17 @@ function Tile({ item }: { item: Accomplishment }) {
             {stats.map((s) => (
               <div key={s.label} className="flex flex-col-reverse">
                 <dt className="mt-2 text-small text-ink-2">{s.label}</dt>
-                <dd className="display tabular-nums">{s.value}</dd>
+                <dd className="display tabular-nums"><Figure value={s.value} /></dd>
               </div>
             ))}
           </dl>
-        ) : null}
-        <div className="feat-copy">
+        ) : <span className="feat-space" />}
+        <div>
           <div className={aside ? "feat-aside" : undefined}>
             <h3 className={aside ? "inline font-normal text-ink" : "feat-title"}>{title}</h3>{" "}
-            {text && <p className={aside ? "inline" : "mt-2 max-w-[52ch] text-small text-ink-2"}>{text}</p>}
+            {text && <p className={aside ? "inline" : "mt-2 max-w-[48ch] text-small text-ink-2"}>{text}</p>}
           </div>
-          {link && <More link={link} about={title} lead={featured} />}
+          {links.length > 0 && <div className="flex flex-wrap gap-x-6">{links.map((l) => <More key={l.href} link={l} about={title} />)}</div>}
         </div>
       </div>
     </article>
@@ -54,23 +59,24 @@ function Tile({ item }: { item: Accomplishment }) {
 }
 
 /** Short entries share a row on phones. */
-const compact = (a: Accomplishment) => !a.featured && !a.image && (a.text?.length ?? 0) < 90;
+const compact = (a: Accomplishment) => !a.featured && !a.image && !a.video && (a.stats?.length ?? 0) <= 1 && (a.text?.length ?? 0) < 60;
 
 export function Accomplishments() {
   if (!accomplishments.length) return null;
   const phone = mosaic(accomplishments.map((a) => !compact(a)), 2);
-  const tablet = mosaic(accomplishments.map((a) => !!a.featured), 2);
-  const desktop = mosaic(accomplishments.map((a) => !!a.featured), 3);
+  const wide = accomplishments.map((a) => !!a.featured);
+  const tablet = mosaic(wide, 2);
+  const desktop = mosaic(wide, 3, 4);
   return (
     <Section id="accomplishments" {...sections.accomplishments} {...beat(PHASES.cutoff)}>
-      <ul className="feats">
+      <Mosaic>
         {accomplishments.map((a, i) => (
-          <li key={a.id} id={a.id} data-reveal data-featured={a.featured || undefined} data-alone={a.featured ? undefined : [tablet[i] === 1 && "t", desktop[i] === 1 && "d"].filter(Boolean).join(" ") || undefined}
-            style={{ "--n1": phone[i], "--n2": tablet[i], "--n3": desktop[i] } as CSSProperties}>
+          <li key={a.id} id={a.id} data-featured={a.featured || undefined} data-half={phone[i] === 3 || undefined}
+            style={{ "--s1": phone[i], "--s2": tablet[i], "--s3": desktop[i] } as CSSProperties}>
             <Tile item={a} />
           </li>
         ))}
-      </ul>
+      </Mosaic>
     </Section>
   );
 }

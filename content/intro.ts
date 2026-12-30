@@ -33,8 +33,8 @@ export const sections: Record<"experience" | "accomplishments" | "writing" | "te
     subtitle: ["Striving to develop ", { text: "impactful", em: "strong" }, " tech."],
   },
   accomplishments: {
-    title: "Accomplishments",
-    subtitle: ["A few highlights along the way."],
+    title: "Things I’m proud of",
+    subtitle: ["On and off the clock."],
   },
   writing: { title: "Writing" },
   technologies: { title: "Technologies used" },
@@ -48,4 +48,4 @@ export const technologies: { group: string; items: string[] }[] = [
 ];
 
 /** Labels in the navigation. */
-export const navLabels = { experience: "Experience", accomplishments: "Accomplishments", writing: "Writing" };
+export const navLabels = { experience: "Experience", accomplishments: "Highlights", writing: "Writing" };

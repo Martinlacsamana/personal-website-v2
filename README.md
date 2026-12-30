@@ -24,7 +24,7 @@ Everything on the site comes from the typed files in `content/`. The build stops
 | --- | --- |
 | `content/site.ts` | Name, current role, links, music, tagline |
 | `content/experience.ts` | Work history, oldest first |
-| `content/accomplishments.ts` | Accomplishments, in display order |
+| `content/accomplishments.ts` | "Things I’m proud of", in display order |
 | `content/writing.ts` | Essays and talks, newest first |
 | `content/intro.ts` | Opening lines, impact figure, section headings, technologies |
 | `content/about.ts` | The About page |
@@ -56,9 +56,9 @@ roles: [
 ],
 ```
 
-### Add an accomplishment
+### Add something you're proud of
 
-Add an entry to `content/accomplishments.ts`. Only `id`, `kind`, and `title` are required, and the grid reflows around new entries.
+Add an entry to `content/accomplishments.ts`. Only `id`, `kind`, and `title` are required. The mosaic fills every row whatever the number of entries, and figures count up as they come into view.
 
 ```ts
 {
@@ -67,13 +67,16 @@ Add an entry to `content/accomplishments.ts`. Only `id`, `kind`, and `title` are
   title: "Finished my first marathon",
   text: "One or two sentences.",
   stats: [{ value: "26.2", label: "miles" }],
-  image: { src: "/images/marathon.webp", alt: "Crossing the finish line", width: 1600, height: 1000, kind: "artwork" },
+  image: { src: "/images/marathon.webp", alt: "Crossing the finish line", width: 1600, height: 1000, kind: "photo", focus: "50% 30%" },
+  video: { url: "https://www.youtube.com/watch?v=VIDEO_ID_11", embed: true },
   link: { label: "Results", href: "https://example.com" },
   featured: true,
 },
 ```
 
-`featured` gives an entry a full row and larger figures. `aside: true` sets a lighter, personal moment in the serif. The grid balances its rows for any number of entries.
+- `kind: "photo"` fills the tile with the picture behind the text. `focus` keeps the subject in frame.
+- `video` adds a link to watch. With `embed: true`, a YouTube video plays inside the tile and `image` becomes its poster. Nothing loads from YouTube until the visitor presses play.
+- `featured` gives an entry two columns. `aside: true` sets a lighter, personal moment in the serif.
 
 ### Add writing
 

@@ -2,6 +2,7 @@ import { accomplishments } from "@/content/accomplishments";
 import { experience } from "@/content/experience";
 import { writing } from "@/content/writing";
 import { rolesOf } from "./experience";
+import { youtubeId } from "./video";
 
 const PERIOD = /^\d{4}(-(0[1-9]|1[0-2]))?$/;
 
@@ -18,6 +19,9 @@ export function validateContent() {
     for (const r of roles) for (const d of [r.start, r.end]) {
       if (d !== undefined && !PERIOD.test(String(d))) problems.push(`experience.ts: "${job.id}" has an invalid date "${d}" (use 2027 or "2027-03")`);
     }
+  }
+  for (const a of accomplishments) {
+    if (a.video?.embed && !youtubeId(a.video.url)) problems.push(`accomplishments.ts: "${a.id}" can embed only a YouTube link`);
   }
   for (const w of writing) if (Number.isNaN(Date.parse(w.date))) problems.push(`writing.ts: "${w.title}" has an invalid date "${w.date}"`);
   if (problems.length) throw new Error(`Content problems:\n${problems.join("\n")}`);
