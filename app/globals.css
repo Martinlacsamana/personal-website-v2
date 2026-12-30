@@ -460,6 +460,7 @@
   }
 
   /* About: one text axis, with the serif carrying the display type. */
+  .page-serif { --font-serif: var(--font-page-serif), ui-serif, Georgia, serif; }
   .serif-display { font-family: var(--font-serif); font-weight: 350; font-size: clamp(2.75rem, 1.6rem + 4vw, 5.25rem); line-height: 1.02; letter-spacing: -0.025em; }
   .serif-lead { font-family: var(--font-serif); font-size: clamp(1.5rem, 1.2rem + 1.1vw, 2.125rem); line-height: 1.3; }
   @media (width >= 48rem) { .spine { margin-left: 25%; } }
