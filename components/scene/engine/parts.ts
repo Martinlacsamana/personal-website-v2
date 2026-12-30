@@ -31,7 +31,7 @@ export function exhaust(tex: TextureName | undefined, from: Vec2, angle: number,
  * `length` is in vehicle lengths of size `unit`.
  */
 export function jet(from: Vec2, angle: number, unit: number, length: number, spread: number, open: number, rest: Partial<Sprite> = {}): Sprite {
-  const halfW = 0.25 + spread * (0.12 + 1.5 * open) * Math.pow(length + 0.02, mix(0.95, 0.6, open * Math.min(1, spread))) * 1.15;
+  const halfW = 0.3 + (spread * (0.12 + 1.4 * open) * Math.pow(length + 0.04, mix(0.95, 0.62, open * Math.min(1, spread))) + 0.06 * length * length * open * spread) * 1.3;
   return exhaust(undefined, from, angle, halfW * 2 * unit, length * unit, {
     mode: Mode.exhaust, uv: [-halfW, 0, halfW, length], params: [spread, length, open], ...rest,
   });
@@ -55,6 +55,10 @@ export const puff = (i: number, flip = false): Vec4 => {
   const u = (i % 4) / 4;
   return flip ? [u + 0.25, 448 / 768, u, 1] : [u, 448 / 768, u + 0.25, 1];
 };
+
+/** One of the three cloud layers in the atlas. */
+export const CLOUDS_ASPECT = 400 / 1280;
+export const cloudLayer = (i: number, flip = false): Vec4 => (flip ? [1, i / 3, 0, (i + 1) / 3] : [0, i / 3, 1, (i + 1) / 3]);
 
 export function mixLight(a: Lighting, b: Lighting, t: number): Lighting {
   if (t <= 0) return a;
@@ -80,11 +84,11 @@ export const LIGHT = {
     sky: [0.03, 0.04, 0.07], ground: [0.12, 0.18, 0.3], band: [0.4, 0.55, 0.9], under: [0, 0, 0], frost: 0,
   },
   night: {
-    key: [0.5, 0.6, 0.6], keyCol: [1.0, 1.15, 1.5], rim: [-0.7, -0.5, -0.4], rimCol: [0.5, 0.7, 1.3],
-    sky: [0.05, 0.06, 0.1], ground: [0.05, 0.05, 0.07], band: [0.15, 0.22, 0.4], under: [0, 0, 0], frost: 0,
+    key: [0.5, 0.6, 0.6], keyCol: [1.8, 2.0, 2.6], rim: [-0.3, -0.9, -0.3], rimCol: [1.6, 2.2, 3.6],
+    sky: [0.06, 0.07, 0.11], ground: [0.08, 0.1, 0.16], band: [0.3, 0.42, 0.75], under: [0, 0, 0], frost: 0,
   },
   dawn: {
-    key: [0.5, -0.7, 0.1], keyCol: [3.2, 2.1, 1.3], rim: [0.3, -1, -0.3], rimCol: [3.5, 2.0, 1.0],
-    sky: [0.07, 0.08, 0.13], ground: [0.16, 0.12, 0.12], band: [1.0, 0.55, 0.3], under: [0, 0, 0], frost: 0,
+    key: [0.2, -0.9, -0.4], keyCol: [3.5, 2.3, 1.4], rim: [0.15, -1, -0.35], rimCol: [5.0, 3.0, 1.6],
+    sky: [0.05, 0.06, 0.1], ground: [0.1, 0.08, 0.09], band: [0.8, 0.45, 0.25], under: [0, 0, 0], frost: 0,
   },
 } satisfies Record<string, Lighting>;

@@ -4,9 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { LANE_MIN_WIDTH } from "@/components/scene/phases";
 import { flightProgress } from "@/components/scene/store";
 import { telemetry } from "@/components/scene/telemetry";
-import { MotionToggle } from "./MotionToggle";
 
-/** True while the readout would sit over page content or the closing shot. */
+/** True while the readout would sit over page content, repeat the one beside the roles, or crowd the closing shot. */
 function useReadoutHidden() {
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
@@ -15,7 +14,9 @@ function useReadoutHidden() {
       raf = 0;
       const max = document.documentElement.scrollHeight - innerHeight;
       const narrow = innerWidth < LANE_MIN_WIDTH;
-      setHidden(scrollY > max - innerHeight * 0.4 || (narrow && scrollY > innerHeight * 0.3));
+      const stage = document.querySelector(".climb")?.getBoundingClientRect();
+      const repeated = !!stage && stage.top < innerHeight * 0.6 && stage.bottom > innerHeight * 0.5;
+      setHidden(repeated || scrollY > max - innerHeight * 0.8 || (narrow && scrollY > innerHeight * 0.3));
     };
     const onScroll = () => { raf ||= requestAnimationFrame(update); };
     update();
@@ -38,10 +39,10 @@ function Readout() {
   }), []);
   const start = telemetry(0);
   return (
-    <p className="readout chip label flex items-center gap-4 tabular-nums" data-hidden={hidden} aria-hidden="true">
-      <span className="relative hidden h-px w-16 bg-line-strong sm:block"><span ref={bar} className="absolute inset-0 origin-left scale-x-0 bg-ink" /></span>
-      <span className="w-16"><span ref={alt}>{start.altitude}</span> km</span>
-      <span ref={phase} className="text-ink">{start.phase}</span>
+    <p className="readout label tabular-nums" data-hidden={hidden} aria-hidden="true">
+      <span className="readout-bar"><span ref={bar} className="absolute inset-0 origin-left scale-x-0 bg-ink" /></span>
+      <span><span ref={alt} className="text-ink">{start.altitude}</span> km</span>
+      <span ref={phase} className="text-ink-2">{start.phase}</span>
     </p>
   );
 }
@@ -50,10 +51,7 @@ export function Telemetry() {
   if (usePathname() !== "/") return null;
   return (
     <div className="telemetry">
-      <div className="shell flex min-h-14 items-center justify-between gap-4 lane:justify-end lane:gap-3">
-        <Readout />
-        <MotionToggle className="max-md:hidden" />
-      </div>
+      <div className="shell"><Readout /></div>
     </div>
   );
 }

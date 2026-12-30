@@ -10,6 +10,7 @@ function Legal() {
     <>
       <p>© <Year built={new Date().getFullYear()} /> {site.name}. All rights reserved.</p>
       <p>{site.tagline}</p>
+      <p className="text-label">{site.credit}</p>
     </>
   );
 }
@@ -49,7 +50,7 @@ export function Footer({ arrival = false }: { arrival?: boolean }) {
         </div>
         <div className="mt-8 space-y-1 text-small text-ink-3"><Legal /></div>
       </div>
-      <div className="min-h-[50svh] flex-1" {...gap} {...beat(PHASES.orbit)} aria-hidden="true" />
+      <div className="arrival flex-1" {...gap} {...beat(PHASES.orbit)} aria-hidden="true" />
     </footer>
   );
 }

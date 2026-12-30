@@ -25,10 +25,11 @@ uniform vec4 uGlobe;   // pan, zoom, night gain, galaxy gain
 uniform vec4 uView;    // star shift xy, exposure, time
 uniform vec4 uFire;    // x, y, strength, unused
 uniform vec4 uLight;   // depth daylight reaches, warmth, surface exposure, glint
+uniform float uSunGain;
 uniform vec4 uGlare;   // x, y, strength, warmth of a light off frame
 
 const float HORIZON = 481.0 / 720.0;
-const vec2 SPAN = vec2(2.8, 0.6);
+const vec2 SPAN = vec2(3.2, 0.6);
 
 // Daylight spreads along the limb and a limited way toward the viewer.
 float daylight(float s, float depth) {
@@ -60,8 +61,8 @@ vec3 duskSea(vec2 p, float depth) {
 
 vec3 atmosphere(float s, float h) {
   float d = abs(s - uSun.x);
-  float lit = exp(-sq(d / (uSun.z * 1.4)));
-  float core = exp(-sq(d / (uSun.z * 0.5))) * uLight.y;
+  float lit = exp(-sq(d / (uSun.z * 1.4))) * uSunGain;
+  float core = exp(-sq(d / (uSun.z * 0.5))) * uLight.y * uSunGain;
   float H = 0.012 * uAir.w;
   vec3 blue = vec3(0.14, 0.38, 1.0);
   vec3 c = blue * exp(-h / (H * 6.0)) * (0.05 + 0.22 * lit);
@@ -73,7 +74,7 @@ vec3 atmosphere(float s, float h) {
   vec3 warm = mix(vec3(1.0, 0.36, 0.12), vec3(1.0, 0.72, 0.4), smoothstep(0.0, 1.6, x));
   warm = mix(warm, vec3(0.75, 0.6, 0.75), smoothstep(1.2, 3.5, x));
   c = mix(c, warm * (0.5 + 0.7 * core) * exp(-x * 0.35), sat(core * 1.2 * exp(-x * 0.45)));
-  c += vec3(1.0, 0.5, 0.25) * exp(-x * 0.18) * core * 0.12;
+  c += vec3(1.0, 0.5, 0.25) * exp(-x * 0.18) * core * 0.1;
   c += vec3(0.05, 0.12, 0.07) * exp(-sq((x - 3.2) / 0.6)) * (1.0 - lit) * 0.45;
   return c;
 }
@@ -83,30 +84,31 @@ vec3 globe(float s, float depth) {
   vec3 day = texture(uDay, uv).rgb;
   vec3 night = texture(uNight, uv).rgb * uGlobe.z;
   float lum = dot(day, vec3(0.3, 0.6, 0.1));
-  day = mix(vec3(lum), day, 0.8);
-  float l = daylight(s, depth);
-  // Low sun leaves only the brightest cloud tops lit, in warm light.
-  float tops = smoothstep(0.25, 0.75, lum);
-  float graze = smoothstep(0.0, 0.5, l);
-  float amount = mix(l * (0.3 + 0.9 * tops), l, graze);
-  vec3 tint = mix(vec3(1.0, 0.5, 0.28), vec3(1.0, 0.8, 0.62), smoothstep(0.05, 0.35, l));
-  tint = mix(tint, vec3(1.0, 0.98, 0.96), smoothstep(0.3, 0.8, l) * (1.0 - uLight.y * 0.5));
+  day = mix(vec3(lum), day, 0.85);
+  float l = daylight(s, depth) * uSunGain;
+  // Low sun leaves only the brightest cloud tops lit, in warm light, with the rest in shadow.
+  float tops = smoothstep(0.3, 0.8, lum);
+  float graze = smoothstep(0.1, 0.7, l) * (1.0 - uLight.y * 0.6);
+  float low = l * (0.12 + 1.7 * tops * tops + 0.5 * tops);
+  float amount = mix(low, l, graze);
+  vec3 tint = mix(vec3(1.0, 0.5, 0.3), vec3(1.0, 0.78, 0.6), smoothstep(0.05, 0.45, l));
+  tint = mix(tint, vec3(1.0, 0.98, 0.96), smoothstep(0.3, 0.8, l) * (1.0 - uLight.y * 0.55));
   vec3 c = day * tint * amount * uLight.z;
   c += night * (1.0 - smoothstep(0.05, 0.4, l));
-  c += day * vec3(0.5, 0.65, 1.0) * 0.05 * (1.0 - graze);
+  c += day * vec3(0.4, 0.6, 1.0) * 0.045 * (1.0 - graze);
 
   float d = abs(s - uSun.x);
-  float lit = exp(-sq(d / (uSun.z * 1.4)));
-  float core = exp(-sq(d / (uSun.z * 0.5))) * uLight.y;
+  float lit = exp(-sq(d / (uSun.z * 1.4))) * uSunGain;
+  float core = exp(-sq(d / (uSun.z * 0.5))) * uLight.y * uSunGain;
   // Sun glint on open water.
   float water = sat((day.b - day.r) * 6.0) * (1.0 - tops);
-  c += vec3(1.0, 0.8, 0.6) * water * exp(-sq(d / (0.08 + depth * 0.8))) * exp(-depth * 7.0) * uLight.w * 0.5;
+  c += vec3(1.0, 0.75, 0.5) * water * exp(-sq(d / (0.03 + depth * 0.5))) * exp(-depth * 9.0) * uLight.w * 0.45;
 
   // Distance haze toward the limb.
-  float haze = exp(-depth / 0.07);
-  vec3 air = mix(vec3(0.02, 0.04, 0.1), vec3(0.32, 0.5, 0.85), lit * sat(0.25 + l));
-  air = mix(air, vec3(0.95, 0.55, 0.3), core * exp(-depth / 0.03) * 0.8);
-  c = mix(c, air, haze * 0.75);
+  float haze = exp(-depth / 0.05);
+  vec3 air = mix(vec3(0.015, 0.03, 0.08), vec3(0.3, 0.48, 0.85), lit * sat(0.2 + l));
+  air = mix(air, vec3(0.95, 0.5, 0.25), core * exp(-depth / 0.025) * 0.8);
+  c = mix(c, air, haze * 0.7);
   c += mix(vec3(0.3, 0.5, 1.0), vec3(1.0, 0.6, 0.3), sat(core)) * exp(-depth / 0.01) * (0.08 + 0.5 * lit);
   return c * (1.0 - smoothstep(0.45, 0.75, depth * uGlobe.y) * 0.8);
 }
@@ -133,12 +135,18 @@ void main() {
       vec2 o = p - sunPos();
       float r = length(o);
       float up = smoothstep(-0.004, 0.006, h);
-      vec3 sun = vec3(1.0, 0.97, 0.9) * (1.0 - smoothstep(0.005, 0.011, r)) * 3.0 * up;
-      sun += vec3(1.0, 0.85, 0.65) * exp(-r * 40.0) * 1.1;
-      sun += vec3(1.0, 0.62, 0.38) * exp(-r * 10.0) * 0.4;
-      sun += vec3(0.9, 0.6, 0.5) * exp(-r * 3.2) * 0.14;
-      sun += vec3(1.0, 0.7, 0.45) * exp(-abs(h) * 60.0) * exp(-abs(o.x) * 4.0) * 0.25;
-      sun += vec3(1.0, 0.78, 0.6) * exp(-abs(o.y) * 450.0) * exp(-abs(o.x) * 6.0) * 0.3;
+      vec3 sun = vec3(1.0, 0.98, 0.94) * (1.0 - smoothstep(0.003, 0.007, r)) * 6.0 * up;
+      sun += vec3(1.0, 0.9, 0.75) * exp(-r * 70.0) * 1.6;
+      sun += vec3(1.0, 0.62, 0.36) * exp(-r * 16.0) * 0.35;
+      sun += vec3(0.9, 0.6, 0.5) * exp(-r * 4.0) * 0.08;
+      // Light spread along the atmosphere.
+      sun += vec3(1.0, 0.72, 0.45) * exp(-abs(h) * 90.0) * exp(-abs(o.x) * 3.0) * 0.4;
+      sun += vec3(1.0, 0.8, 0.62) * exp(-abs(o.y) * 700.0) * exp(-abs(o.x) * 4.0) * 0.45;
+      // Faint lens glare.
+      float ang = atan(o.y, o.x);
+      sun += vec3(1.0, 0.85, 0.7) * pow(abs(cos(ang * 3.0 + 0.4)), 60.0) * exp(-r * 28.0) * 0.18;
+      vec2 ghost = p + sunPos() * 0.6;
+      sun += vec3(0.4, 0.6, 1.0) * (1.0 - smoothstep(0.02, 0.035, length(ghost))) * 0.025;
       c += sun * uSun.w * mix(0.55, 1.0, up);
     }
   }

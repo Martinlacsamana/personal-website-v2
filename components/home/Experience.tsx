@@ -1,6 +1,6 @@
 import { beat, PHASES } from "@/components/scene/phases";
 import { Icon } from "@/components/ui/Icon";
-import { Media } from "@/components/ui/Media";
+import { Media, ToneFilter } from "@/components/ui/Media";
 import { OutLink } from "@/components/ui/OutLink";
 import { Section } from "@/components/ui/Section";
 import { Stack } from "@/components/ui/Stack";
@@ -8,7 +8,7 @@ import { experience, type Experience as Job, type Highlight, type Role } from "@
 import { sections } from "@/content/intro";
 import { formatRange, rolesOf, tenureOf, yearOf } from "@/lib/experience";
 import { Expandable } from "./Expandable";
-import { ExperienceIndex } from "./ExperienceIndex";
+import { ExperienceStage } from "./ExperienceStage";
 
 function Result({ highlight }: { highlight: Highlight }) {
   return (
@@ -57,39 +57,30 @@ function Company({ job }: { job: Job }) {
   );
 }
 
-/** The role held now gets the most room. */
-function Current({ job, roles }: { job: Job; roles: Role[] }) {
-  return (
-    <article data-reveal className="grid gap-6 md:grid-cols-[1fr_1.15fr] md:items-center md:gap-x-12 md:gap-y-10">
-      <header>
-        <h3 className="heading"><Company job={job} /></h3>
-        <div className="mt-4 max-w-[32ch] space-y-3 text-lead text-ink-2">
-          {job.summary.map((p) => <p key={p}>{p}</p>)}
-        </div>
-        {job.status && <p className="mt-2 text-small text-ink-3">{job.status}</p>}
-      </header>
-      {job.image && <Media image={job.image} href={job.href} sizes="(min-width: 768px) 40vw, 100vw" className="aspect-[16/10] md:col-start-2 md:row-span-2 md:row-start-1 md:aspect-[4/3]" />}
-      <div className="space-y-6">
-        <Roles roles={roles} />
-        <Stack items={job.stack} />
-      </div>
-    </article>
-  );
-}
+const isCurrent = (job: Job) => tenureOf(job).end === undefined;
 
-function Past({ job, roles }: { job: Job; roles: Role[] }) {
+function Entry({ job }: { job: Job }) {
+  const roles = rolesOf(job);
+  const current = isCurrent(job);
   const grouped = roles.length > 1;
   return (
-    <article data-reveal className="grid gap-5 md:grid-cols-2 md:gap-10 lg:gap-12">
-      <Media image={job.image} href={job.href} sizes="(min-width: 768px) 40vw, 100vw" className={`aspect-[5/2] md:order-2 md:aspect-[3/2] ${job.image ? "" : "max-md:hidden"}`} />
-      <div className="space-y-3 md:space-y-4">
+    <article className="group climb-entry">
+      <div className="climb-inline">
+        {(job.image || !current) && <Media image={job.image} href={job.href} toned sizes="(min-width: 768px) 40vw, 100vw" className={`aspect-[16/9] md:aspect-[4/3] ${job.image ? "" : "max-md:hidden"}`} />}
+      </div>
+      <div className={current ? "space-y-8" : "space-y-4 md:space-y-5"}>
         <header>
-          {!grouped && <p className="label mb-2 md:mb-3">{formatRange(roles[0])}</p>}
-          <h3 className="title"><Company job={job} /></h3>
+          <p className={`label mb-3 ${current ? "text-accent" : ""}`}>{current ? "Now" : formatRange(tenureOf(job))}</p>
+          <h3 className={current ? "heading" : "title"}><Company job={job} /></h3>
           {!grouped && <p className="mt-2 text-ink">{roles[0].title}</p>}
           {job.status && <p className="mt-1 text-small text-ink-3">{job.status}</p>}
+          {current && (
+            <div className="mt-5 max-w-[30ch] space-y-3 text-lead text-ink-2">
+              {job.summary.map((p) => <p key={p}>{p}</p>)}
+            </div>
+          )}
         </header>
-        <Expandable paragraphs={job.summary} about={job.company} />
+        {!current && <Expandable paragraphs={job.summary} about={job.company} />}
         {grouped ? <Roles roles={roles} /> : roles[0].highlight && <Result highlight={roles[0].highlight} />}
         <Stack items={job.stack} />
       </div>
@@ -99,22 +90,17 @@ function Past({ job, roles }: { job: Job; roles: Role[] }) {
 
 export function Experience() {
   if (!experience.length) return null;
+  const stops = experience.map((job) => ({
+    id: job.id, company: job.company, year: yearOf(tenureOf(job).start), image: job.image, href: job.href, live: isCurrent(job) && !job.image,
+  }));
   return (
     <Section id="experience" {...sections.experience} {...beat(PHASES.burn + 0.04)}>
-      <div>
-        {experience.length > 1 && experience.length <= 12 && <ExperienceIndex items={experience.map((job) => ({ id: job.id, company: job.company, start: yearOf(tenureOf(job).start) }))} />}
-        <ol className="space-y-10 md:space-y-20">
-          {experience.map((job) => {
-            const current = tenureOf(job).end === undefined;
-            const Entry = current ? Current : Past;
-            return (
-              <li key={job.id} id={job.id} className={`group md:scroll-mt-12 ${current ? "border-t border-line pt-10 md:pt-20" : ""}`}>
-                <Entry job={job} roles={rolesOf(job)} />
-              </li>
-            );
-          })}
-        </ol>
-      </div>
+      <ToneFilter />
+      <ExperienceStage stops={stops}>
+        {experience.map((job) => (
+          <li key={job.id} id={job.id} data-role="" data-current={isCurrent(job) || undefined}><Entry job={job} /></li>
+        ))}
+      </ExperienceStage>
     </Section>
   );
 }

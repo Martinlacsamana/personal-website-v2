@@ -7,6 +7,8 @@ export type SceneState = {
   status: "loading" | "live" | "fallback";
   homeward: boolean;
   departing: boolean;
+  /** An opening in the page that the ship flies into. */
+  dock: HTMLElement | null;
   /** Covered by an opaque overlay. */
   hidden: boolean;
 };
@@ -15,7 +17,7 @@ export type SceneState = {
 export const DEPART_SECONDS = 1.3;
 
 const MOTION_KEY = "motion";
-let state: SceneState = { shot: null, paused: false, status: "loading", homeward: false, departing: false, hidden: false };
+let state: SceneState = { shot: null, paused: false, status: "loading", homeward: false, departing: false, dock: null, hidden: false };
 const initial = state;
 const listeners = new Set<() => void>();
 

@@ -48,7 +48,7 @@ export function createProgram(gl: WebGL2RenderingContext, vertex: string, fragme
   };
 }
 
-export function createTexture(gl: WebGL2RenderingContext, image?: TexImageSource, repeat = false) {
+export function createTexture(gl: WebGL2RenderingContext, image?: TexImageSource, repeat = false, mips = true) {
   const tex = gl.createTexture()!;
   gl.bindTexture(gl.TEXTURE_2D, tex);
   const wrap = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
@@ -57,8 +57,8 @@ export function createTexture(gl: WebGL2RenderingContext, image?: TexImageSource
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   if (image) {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-    gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    if (mips) gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
   } else {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);

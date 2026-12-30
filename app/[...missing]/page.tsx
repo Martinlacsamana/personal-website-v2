@@ -4,3 +4,5 @@ import { notFound } from "next/navigation";
 export default function Missing() {
   notFound();
 }
+
+export { metadata } from "../not-found";

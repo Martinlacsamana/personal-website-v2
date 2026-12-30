@@ -18,6 +18,8 @@ export type Stage = {
   /** How far the page has scrolled, in viewport heights. */
   scroll: number;
   gaps: Gap[];
+  /** An opening in the page that invites the ship in. */
+  dock?: { at: Vec2; width: number; left: number; amount: number };
   /** 0..1 how much page content covers the screen. */
   covered: number;
 };
@@ -28,6 +30,8 @@ export type Input = {
   /** Seconds since the shot began. */
   age: number;
   pointer: Vec2;
+  /** Extra tumble given by dragging, in radians. */
+  spin: number;
   /** 0..1 intent to return home on the lost shot. */
   homeward: number;
   depart: number;

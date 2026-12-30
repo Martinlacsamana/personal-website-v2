@@ -15,7 +15,7 @@ type Props = { name: string; sections: NavItem[]; links: ExternalLink[]; track: 
 export function Header({ name, sections, links, track }: Props) {
   const path = usePathname();
   const home = path === "/";
-  const { scrolled, deep, active } = useScrollState(home ? sections.map((s) => s.id) : []);
+  const { scrolled, deep, away, active } = useScrollState(home ? sections.map((s) => s.id) : []);
   const shot = shotFor(path);
   if (!shot) return null;
   const lost = shot === "lost";
@@ -24,7 +24,7 @@ export function Header({ name, sections, links, track }: Props) {
   const hideName = home && !deep;
 
   return (
-    <header className="header" data-scrolled={scrolled}>
+    <header className="header" data-scrolled={scrolled} data-away={away && !lost}>
       <div className="shell flex h-(--header) items-center gap-6 lg:gap-10">
         <NavLink href="/" current={home} aria-current={undefined} aria-label={`${name}, home`}
           className="wordmark control mr-auto" data-hidden={hideName}>
@@ -45,7 +45,7 @@ export function Header({ name, sections, links, track }: Props) {
             <LinksMenu links={links} />
           </nav>
           <div className="flex items-center gap-4">
-            {!home && <MotionToggle compact className="max-md:hidden" />}
+            <MotionToggle compact className="max-md:hidden" />
             <AudioButton track={track} />
             <MobileMenu links={links} track={track} pages={[
               ...(home ? [] : [{ href: "/", label: "Home" }]),

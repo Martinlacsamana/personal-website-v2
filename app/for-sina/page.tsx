@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Icon } from "@/components/ui/Icon";
 import { Page } from "@/components/ui/Page";
 import { letter } from "@/content/letter";
 import { site } from "@/content/site";
@@ -26,7 +27,9 @@ export default function ForSina() {
             {letter.paragraphs.map((p) => <p key={p}>{p}</p>)}
             <p className="pt-4 text-right text-ink">{letter.signature}</p>
           </article>
-          <Link href="/" className="control mt-20 text-small! text-ink-3! hover:text-ink!">{site.name}</Link>
+          <Link href="/" className="group mt-20 inline-flex min-h-11 items-center gap-2 text-small text-ink-3 transition-colors hover:text-ink">
+            <Icon name="right" className="rotate-180 transition-transform group-hover:-translate-x-0.5" />{site.name}
+          </Link>
         </div>
       </div>
     </Page>

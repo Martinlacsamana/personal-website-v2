@@ -48,35 +48,39 @@ vec3 exhaust() {
   float flow = texture(uNoise, vec2(x * 1.6, t * 0.35 - uTime * 1.7)).r;
   float fine = texture(uNoise, vec2(x * 4.0 + 0.3, t * 0.9 - uTime * 2.6)).g;
 
-  // Dense-air flame: a tight column that frays downstream.
-  float w = 0.034 + 0.03 * t + 0.05 * spread * t;
-  float wob = (flow - 0.5) * 0.07 * t;
+  // Dense-air flame: a tight core that widens and frays downstream.
+  float w = 0.036 + 0.05 * t * t + 0.02 * t + 0.05 * spread * t;
+  float wob = (flow - 0.5) * 0.16 * t + (fine - 0.5) * 0.05 * t;
   float r = abs(x + wob) / w;
-  float body = exp(-r * r * 1.6) * (1.0 - smoothstep(0.35, 1.0, k + (flow - 0.5) * 0.35));
-  float core = exp(-r * r * 5.0) * exp(-t * 2.2) * (0.85 + 0.15 * sin(t * 60.0));
-  vec3 flame = vec3(1.0, 0.42, 0.12) * body * (0.7 + 0.8 * fine) * 1.3 + vec3(1.0, 0.85, 0.6) * core * 1.6;
-  flame += vec3(1.0, 0.4, 0.12) * exp(-r * r * 0.25) * (1.0 - k) * 0.18;
-  if (open <= 0.0) return flame;
-
-  // Thin-air plume: the same column opening into a bell of sunlit gas.
-  float R = 0.04 + spread * (0.12 + 1.5 * open) * pow(t + 0.02, mix(0.95, 0.6, open * sat(spread)));
-  float q = x / R;
-  float aq = abs(q);
-  float ang = x / (t + 0.25);
-  float streak = texture(uNoise, vec2(ang * 0.35 + 0.5, t * 0.06 - uTime * 0.1)).r;
-  float streak2 = texture(uNoise, vec2(ang * 1.1, t * 0.12 - uTime * 0.16)).b;
-  float reach = len * (1.0 - 0.35 * aq * aq);
-  float along = pow(1.0 - smoothstep(0.0, 1.0, t / reach), 1.3);
-  float inside = 1.0 - smoothstep(0.6, 1.05, aq);
-  float shell = exp(-sq((aq - 0.82) * 5.0));
-  float dens = (0.3 + 1.8 * streak * streak2) * inside * (1.0 - 0.4 * aq) + shell * 0.6 * (0.4 + streak);
-  float side = 0.75 + 0.35 * q;
-  vec3 tint = mix(vec3(0.7, 0.82, 1.0), vec3(1.0, 0.68, 0.5), smoothstep(0.25, 0.85, t / len) * 0.7);
-  vec3 plume = tint * dens * along * side * (0.6 + 0.9 * exp(-t * 2.0)) * smoothstep(0.0, 0.08, t);
-  float jet = exp(-sq(x / (0.03 + 0.12 * t))) * exp(-t * 3.0);
-  plume += vec3(0.75, 0.82, 1.0) * jet * 1.3;
+  float body = exp(-r * r * 1.5) * (1.0 - smoothstep(0.3, 1.0, k + (flow - 0.5) * 0.5));
+  float core = exp(-r * r * 5.0) * exp(-t * 2.4) * (0.85 + 0.15 * sin(t * 60.0));
+  vec3 flame = mix(vec3(1.0, 0.55, 0.2), vec3(1.0, 0.32, 0.08), k) * body * (0.55 + 1.1 * fine) * 1.3 + vec3(1.0, 0.85, 0.6) * core * 1.6;
+  flame += vec3(1.0, 0.4, 0.12) * exp(-r * r * 0.2) * (1.0 - k) * 0.2;
   vec2 edge = abs(vLocal * 2.0 - 1.0);
-  return mix(flame, plume, open) * (1.0 - smoothstep(0.85, 1.0, edge.x));
+  float border = 1.0 - smoothstep(0.8, 1.0, edge.x);
+  if (open <= 0.0) return flame * border;
+
+  // Thin-air plume: the same column opening into a soft, uneven bell of sunlit gas.
+  float bend = 0.03 * t * t * open * spread;
+  float px = x - bend;
+  float R = 0.05 + spread * (0.12 + 1.4 * open) * pow(t + 0.04, mix(0.95, 0.62, open * sat(spread)));
+  float q = px / R;
+  float billow = texture(uNoise, vec2(q * 0.4 + 0.2, t * 0.22 - uTime * 0.05)).g;
+  float aq = abs(q) + (billow - 0.5) * 0.25 * sat(t);
+  float ang = px / (t + 0.4);
+  float streak = texture(uNoise, vec2(ang * 0.3 + billow * 0.08 + 0.5, t * 0.1 - uTime * 0.08)).r;
+  float streak2 = texture(uNoise, vec2(ang * 0.9 + billow * 0.1, t * 0.18 - uTime * 0.12)).b;
+  float reach = len * (1.0 - 0.4 * min(aq * aq, 1.5));
+  float along = pow(1.0 - smoothstep(0.0, 1.0, t / reach), 1.4);
+  float inside = 1.0 - smoothstep(0.35, 1.1, aq);
+  float shell = exp(-sq((aq - 0.75) * 3.5));
+  float dens = (0.3 + 1.3 * streak * (0.4 + streak2) + 0.4 * billow * billow) * inside + shell * 0.4 * (0.3 + billow);
+  float side = 0.65 + 0.45 * clamp(q, -1.0, 1.0);
+  vec3 tint = mix(vec3(0.7, 0.82, 1.0), vec3(1.0, 0.68, 0.5), smoothstep(0.25, 0.85, t / len) * 0.7);
+  vec3 plume = tint * dens * along * side * (0.55 + 0.8 * exp(-t * 2.0)) * smoothstep(0.0, 0.2, t);
+  float jet = exp(-sq(x / (0.03 + 0.12 * t))) * exp(-t * 3.0);
+  plume += vec3(0.75, 0.82, 1.0) * jet * 1.2;
+  return mix(flame, plume, open) * border;
 }
 
 void main() {
@@ -110,15 +114,16 @@ void main() {
     vec2 o = (vPos - uFire.xy) / uFire.z;
     float light = uFire.w * exp(-dot(o, o));
     float a = s.b;
-    vec3 col = uAmbient * (s.r * 1.05 + a * 0.17) + fireRamp(s.g * 1.25 * light / max(a, 0.05)) * a;
+    vec3 col = uAmbient * (s.r * 1.0 + a * 0.3) + fireRamp(s.g * 1.25 * light / max(a, 0.05)) * a;
     // Afterglow from the sky behind catches the far side.
     col += vec3(0.5, 0.24, 0.12) * s.r * smoothstep(0.2, 1.4, o.x);
     c = vec4(col * vColor.rgb, a * vColor.a) * mask;
   } else if (mode < 5.5) {
-    // Cloud deck: brightness doubles as density.
-    float d = texture(uTex, vUv).r;
-    float a = sat(d * 1.3);
-    c = vec4(vColor.rgb * a * (0.7 + d * 0.6), a * vColor.a * 0.6);
+    // Clouds: premultiplied shading and coverage. Lit tops take the tint, undersides stay cool.
+    vec2 t = texture(uTex, vUv).rg;
+    float l = t.r / max(t.g, 0.02);
+    vec3 col = mix(vColor.rgb * vec3(0.35, 0.4, 0.6), vColor.rgb, l * l);
+    c = vec4(col * t.g, t.g * vColor.a * 0.7);
   } else if (mode > 6.5) {
     // A burst of cold gas.
     float t = vUv.y, w = mix(0.06, 1.0, sqrt(t));

@@ -24,6 +24,7 @@ type Company = {
   company: string;
   summary: string[];
   stack?: string[];
+  /** Without one, a current role opens onto the live flight. */
   image?: WorkImage;
   href?: string;
   /** Shown in place of a link, for example "Under construction". */
@@ -115,6 +116,5 @@ export const experience: Experience[] = [
       { title: "Field Engineer II", start: "2026-11" },
     ],
     summary: ["Enabling teams to move faster and more reliably with AI."],
-    image: { src: "/images/spacex-launch.webp", alt: "Long exposure of a launch arcing over the ocean at twilight", width: 1280, height: 720, kind: "artwork", focus: "45% 50%" },
   },
 ];

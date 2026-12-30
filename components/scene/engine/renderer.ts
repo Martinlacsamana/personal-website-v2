@@ -5,7 +5,7 @@ import { SPRITE_FS, SPRITE_VS } from "./shaders/sprite";
 import { createVehiclePass, type Body } from "./vehicle";
 
 export type TextureName =
-  | "dusk" | "smoke" | "deck" | "trail" | "tower" | "shore" | "glints"
+  | "dusk" | "smoke" | "clouds" | "burst" | "trail" | "tower" | "shore" | "glints"
   | "galaxy" | "far-earth" | "day" | "night" | "snapshot" | "vehicle";
 
 /** Everything behind the moving parts. Screen units are viewport heights, origin at center, y up. */
@@ -24,6 +24,8 @@ export type Backdrop = {
   shade: Vec2; // edge x, strength
   window: Vec3; // y0, y1, strength
   lowShade: Vec2;
+  /** Overall strength of the sunlight, 1 by default. */
+  sunGain?: number;
   /** Below this height the Earth fades out. */
   floor?: number;
 };
@@ -103,8 +105,8 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
 
   const emptyVao = gl.createVertexArray();
   const starVao = gl.createVertexArray();
-  gl.bindVertexArray(starVao);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  const starBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, starBuf);
   const rand = random(5);
   const starData = new Float32Array(STARS * 4);
   for (let i = 0; i < STARS; i++) starData.set([rand() * 3, rand() * 1.6, 0.1 + Math.pow(rand(), 7) * 1.5, rand()], i * 4);
@@ -128,8 +130,10 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
       gl.vertexAttribPointer(l, size, gl.FLOAT, false, stride * 4, offset * 4);
     };
     gl.bindVertexArray(starVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, starBuf);
     attr(stars, "aStar", 4, 4, 0);
     gl.bindVertexArray(quadVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
     attr(sprite, "aPos", 2, STRIDE, 0);
     attr(sprite, "aUv", 2, STRIDE, 2);
     attr(sprite, "aLocal", 2, STRIDE, 4);
@@ -208,7 +212,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
     load(name, image) {
       const old = textures.get(name);
       if (old) gl.deleteTexture(old);
-      textures.set(name, createTexture(gl, image, name === "glints"));
+      textures.set(name, createTexture(gl, image, name === "glints", name !== "dusk" && name !== "galaxy"));
     },
     has: (name) => textures.has(name),
     snapshot(frame) {
@@ -230,6 +234,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
       skySamplers.forEach(([, name], i) => bind(i, name));
       sky.set("uAir", ...b.air);
       sky.set("uLight", ...b.light);
+      sky.set("uSunGain", b.sunGain ?? 1);
       sky.set("uPlate", ...b.plate);
       sky.set("uGlobe", ...b.globe);
       sky.set("uFire", ...b.fire, 0);

@@ -3,7 +3,7 @@ import { CLOUD, CLOUD_ANCHOR, CLOUD_ASPECT, glow, puff, standing } from "./parts
 import { Mode, type Sprite } from "./renderer";
 
 export const FIRE: Vec3 = [1, 0.5, 0.2];
-export const SMOKE_AMBIENT: Vec3 = [0.36, 0.36, 0.48];
+export const SMOKE_AMBIENT: Vec3 = [0.42, 0.42, 0.56];
 
 export type Site = {
   pad: Vec2;
@@ -27,7 +27,7 @@ const BILLOWS: [number, number, number, number, number][] = [
 ];
 /** Loose puffs rolling outward: [x from the pad, y, size, depth, delay]. */
 const PUFFS: [number, number, number, number, number][] = [
-  [-0.5, 0.28, 0.65, 0.4, 0.2], [0.75, 0.4, 0.8, 0.3, 0.3], [1.3, 0.28, 0.7, 0.5, 1.1], [-0.85, 0.18, 0.5, 0.6, 1.0],
+  [-0.5, 0.28, 0.65, 0.4, 0.2], [0.75, 0.4, 0.8, 0.3, 0.3], [1.3, 0.28, 0.7, 0.5, 1.1], [-0.7, 0.2, 0.5, 0.6, 1.0],
   [0.3, 0.5, 0.7, 0.2, 0.5],
 ];
 const FRONT: [number, number, number, number, number][] = [
@@ -121,5 +121,7 @@ export function launchSite(back: Sprite[], front: Sprite[], s: Site): Vec4 {
 
   roll(front, FRONT, 0.5, [0.8, 0.75, 0.8]);
   front.push(glow([x, y + size * 0.15], size * 1.1, FIRE, 0.3 * hold * flick));
+  // The flame blooms where it meets the cloud.
+  front.push(glow([x, y + size * 0.35], [size * 0.7, size * 0.6], [1, 0.6, 0.3], 0.45 * hold * flick * (1 - smooth(size * 1.2, size * 2.2, rise))));
   return firelight;
 }

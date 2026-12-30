@@ -37,5 +37,6 @@ export const site = {
     src: "/song.mp3",
     cover: "/images/song-cover.webp",
   },
+  credit: "Earth and sky imagery courtesy of NASA.",
   tagline: "Built using Next.js & TypeScript. No templates were harmed in the making.",
 };

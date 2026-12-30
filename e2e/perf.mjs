@@ -5,7 +5,12 @@ import { spawn } from "node:child_process";
 import fs from "node:fs";
 import { chromium } from "@playwright/test";
 
-const BUDGET = { scriptKB: 220, styleKB: 20, documentKB: 40, fontKB: 300, sceneKB: 800, cls: 0.05, lcp: 4000 };
+const BUDGET = { scriptKB: 220, styleKB: 20, documentKB: 40, fontKB: 300, imageKB: 400, cls: 0.05, lcp: 4000 };
+// The desktop run asks for the large textures a real GPU gets.
+const RUNS = [
+  { name: "phone", viewport: { width: 390, height: 844 }, query: "", sceneKB: 800 },
+  { name: "desktop", viewport: { width: 1440, height: 900 }, query: "?textures=large", sceneKB: 1200 },
+];
 const SCENE_TOTAL_KB = 2500;
 const PORT = 3101;
 const base = `http://localhost:${PORT}`;
@@ -25,28 +30,29 @@ try {
 
   const browser = await chromium.launch({ args: ["--enable-unsafe-swiftshader"] });
   const rows = [];
-  for (const path of ["/", "/background"]) {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  for (const run of RUNS) for (const route of ["/", "/background"]) {
+    const path = `${route} (${run.name})`;
+    const page = await browser.newPage({ viewport: run.viewport });
     await page.route(/_next\/image\?url=https/, (r) => r.abort());
     await page.addInitScript(() => {
       window.vitals = { lcp: 0, cls: 0 };
       new PerformanceObserver((l) => l.getEntries().forEach((e) => (window.vitals.lcp = e.startTime))).observe({ type: "largest-contentful-paint", buffered: true });
       new PerformanceObserver((l) => l.getEntries().forEach((e) => { if (!e.hadRecentInput) window.vitals.cls += e.value; })).observe({ type: "layout-shift", buffered: true });
     });
-    const bytes = { scriptKB: 0, styleKB: 0, documentKB: 0, fontKB: 0, sceneKB: 0 };
-    const kinds = { script: "scriptKB", stylesheet: "styleKB", document: "documentKB", font: "fontKB" };
+    const bytes = { scriptKB: 0, styleKB: 0, documentKB: 0, fontKB: 0, imageKB: 0, sceneKB: 0 };
+    const kinds = { script: "scriptKB", stylesheet: "styleKB", document: "documentKB", font: "fontKB", image: "imageKB" };
     const pending = [];
     page.on("requestfinished", (req) => {
       const key = req.url().includes("/scene/") ? "sceneKB" : kinds[req.resourceType()];
       if (key) pending.push(req.sizes().then((s) => (bytes[key] += s.responseBodySize / 1024)));
     });
-    await page.goto(base + path);
+    await page.goto(base + route + run.query);
     await page.waitForSelector(".scene[data-status=live]", { state: "attached", timeout: 60_000 });
     await page.waitForLoadState("networkidle");
     await Promise.all(pending);
     const v = await page.evaluate(() => window.vitals);
     const row = { ...Object.fromEntries(Object.entries(bytes).map(([k, n]) => [k, Math.round(n)])), cls: +v.cls.toFixed(3), lcp: Math.round(v.lcp) };
-    for (const [k, max] of Object.entries(BUDGET)) check(path, k, row[k], max);
+    for (const [k, max] of Object.entries({ ...BUDGET, sceneKB: run.sceneKB })) check(path, k, row[k], max);
     rows.push({ path, ...row });
     await page.close();
   }

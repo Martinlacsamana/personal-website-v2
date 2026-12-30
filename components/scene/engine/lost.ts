@@ -15,7 +15,7 @@ const LIGHT: Lighting = {
 const rand = random(21);
 const ICE = Array.from({ length: 24 }, (_, i) => [((i % 6) + rand()) / 6, (Math.floor(i / 6) + rand()) / 4, rand(), rand()]);
 
-export function lost({ time, age, pointer, homeward, depart }: Input, st: Stage): Frame {
+export function lost({ time, age, pointer, spin, homeward, depart }: Input, st: Stage): Frame {
   const b = backdrop();
   const half = st.aspect / 2;
   const out: Sprite[] = [], front: Sprite[] = [];
@@ -39,10 +39,14 @@ export function lost({ time, age, pointer, homeward, depart }: Input, st: Stage)
   // Earth waits far across the frame.
   const home: Vec2 = st.stacked ? [-half * 0.55, 0.33] : [-half * 0.62, 0.27];
   const earth: Vec2 = [mix(home[0], 0, arrive * 0.6) + pointer[0] * 0.006, mix(home[1], 0, arrive * 0.6) + pointer[1] * 0.006];
-  const earthSize = 0.09 * (1 + arrive * arrive * 5);
-  out.push(glow(earth, earthSize * 2.2, [0.3, 0.5, 1], 0.2 + arrive * 0.6));
+  const earthSize = 0.09 * (1 + arrive * arrive * 1.5);
+  out.push(glow(earth, earthSize * 2.2, [0.3, 0.5, 1], 0.2 + arrive * 0.3));
   out.push({ tex: "far-earth", at: earth, size: [earthSize, earthSize] });
-  if (arrive > 0) front.push(glow(earth, 0.3 + arrive * 4, [0.5, 0.6, 0.85], arrive * arrive * 1.4));
+  if (arrive > 0) {
+    // Dusk gathers around Earth and carries into the launch.
+    front.push(glow([earth[0], earth[1] - 0.1 * arrive], [0.6 + arrive * 2.4, 0.2 + arrive * 0.7], [1, 0.5, 0.22], arrive * arrive * 0.3));
+    front.push(glow(earth, 0.2 + arrive * 1.5, [0.55, 0.5, 0.7], arrive * arrive * 0.3));
+  }
 
   // A reticle closes around Earth when the way home is in mind.
   if (turn > 0.01) {
@@ -59,7 +63,7 @@ export function lost({ time, age, pointer, homeward, depart }: Input, st: Stage)
   const rest: Vec2 = st.stacked ? [half * 0.15, st.heroTop + room * 0.45] : [Math.max(half * 0.42, st.heroRight + 0.3), -0.02];
   const drift: Vec2 = [rest[0] + Math.sin(time * 0.11) * 0.012 - pointer[0] * 0.02, rest[1] + Math.sin(time * 0.08 + 1) * 0.012 - pointer[1] * 0.015];
 
-  const tumble = (st.stacked ? 0.6 : 0.75) + Math.sin(time * 0.05) * 0.3;
+  const tumble = (st.stacked ? 0.6 : 0.75) + (age - 30) * 0.035 + spin;
   const aim = Math.atan2(earth[0] - drift[0], earth[1] - drift[1]);
   const delta = Math.atan2(Math.sin(aim - tumble), Math.cos(aim - tumble));
   const pitch = tumble + delta * turn;
@@ -70,7 +74,7 @@ export function lost({ time, age, pointer, homeward, depart }: Input, st: Stage)
     at: [mix(drift[0], earth[0], travel * 0.95), mix(drift[1], earth[1], travel * 0.95)],
     len: (shipLen / 0.43) * scale * mix(1, 0.8, turn), pitch,
     // Mostly the steel flank, with the shield edge swinging through.
-    roll: mix(2.1 + Math.sin(time * 0.07) * 0.8, 2.2, turn),
+    roll: mix(2.1 + Math.sin(time * 0.07) * 0.8 + spin * 0.6, 2.2, turn),
     lean: mix(0.3 + Math.sin(time * 0.06 + 2) * 0.35, -0.9 * smooth(0, 0.5, go), turn),
     alpha: 1 - smooth(0.85, 1, go),
     light: { ...LIGHT, under: [0.6 * burn, 0.7 * burn, 1.1 * burn] },

@@ -9,10 +9,10 @@ export type Project = {
   stack: string[];
   /** The first link is the primary one. */
   links: ProjectLink[];
-  /** A drawn orbit stands in when there is no image. */
+  /** Cover shown in the list. A drawn orbit stands in when there is none. */
   image?: WorkImage;
-  /** Spans the full width of the gallery. */
-  featured?: boolean;
+  /** Screenshots and other pictures shown when the project is opened. */
+  gallery?: WorkImage[];
 };
 
 export const projects: Project[] = [
@@ -26,7 +26,6 @@ export const projects: Project[] = [
       { kind: "code", href: "https://github.com/Martinlacsamana/my-assistant" },
     ],
     image: { src: "/images/jarvis.webp", alt: "Glowing sound wave in blue and amber light", width: 1152, height: 864, kind: "artwork" },
-    featured: true,
   },
   {
     id: "interview-prep",
@@ -49,7 +48,8 @@ export const projects: Project[] = [
       { kind: "demo", href: "https://www.youtube.com/watch?v=6zexBGYYj_w" },
       { kind: "code", href: "https://github.com/Martinlacsamana/patent-analyzer" },
     ],
-    image: { src: "/images/patent-analyzer.webp", alt: "Patent Analyzer upload screen", width: 1050, height: 660, kind: "screenshot" },
+    image: { src: "/images/patent-lattice.webp", alt: "Strands of light woven into a lattice", width: 1152, height: 864, kind: "artwork" },
+    gallery: [{ src: "/images/patent-analyzer.webp", alt: "Patent Analyzer upload screen", width: 1050, height: 660, kind: "screenshot" }],
   },
   {
     id: "github-analyzer",
@@ -72,6 +72,7 @@ export const projects: Project[] = [
       { kind: "website", href: "https://learnify-xoon.vercel.app/" },
       { kind: "code", href: "https://github.com/Martinlacsamana/learnify/tree/main/learnify" },
     ],
-    image: { src: "/images/learnify.webp", alt: "Learnify landing page", width: 1600, height: 866, kind: "screenshot" },
+    image: { src: "/images/learning-steps.webp", alt: "A staircase of light rising from blue into amber", width: 1152, height: 864, kind: "artwork" },
+    gallery: [{ src: "/images/learnify.webp", alt: "Learnify landing page", width: 1600, height: 866, kind: "screenshot" }],
   },
 ];

@@ -47,7 +47,7 @@ export function MobileMenu({ pages, links, track }: { pages: PageLink[]; links: 
             <ul>
               {pages.map((p) => (
                 <li key={p.href} className="border-b border-line">
-                  <NavLink href={p.href} current={p.current} onClick={close}
+                  <NavLink href={p.href} current={p.current} dismiss={close}
                     className="display flex items-center justify-between py-4 text-[2rem] leading-tight text-ink-2 transition-colors hover:text-ink active:opacity-80 aria-[current]:text-ink">
                     {p.label}
                     <Icon name="right" className="text-xl text-ink-3" />

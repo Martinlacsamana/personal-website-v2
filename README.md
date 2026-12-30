@@ -11,7 +11,7 @@ npm run build        # production build, needed before the tests
 npm run lint
 npm run typecheck
 npm run test:e2e     # Playwright, desktop and phone
-npm run test:perf    # checks the build against the performance budget
+npm run test:perf    # checks the build against the phone and desktop budgets
 ```
 
 Install the test browser once with `npx playwright install chromium`.
@@ -32,7 +32,7 @@ Everything on the site comes from the typed files in `content/`. The build stops
 
 ### Add a role
 
-Append an entry to `content/experience.ts`. Dates are a year (`2027`) or a month (`"2027-03"`). Leave out `end` for a current role, which gets the larger layout.
+Append an entry to `content/experience.ts`. Dates are a year (`2027`) or a month (`"2027-03"`). Leave out `end` for a current role, which gets the larger layout. A current role without an `image` opens onto the live flight.
 
 ```ts
 {
@@ -58,7 +58,7 @@ roles: [
 
 ### Add a project
 
-Add an entry to `content/projects.ts`. The first link is the primary one. `featured: true` gives it a full row. Without an `image`, a drawn orbit is shown. After eight projects, the rest appear as a compact list without images.
+Add an entry to `content/projects.ts`. Each project opens into a focused view. `image` is the cover in the list, and `gallery` holds the screenshots shown in that view. Without an `image`, a drawn orbit is shown. After ten projects, the rest appear as a compact list without images.
 
 ```ts
 {
@@ -67,6 +67,8 @@ Add an entry to `content/projects.ts`. The first link is the primary one. `featu
   description: "One or two sentences.",
   stack: ["Next.js"],
   links: [{ kind: "code", href: "https://github.com/you/repo" }],
+  image: { src: "/images/side-cover.webp", alt: "Light rising in steps", width: 1152, height: 864, kind: "artwork" },
+  gallery: [{ src: "/images/side.webp", alt: "The home screen", width: 1600, height: 1000, kind: "screenshot" }],
 },
 ```
 
@@ -76,7 +78,7 @@ Add `{ title, date: "2027-03-14", href, kind: "Essay" }` to `content/writing.ts`
 
 ### Images
 
-Put files in `public/images/`. Use `kind: "screenshot"` for interface captures, which sit inset on a mat, or `kind: "artwork"` for full-bleed pictures. `focus` takes a CSS `object-position` such as `"50% 20%"`.
+Put files in `public/images/`. Use `kind: "screenshot"` for interface captures, which sit inset on a lit stage, or `kind: "artwork"` for full-bleed pictures. Experience images share the site's tones until hovered. `focus` takes a CSS `object-position` such as `"50% 20%"`.
 
 ### Change the current role
 
@@ -94,16 +96,16 @@ npm run capture   # in a second terminal
 - `phases.ts` names the points in each journey. Sections mark themselves with `beat()`, or `stretch()` for a pinned span, so the scene stays aligned when content grows.
 - `engine/flight.ts`, `engine/night.ts`, and `engine/lost.ts` direct the home, About, and 404 scenes.
 - `engine/mesh.ts` builds the vehicle that the home and 404 pages share, and `engine/vehicle.ts` draws it.
-- `engine/controller.ts` loads assets, smooths scrolling, and adapts resolution to the device. Add `?quality=0` through `?quality=3` to the URL to pin a tier.
+- `engine/controller.ts` runs the frame loop and smooths scrolling. `engine/assets.ts` loads textures and `engine/quality.ts` adapts resolution to the device. Add `?quality=0` through `?quality=3` to the URL to pin a tier, or `?textures=large` to force the desktop textures.
 
-After replacing a file in `public/scene/`, bump `ASSET_VERSION` in `engine/controller.ts`. The layout of the smoke atlas is described in `engine/parts.ts`.
+After replacing a file in `public/scene/`, bump `ASSET_VERSION` in `engine/assets.ts`. The layouts of the smoke and cloud atlases are described in `engine/parts.ts`.
 
 Design tokens live at the top of `app/globals.css`.
 
 ## Credits
 
-- Earth imagery: NASA Earth Observatory, Blue Marble Next Generation and Black Marble (public domain).
-- Clouds over Earth: derived from NASA Worldview / GIBS VIIRS imagery (public domain).
-- Milky Way: NASA/Goddard Space Flight Center Scientific Visualization Studio, Deep Star Maps 2020. Gaia DR2: ESA/Gaia/DPAC.
-- Sky, smoke, clouds, tower, and the launch and project artwork: original images made for this site.
+- Earth imagery: NASA Earth Observatory, [Blue Marble Next Generation](https://visibleearth.nasa.gov/collection/1484/blue-marble) and [Black Marble](https://earthobservatory.nasa.gov/features/NightLights) (public domain).
+- Clouds over Earth: derived from VIIRS imagery. We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS). [NASA Worldview](https://worldview.earthdata.nasa.gov/).
+- Milky Way: NASA/Goddard Space Flight Center Scientific Visualization Studio, [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851). Gaia DR2: ESA/Gaia/DPAC.
+- Sky, smoke, clouds, vapor, exhaust trail, tower, and project artwork: original images made for this site.
 - Vehicle, exhaust, shoreline, water glints, and posters: rendered by this project's own code.
