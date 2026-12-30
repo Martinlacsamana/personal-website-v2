@@ -1,5 +1,5 @@
 import { beat, NIGHT } from "@/components/scene/phases";
-import { Rich } from "@/components/ui/Rich";
+import { bindDashes, Rich } from "@/components/ui/Rich";
 import { about } from "@/content/about";
 
 export function Love() {
@@ -26,7 +26,7 @@ export function Love() {
         <h2 id="why-title" className="sr-only">{why.heading}</h2>
         <div className="shell">
           <div className="spine why">
-            <p className="serif-lead why-lead max-w-[36ch] text-ink">{why.lead}</p>
+            <p className="serif-lead why-lead max-w-[36ch] text-ink">{bindDashes(why.lead)}</p>
             <div className="prose-serif why-body mt-[4svh] max-w-[40rem] space-y-6">
               {why.body.map((p, i) => <p key={i}><Rich text={p} /></p>)}
             </div>

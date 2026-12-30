@@ -154,7 +154,6 @@ float dust(vec2 g, float cells, float density) {
 }
 
 void main() {
-  float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   vec2 p = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0);
   vec2 hz = horizon(p);
   float h = hz.x, s = hz.y;
@@ -167,19 +166,17 @@ void main() {
       vec2 g = (p + uView.xy * 0.5) / vec2(2.4, 1.35);
       float wash = mix(1.0, smoothstep(0.15, 1.1, length(p - sunPos())), uSun.w);
       if (uGlobe.w > 0.0) {
-        // Stored as a square root to keep precision in the darks. A sub-texel jitter hides compression blocks.
+        // Stored as a square root to keep precision in the darks. Four offset taps soften compression blocks.
         vec2 size = vec2(textureSize(uGalaxy, 0));
-        vec2 texel = 1.0 / size;
         float lod = max(log2(size.y / (1.35 * uRes.y)), 0.0);
-        vec2 jitter = (vec2(grain, fract(grain * 7.31 + 0.37)) - 0.5) * texel * 1.5;
-        vec3 gal = textureLod(uGalaxy, vec2(g.x + 0.5, 0.5 - g.y) + jitter, lod).rgb;
+        vec2 uv = vec2(g.x + 0.5, 0.5 - g.y);
+        vec2 o = exp2(lod) * 1.1 / size;
+        vec3 gal = textureLod(uGalaxy, uv + vec2(o.x, o.y * 0.4), lod).rgb + textureLod(uGalaxy, uv - vec2(o.x, o.y * 0.4), lod).rgb
+          + textureLod(uGalaxy, uv + vec2(-o.x * 0.4, o.y), lod).rgb + textureLod(uGalaxy, uv + vec2(o.x * 0.4, -o.y), lod).rgb;
+        gal *= 0.25;
         gal *= gal;
         float dense = dot(gal, vec3(0.3, 0.6, 0.1));
-        if (dense > 0.02) {
-          vec2 at = p + uView.xy * 0.5;
-          float stars = dust(at, 150.0, sat(dense * 2.2)) + dust(at + 3.7, 260.0, sat(dense * 2.6)) * 0.6;
-          gal += vec3(1.0, 0.94, 0.88) * stars * 0.35;
-        }
+        if (dense > 0.04) gal += vec3(1.0, 0.94, 0.88) * dust(p + uView.xy * 0.5, 120.0, sat(dense * 1.2)) * 0.2;
         above += gal * uGlobe.w * wash;
       }
       above += atmosphere(s, max(h, 0.0)) * uAir.z;
@@ -276,9 +273,8 @@ void main() {
     float r2 = dot(o, o);
     if (r2 < 1.0) c += uGlowCol[i].rgb * exp(-r2 * 5.0) * (1.0 - smoothstep(0.6, 1.0, sqrt(r2))) * (1.0 - k * uGlowCol[i].w);
   }
-  // Triangular dither against banding in the darks.
-  float grain2 = fract(grain * 13.17 + dot(gl_FragCoord.xy, vec2(0.7548777, 0.5698403)));
-  outColor = vec4(c + (grain + grain2 - 1.0) / 255.0, 1.0);
+  float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  outColor = vec4(c + (n - 0.5) / 255.0, 1.0);
 }`;
 
 /** Stars as points, so they stay crisp at any resolution. */

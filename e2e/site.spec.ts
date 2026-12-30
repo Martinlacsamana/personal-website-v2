@@ -232,8 +232,7 @@ test("email can be copied", async ({ page, context }) => {
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(site.email);
 });
 
-test("long descriptions expand on phones", async ({ page }) => {
-  test.skip(!isMobile());
+test("long descriptions expand", async ({ page }) => {
   const longest = [...experience].sort((a, b) => b.summary.join(" ").length - a.summary.join(" ").length)[0];
   await page.goto(`/#${longest?.id}`);
   if (longest) await expect(page.locator(`#${longest.id}-panel`)).toBeVisible();
@@ -241,6 +240,18 @@ test("long descriptions expand on phones", async ({ page }) => {
   test.skip(!(await more.count()), "No long descriptions");
   await more.click();
   await expect(page.getByRole("button", { name: "Show less" })).toHaveAttribute("aria-expanded", "true");
+});
+
+test("switching roles keeps the section's height on desktop", async ({ page }) => {
+  test.skip(isMobile() || experience.length < 2);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const stops = page.getByRole("tablist", { name: "Roles" }).getByRole("tab");
+  await stops.first().click();
+  const height = () => page.locator("#experience").evaluate((el) => el.getBoundingClientRect().height);
+  const first = await height();
+  await stops.last().click();
+  expect(await height()).toBe(first);
 });
 
 for (const path of ["/", "/background", "/somewhere-else"]) {

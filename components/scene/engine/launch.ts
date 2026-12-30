@@ -75,7 +75,7 @@ export function launchSite(back: Sprite[], front: Sprite[], s: Site): Vec4 {
   }
 
   const shoreW = size * 9;
-  back.push(standing("shore", [x, y - shoreW * (10 / 2048)], shoreW, shoreW * (160 / 2048), 0.5, { trim: SHORE_TRIM, alpha: 0.72 }));
+  back.push(standing("shore", [x, y - shoreW * (10 / 2048)], shoreW, shoreW * (160 / 2048), 0.5, { trim: SHORE_TRIM, alpha: 0.9 }));
   // Distance haze softens the shoreline.
   glows.push(glow([x, y + size * 0.04], [size * 7, size * 0.4], [0.8, 0.6, 0.6], 0.1));
 

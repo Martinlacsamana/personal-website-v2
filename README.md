@@ -97,7 +97,7 @@ Add `{ title, date: "2027-03-14", href, kind: "Essay" }` to `content/writing.ts`
 
 ### Images
 
-Put files in `public/images/`. Use `kind: "screenshot"` for interface captures, which sit inset on a lit stage, or `kind: "artwork"` for full-bleed pictures. Experience images share the highlights' muted grade and brighten on hover. `focus` takes a CSS `object-position` such as `"50% 20%"`.
+Put files in `public/images/`. Use `kind: "screenshot"` for interface captures, which sit inset on a lit stage, or `kind: "artwork"` for full-bleed pictures. Experience images share the highlights' muted grade and brighten on hover. There, square and tall pictures also sit whole on the stage. `focus` takes a CSS `object-position` such as `"50% 20%"`.
 
 ### Change the current role
 

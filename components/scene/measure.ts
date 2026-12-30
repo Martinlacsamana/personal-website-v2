@@ -44,6 +44,24 @@ function blocks(height: number): Band[] {
   return runs;
 }
 
+/** The closing band, trimmed clear of any footer text that overlaps it from above or below. */
+function landing(el: HTMLElement): Band & { hold: number } {
+  const b = band(el), foot = el.closest("footer");
+  if (!foot) return { ...b, hold: 0 };
+  const mid = (b.top + b.bottom) / 2;
+  // The band rides inside a stage that may hold still for a while.
+  const stage = el.parentElement && el.parentElement !== foot ? el.parentElement : el;
+  const hold = Math.max(0, band(foot).bottom - band(stage).bottom);
+  for (const t of foot.querySelectorAll("h1, h2, h3, p, a, button, li")) {
+    if (!visible(t)) continue;
+    const r = band(t);
+    if (r.bottom <= r.top) continue;
+    if ((r.top + r.bottom) / 2 < mid) b.top = Math.max(b.top, r.bottom);
+    else b.bottom = Math.min(b.bottom, r.top);
+  }
+  return { ...b, hold };
+}
+
 export function measure(width: number, height: number, text = false): Layout {
   const maxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight);
   const beats: [number, number][] = [];
@@ -110,10 +128,8 @@ export function measure(width: number, height: number, text = false): Layout {
     const pinned = el.dataset.gap === "pinned";
     const mid = (b.top + b.bottom) / 2 - height / 2;
     const caption = pinned ? (el.parentElement?.querySelector<HTMLElement>("[data-caption]")?.getBoundingClientRect().height ?? 0) : 0;
-    const end = el.dataset.gap === "end";
-    // The closing band rides inside a stage that may hold still for a while.
-    const hold = end ? Math.max(0, band(el.closest("footer") ?? el).bottom - b.bottom) : 0;
-    return { ...b, pinned, caption, hold, at: end ? 1 : progressAt(layout, mid) };
+    if (el.dataset.gap === "end") return { ...landing(el), pinned, caption, at: 1 };
+    return { ...b, pinned, caption, hold: 0, at: progressAt(layout, mid) };
   });
   return layout;
 }

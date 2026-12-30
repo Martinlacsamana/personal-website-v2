@@ -68,10 +68,19 @@ function Company({ job }: { job: Job }) {
   );
 }
 
-/** Screenshots stay whole on a shared stage. The link repeats the one in the heading for pointer users. */
+const STAGE = 16 / 10;
+
+/** Screenshots, and pictures too far from the stage's shape to crop well, stay whole on it. */
+function whole(image: WorkImage) {
+  const ratio = image.width / image.height;
+  return image.kind === "screenshot" || ratio < STAGE * 0.8 || ratio > STAGE * 1.25;
+}
+
+/** The link repeats the one in the heading for pointer users. */
 function Picture({ image, href }: { image?: WorkImage; href?: string }) {
   return (
-    <div className="path-picture" data-kind={image?.kind ?? "cover"} style={image && ({ "--ratio": (image.width / image.height).toFixed(3) } as CSSProperties)}>
+    <div className="path-picture" data-kind={image?.kind ?? "cover"} data-whole={(image && whole(image)) || undefined}
+      style={image && ({ "--ratio": (image.width / image.height).toFixed(3) } as CSSProperties)}>
       {image ? (
         <span className="path-art">
           <Image src={image.src} alt={image.alt} fill sizes="(min-width: 1100px) 32vw, (min-width: 768px) 46vw, 100vw" quality={85}

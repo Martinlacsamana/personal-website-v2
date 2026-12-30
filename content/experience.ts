@@ -48,7 +48,7 @@ export const experience: Experience[] = [
       "At the forefront of the NFT boom, I led a community of over 5,000 NFT holders, deeply immersed in blockchain technology and Web3 innovations. By streamlining communication between cross-functional teams, we achieved over $9 million in secondary sales. Through an auction involving our art and passionate collectors, we raised over $70,000 (including smaller initiatives) to provide 85,000+ meals to those in need globally.",
       "This client-facing role introduced me to the transformative power of technology and inspired my journey into using it to hopefully create a positive impact in everyday life.",
     ],
-    image: { src: "/images/superlative-auction.webp", alt: "Illustrated ape in a patterned cap from Superlative Secret Society’s 2021 charity auction for ShareTheMeal", width: 1000, height: 1000, kind: "artwork", focus: "50% 40%" },
+    image: { src: "/images/superlative-auction.webp", alt: "Illustrated ape in a patterned cap from Superlative Secret Society’s 2021 charity auction for ShareTheMeal", width: 1000, height: 1000, kind: "artwork" },
     href: "https://opensea.io/collection/superlativesecretsociety",
   },
   {

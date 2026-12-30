@@ -125,32 +125,32 @@ export function ExperienceStage({ stops }: { stops: Stop[] }) {
       <ScrollCue from={0} to={0.35} settle={1.4} />
       {stops.map((s) => <span key={s.id} id={s.id} className="absolute top-0" />)}
       {many && (
-        <div ref={rail} className="path-rail">
-          <div role="tablist" aria-label="Roles" className="path" style={{ "--n": count, "--at": active / last } as CSSProperties} onKeyDown={onKey}>
-            <span className="path-line" aria-hidden="true">
-              <svg viewBox="0 0 1200 100" preserveAspectRatio="none"><path d={CURVE} /></svg>
-              <span className="path-flown"><svg viewBox="0 0 1200 100" preserveAspectRatio="none"><path d={CURVE} /></svg></span>
-            </span>
-            {stops.map((s, i) => (
-              <button key={s.id} type="button" role="tab" id={`${s.id}-tab`} aria-selected={i === active} aria-controls={`${s.id}-panel`}
-                tabIndex={i === active ? 0 : -1} data-flown={i <= active || undefined} className="path-stop"
-                style={{ "--y": drop(i / last).toFixed(4) } as CSSProperties} onClick={() => select(i)}>
-                <span className="path-dot" aria-hidden="true" />
-                <span className="label path-year">{s.current ? "Now" : s.year}</span>
-                <span className="path-name">{s.company}</span>
-              </button>
-            ))}
+        <div className="path-nav">
+          <div ref={rail} className="path-rail">
+            <div role="tablist" aria-label="Roles" className="path" style={{ "--n": count, "--at": active / last } as CSSProperties} onKeyDown={onKey}>
+              <span className="path-line" aria-hidden="true">
+                <svg viewBox="0 0 1200 100" preserveAspectRatio="none"><path d={CURVE} /></svg>
+                <span className="path-flown"><svg viewBox="0 0 1200 100" preserveAspectRatio="none"><path d={CURVE} /></svg></span>
+              </span>
+              {stops.map((s, i) => (
+                <button key={s.id} type="button" role="tab" id={`${s.id}-tab`} aria-selected={i === active} aria-controls={`${s.id}-panel`}
+                  tabIndex={i === active ? 0 : -1} data-flown={i <= active || undefined} className="path-stop"
+                  style={{ "--y": drop(i / last).toFixed(4) } as CSSProperties} onClick={() => select(i)}>
+                  <span className="path-dot" aria-hidden="true" />
+                  <span className="label path-year">{s.current ? "Now" : s.year}</span>
+                  <span className="path-name">{s.company}</span>
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-      )}
-      {many && (
-        <div className="path-steps">
-          <p className="label tabular-nums" aria-live="polite">
-            <span className="text-ink">{two(active + 1)}</span> / {two(count)}<span className="sr-only">, {stops[active].company}</span>
-          </p>
-          <div className="flex gap-1.5">
-            <button type="button" className="control path-step" aria-label="Earlier role" aria-disabled={active === 0} onClick={() => select(active - 1)}><Icon name="right" className="rotate-180" /></button>
-            <button type="button" className="control path-step" aria-label="Later role" aria-disabled={active === count - 1} onClick={() => select(active + 1)}><Icon name="right" /></button>
+          <div className="path-steps">
+            <p className="label tabular-nums" aria-live="polite">
+              <span className="text-ink">{two(active + 1)}</span> / {two(count)}<span className="sr-only">, {stops[active].company}</span>
+            </p>
+            <div className="flex gap-1.5">
+              <button type="button" className="control path-step" aria-label="Earlier role" aria-disabled={active === 0} onClick={() => select(active - 1)}><Icon name="right" className="rotate-180" /></button>
+              <button type="button" className="control path-step" aria-label="Later role" aria-disabled={active === count - 1} onClick={() => select(active + 1)}><Icon name="right" /></button>
+            </div>
           </div>
         </div>
       )}

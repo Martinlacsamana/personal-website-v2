@@ -65,6 +65,15 @@ const float PI = 3.14159265;
 float sat(float x) { return clamp(x, 0.0, 1.0); }
 float sq(float x) { return x * x; }
 float lum(vec3 c) { return dot(c, vec3(0.3, 0.6, 0.1)); }
+float ease(float a, float b, float x) { float t = sat((x - a) / (b - a)); return t * t * (3.0 - 2.0 * t); }
+// The ship's hull radius and the half-angle its tiles cover, as authored in scripts/vehicle.
+float hullRadius(float y) {
+  float t = sat((y - 0.85) / 0.15);
+  return 0.038 * pow(max(1.0 - t * t, 0.0), 0.62) * (1.0 - 0.12 * t);
+}
+float shieldEdge(float y) {
+  return 1.52 + 0.2 * ease(0.75, 0.735, y) + 0.22 * ease(0.855, 0.875, y) + 1.9 * pow(ease(0.955, 0.992, y), 1.5);
+}
 vec3 lin(vec3 c) { return c * c * (0.8 + 0.2 * c); }
 
 // The launch sky, wrapped around the vehicle.
@@ -190,9 +199,40 @@ void main() {
   tn.xy *= uMat.x;
   float ao = orm.r, rough = clamp(orm.g, 0.12, 1.0), metal = orm.b;
   vec3 g = normalize(vNormal);
-  vec3 n = perturb(g, tn);
   vec3 v = normalize(vec3(0.0, 0.0, uMat.y) - vP);
   float y = vLocal.y;
+  float px = length(fwidth(vLocal));
+
+  // Redraw the stepped edge of the baked tiles as one clean, antialiased line.
+  float wear = 0.0;
+  if (uState.y > 0.0 && y > 0.6) {
+    float r = hullRadius(y), ang = abs(atan(vLocal.x, vLocal.z));
+    float onHull = 1.0 - smoothstep(0.0008, 0.0016, abs(length(vLocal.xz) - r));
+    float d = (ang - shieldEdge(y)) * r;
+    float band = onHull * (1.0 - smoothstep(0.0035, 0.0055, abs(d)));
+    if (band > 0.0) {
+      float w = max(px * 0.75, 0.0002);
+      float tiled = 1.0 - smoothstep(-w, w, d);
+      // Keep the baked detail where it already agrees with the clean edge.
+      float wrong = band * sat(abs(tiled - (1.0 - metal)) * 1.5);
+      vec3 steel = mix(vec3(0.5, 0.45, 0.41), vec3(0.6), smoothstep(0.0, 0.005, d));
+      base = mix(base, mix(steel, vec3(0.038, 0.037, 0.036), tiled), wrong);
+      rough = mix(rough, mix(0.33, 0.62, tiled), wrong);
+      metal = mix(metal, 1.0 - tiled, wrong);
+      ao = mix(ao, 1.0, wrong);
+      tn = normalize(mix(tn, vec3(0.0, 0.0, 1.0), band * (1.0 - smoothstep(0.0015, 0.004, abs(d)))));
+    }
+  }
+  // Each welded ring of steel weathers a little differently.
+  {
+    float turn = atan(vLocal.x, vLocal.z) / (2.0 * PI);
+    float ring = fract(sin(floor(y / 0.015) * 12.9898) * 43758.5453) - 0.5;
+    wear = textureLod(uNoise, vec2(turn * 4.0, y * 3.0), 0.0).b - 0.5;
+    float k = metal * (1.0 - smoothstep(0.002, 0.006, px));
+    rough = clamp(rough + (ring * 0.06 + wear * 0.1) * k, 0.12, 1.0);
+    wear = (ring * 0.5 + wear * 1.5) * k;
+  }
+  vec3 n = perturb(g, tn);
 
   // Frost over the booster's tanks before and just after launch.
   if (uState.x > 0.0 && y < 0.55) {
@@ -254,9 +294,11 @@ void main() {
     float l = lum(col);
     // Cool skylight from above and a little bounce off the lit Earth keep the form readable.
     float fill = 0.5 + 0.5 * dot(n, normalize(vec3(-0.3, 0.6, 0.75)));
-    vec3 shade = vec3(0.6, 0.66, 0.9) * (l * 0.3 + (0.012 + 0.03 * fill * fill) * (0.35 + lum(base)) * ao);
+    // Steel mirrors a soft band of sky; tiles stay matte.
+    float sheen = metal * exp(-sq((dot(r, uSide) * sign(uSide.y + 1e-3) - 0.55) / (0.12 + rough * 0.4)));
+    vec3 shade = vec3(0.6, 0.66, 0.9) * (l * 0.3 + ((0.008 + 0.022 * fill * fill) * (0.35 + lum(base)) + sheen * 0.05) * ao * (1.0 + wear * 0.6));
     shade += vec3(0.5, 0.3, 0.2) * 0.05 * sat(0.3 - n.y) * ao;
-    vec3 sunlit = vec3(1.6, 0.75, 0.32) * (l * 1.6 + 0.25 * (0.3 + lum(base)) * ao) * (0.45 + 1.1 * nearSun);
+    vec3 sunlit = vec3(1.6, 0.75, 0.32) * (l * 1.6 + 0.25 * (0.3 + lum(base)) * ao * (1.0 + wear * 0.5)) * (0.45 + 1.1 * nearSun);
     vec3 graded = mix(shade, sunlit, under * (0.35 + 0.65 * under));
     graded += vec3(1.4, 0.75, 0.4) * edge * under * (0.6 + 1.6 * nearSun);
     graded += vec3(0.10, 0.14, 0.28) * edge * (1.0 - under) * 0.8;

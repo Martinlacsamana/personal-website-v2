@@ -20,6 +20,9 @@ function Em({ em, text }: { em: Emphasis; text: string }) {
   }
 }
 
+/** Binds each em dash to the word before it, so no line starts with one. */
+export const bindDashes = (text: string) => text.replace(/ —/g, "\u00a0—");
+
 export function Rich({ text }: { text: RichText }) {
-  return text.map((part, i) => (typeof part === "string" ? part : <Em key={i} {...part} />));
+  return text.map((part, i) => (typeof part === "string" ? bindDashes(part) : <Em key={i} em={part.em} text={bindDashes(part.text)} />));
 }

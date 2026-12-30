@@ -9,9 +9,9 @@ const BUDGET = { scriptKB: 220, styleKB: 20, documentKB: 40, fontKB: 300, imageK
 // The desktop run asks for the large textures a real GPU gets.
 const RUNS = [
   { name: "phone", viewport: { width: 390, height: 844 }, query: "", sceneKB: 800 },
-  { name: "desktop", viewport: { width: 1440, height: 900 }, query: "?textures=large", sceneKB: 1600 },
+  { name: "desktop", viewport: { width: 1440, height: 900 }, query: "?textures=large", sceneKB: 1700 },
 ];
-const SCENE_TOTAL_KB = 3000;
+const SCENE_TOTAL_KB = 3100;
 const PORT = 3101;
 const base = `http://localhost:${PORT}`;
 

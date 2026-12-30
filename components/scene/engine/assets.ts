@@ -3,7 +3,7 @@ import { parseModel } from "./model";
 import type { Renderer, TextureName } from "./renderer";
 
 /** Bump when files in public/scene change, since browsers cache them. */
-const ASSET_VERSION = 9;
+const ASSET_VERSION = 10;
 
 const NEEDS: Record<ShotName, TextureName[]> = {
   flight: ["dusk", "smoke", "flame", "clouds", "burst", "trail", "tower", "shore", "glints", "galaxy"],
