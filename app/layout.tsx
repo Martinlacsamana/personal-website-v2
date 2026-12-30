@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import Head from "next/head";
 import "./globals.css";
-import Navbar from "@/components/Navbar/Navbar";
-import Footer from "@/components/Footer";
-import CursorGlow from "@/components/CursorGlow";
+import Navbar from "@/components/layout/Navbar";
+import Footer from "@/components/layout/Footer";
+import CursorGlow from "@/components/layout/CursorGlow";
 
 
 const inter = Inter({ subsets: ["latin"] });
@@ -36,14 +35,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <Head>
-          <link 
-            rel="icon" 
-            href="https://personal-website-company-images.s3.us-west-1.amazonaws.com/MartinAvatarICON.png" 
-            sizes="any" // Allow any size to prevent stretching
-          />
-      </Head>
+    <html lang="en" data-scroll-behavior="smooth">
       <body className={inter.className}>
         <CursorGlow />
         <Navbar />

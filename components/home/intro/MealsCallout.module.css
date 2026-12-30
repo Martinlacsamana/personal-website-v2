@@ -1,0 +1,19 @@
+.watermark {
+  font-size: 350px;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-surface-raised);
+  opacity: 0.2;
+  text-shadow:
+    -2px -1px 0 color-mix(in srgb, var(--color-foreground) 40%, transparent),
+    2px -1px 0 color-mix(in srgb, var(--color-foreground) 60%, transparent),
+    -1px 1px 0 color-mix(in srgb, var(--color-foreground) 30%, transparent),
+    1px 1px 0 color-mix(in srgb, var(--color-foreground) 30%, transparent);
+  mask-image: linear-gradient(to bottom, var(--color-foreground) 50%, transparent 75%);
+}
+
+@media (min-width: 48rem) {
+  .watermark {
+    font-size: 450px;
+  }
+}

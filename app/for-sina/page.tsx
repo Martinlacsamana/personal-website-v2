@@ -1,9 +1,7 @@
-import React from "react";
-
 export default function ForSina() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-black px-6 py-24">
-      <div className="max-w-3xl text-left text-white leading-relaxed">
+    <div className="flex min-h-screen items-center justify-center bg-background px-6 py-24">
+      <div className="max-w-3xl text-foreground leading-relaxed">
         <p>Sina,</p>
         <br />
         <p>

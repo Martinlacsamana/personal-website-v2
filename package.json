@@ -4,42 +4,41 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build --webpack",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
+    "typecheck": "tsc --noEmit",
+    "build:e2e": "node e2e/support/build.cjs",
+    "test:e2e": "playwright test",
+    "test:docker": "bash e2e/support/docker.sh",
+    "test:perf": "node e2e/perf/check.mjs"
   },
   "dependencies": {
-    "@radix-ui/react-slot": "^1.1.2",
-    "@react-three/drei": "^9.97.0",
-    "@react-three/fiber": "^8.15.16",
-    "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "framer-motion": "^11.18.2",
     "lucide-react": "^0.408.0",
-    "motion": "^12.4.2",
-    "next": "^14.1.4",
-    "react": "^18",
-    "react-dom": "^18",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "react-use-measure": "^2.1.1",
-    "scrollreveal": "^4.0.9",
-    "styled-components": "^6.1.15",
-    "tailwind-merge": "^3.1.0",
-    "tailwindcss-animate": "^1.0.7",
-    "three": "^0.173.0",
-    "three-globe": "^2.41.12"
+    "scrollreveal": "^4.0.9"
   },
   "devDependencies": {
-    "@types/node": "^20",
-    "@types/react": "^18",
-    "@types/react-dom": "^18",
-    "@types/react-slick": "^0.23.13",
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/node": "^4.3.5",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@types/scrollreveal": "^0.0.11",
-    "autoprefixer": "^10.0.1",
-    "daisyui": "^4.12.2",
-    "eslint": "^8",
-    "eslint-config-next": "14.1.4",
+    "daisyui": "^5.8.3",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
     "postcss": "^8",
-    "tailwindcss": "^3.3.0",
-    "typescript": "^5"
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

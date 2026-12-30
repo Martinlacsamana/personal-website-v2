@@ -1,0 +1,55 @@
+.glow {
+  position: absolute;
+  width: 1845px;
+  height: 1200px;
+  background: radial-gradient(50% 50% at 50% 50%, var(--glow-core) 0%, var(--glow-edge) 100%);
+  opacity: 0.8;
+}
+
+.cyan {
+  --glow-core: color-mix(in srgb, var(--color-brand-cyan) 28%, transparent);
+  --glow-edge: color-mix(in srgb, var(--color-brand-cyan) 0%, transparent);
+}
+
+.pink {
+  --glow-core: color-mix(in srgb, var(--color-brand-pink) 28%, transparent);
+  --glow-edge: color-mix(in srgb, var(--color-brand-pink) 0%, transparent);
+  opacity: 0.7;
+}
+
+.purple {
+  --glow-core: color-mix(in srgb, var(--color-brand-purple) 28%, transparent);
+  --glow-edge: color-mix(in srgb, var(--color-brand-purple) 0%, transparent);
+}
+
+.hero .cyan {
+  top: 200px;
+  left: -300px;
+}
+
+.hero .pink {
+  top: 300px;
+  left: 1000px;
+}
+
+.hero .purple {
+  top: -200px;
+  left: 500px;
+}
+
+.showcase .cyan {
+  top: 0;
+  left: -500px;
+  height: 1000px;
+}
+
+.showcase .pink {
+  top: 100px;
+  left: 800px;
+  height: 1000px;
+}
+
+.showcase .purple {
+  top: -300px;
+  left: 500px;
+}

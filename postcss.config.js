@@ -1,6 +1,6 @@
 module.exports = {
   plugins: {
-    tailwindcss: {},
-    autoprefixer: {},
+    "@tailwindcss/postcss": { optimize: false },
+    [require.resolve("./styles/tailwind-compat.cjs")]: {},
   },
 };
