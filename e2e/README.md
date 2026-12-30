@@ -1,0 +1,93 @@
+# Baseline test suite
+
+End-to-end tests and visual baselines that lock the site's look and behavior. Everything runs against a production build.
+
+## Commands
+
+```bash
+npm ci
+npx playwright install chromium   # only for runs outside Docker
+npm run test:e2e                  # all specs on the host
+npm run test:docker               # all specs in the pinned Playwright image
+```
+
+Extra arguments go to Playwright, for example `npm run test:e2e -- e2e/home --project=desktop`.
+
+| Variable | Effect |
+| --- | --- |
+| `E2E_BASE_URL=http://localhost:3100` | Test an already running server (host runs only). |
+| `E2E_SKIP_BUILD=1` | Reuse the existing `.next` build. |
+| `UPDATE_BASELINE=1` | Write missing baselines. Without it a missing baseline fails. |
+
+`npm run build:e2e` makes the production build the suite uses. It pins the date so the prerendered footer year matches the test clock.
+
+Capture baselines only through `npm run test:docker`. Host captures can differ slightly from CI.
+
+## Layout
+
+```
+e2e/
+  ROUTES.md            index of routes and area maps
+  support/             shared harness, network stubs, image fixtures
+  baseline/<area>/<project>/<name>.webp
+  <area>/map.md
+  <area>/*.e2e.spec.ts
+  <area>/*.visual.spec.ts
+  <area>/*.motion.spec.ts
+```
+
+Every spec runs in three projects: `mobile` 390x844, `tablet` 820x1180, `desktop` 1440x900. All three use a mouse pointer, so hover works everywhere. Skip a project with `test.skip(({ viewport }) => viewport!.width < 768, 'desktop only')`.
+
+## Harness
+
+Import from `../support/harness`.
+
+- `test`, `expect`: Playwright with a controlled clock (2026-07-01), seeded `Math.random`, and stubbed external network. Known external images come from `support/fixtures/`, unknown ones get a generated placeholder, and external links open a stub page.
+- `settle(page)`: waits for fonts and images and plays entrance animations to the end. The first call on a page scrolls through it to trigger scroll reveals and then restores the scroll position. Later calls stay in place.
+- `snap(page, name, target?)`: compares the full page, or one locator, with the baseline. Calls `settle` if needed and lets in-flight transitions finish. Names must be unique within an area.
+- `snapAt(page, name, ms, target?)`: compares the viewport, or one locator, `ms` milliseconds after the time origin.
+- `markTime(page)`: resets that origin to now.
+- `advance(page, ms)`: moves the clock forward without capturing.
+
+### Clock modes
+
+`*.e2e.spec.ts` files run in `live` mode: the date is fixed and timers run normally. Call `settle(page)` to skip the 12 second typewriter intro.
+
+`*.visual.spec.ts` and `*.motion.spec.ts` files run in `frozen` mode: timers, animation frames, CSS animations, transitions and Web Animations move only when the harness advances them, and smooth scrolling is instant. `page.goto` waits until the page has hydrated. Override with `test.use({ clockMode: 'frozen' })`.
+
+In frozen mode, client-side navigation and other timer-driven reactions may need `advance(page, 500)` before they happen.
+
+### Visual states
+
+```ts
+test('links menu', async ({ page }) => {
+  await page.goto('/');
+  await settle(page); // before interacting, so the scroll sweep doesn't undo it
+  await page.getByText('Links').hover();
+  await snap(page, 'links-menu', page.getByRole('navigation'));
+});
+```
+
+### Motion frames
+
+The origin for `snapAt` is page load, the end of the last `settle` or `snap`, or the last `markTime`. Use increasing `ms` values from one origin.
+
+```ts
+test('intro', async ({ page }) => {
+  await page.goto('/background');
+  await snapAt(page, 'intro-400', 400);
+  await snapAt(page, 'intro-800', 800);
+});
+
+test('hover transition', async ({ page }) => {
+  await page.goto('/');
+  await settle(page);
+  await markTime(page);
+  await page.getByText('84,000 meals').hover();
+  await snapAt(page, 'meals-hover-150', 150);
+});
+```
+
+## Tolerance
+
+Defined once in `support/constants.ts`: per-pixel `threshold` 0.1 and at most 200 differing pixels per capture.
