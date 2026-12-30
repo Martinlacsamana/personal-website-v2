@@ -1,28 +1,21 @@
 "use client"
 import React from "react"
 import { motion } from "framer-motion"
+import GlowPhoto from "./GlowPhoto"
 import { reveal } from "./reveal"
 import Section from "./Section"
-import Image from "next/image"
 
 const ChildhoodPhoto = () => {
   return (
     <Section className="py-24">
         <div className="flex flex-col items-center space-y-12">
-          <motion.div
+          <GlowPhoto
             {...reveal({ scale: 0.96, duration: 0.8, margin: "-80px" })}
-            className="relative w-full max-w-2xl aspect-video group"
-          >
-            <div className="absolute -inset-1 rounded-2xl bg-gradient-to-br from-cyan-500/25 via-transparent to-fuchsia-500/25 blur-md opacity-50 group-hover:opacity-75 transition-opacity duration-500" />
-            <div className="relative w-full h-full rounded-2xl overflow-hidden border border-foreground/10">
-              <Image
-                src="https://personal-website-company-images.s3.us-west-1.amazonaws.com/Background.png"
-                alt="Watching my brothers"
-                fill
-                className="object-cover"
-              />
-            </div>
-          </motion.div>
+            src="https://personal-website-company-images.s3.us-west-1.amazonaws.com/Background.png"
+            alt="Watching my brothers"
+            className="aspect-video w-full max-w-2xl"
+            glowClassName="from-cyan-500/25 via-transparent to-fuchsia-500/25 opacity-50 group-hover:opacity-75"
+          />
 
           <motion.div
             {...reveal({ y: 20, duration: 0.7, delay: 0.15, margin: "-40px" })}
