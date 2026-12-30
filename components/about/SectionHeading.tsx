@@ -21,7 +21,10 @@ export default function SectionHeading({
     <motion.h2 {...motionProps} className="text-2xl font-light tracking-tight md:text-4xl">
       <span className="text-foreground">{children}</span>
       <span
-        className={cn("bg-gradient-to-r bg-clip-text font-semibold text-transparent", accentClassName)}
+        className={cn(
+          "bg-gradient-to-r bg-clip-text font-semibold text-transparent",
+          accentClassName,
+        )}
       >
         {accent}
       </span>

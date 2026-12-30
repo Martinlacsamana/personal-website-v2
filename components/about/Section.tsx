@@ -13,7 +13,10 @@ export default function Section({ id, className, contentClassName, children }: S
   return (
     <div
       id={id}
-      className={cn("flex w-full flex-col items-center justify-center bg-background px-4", className)}
+      className={cn(
+        "flex w-full flex-col items-center justify-center bg-background px-4",
+        className,
+      )}
     >
       <div className={cn("mx-auto w-full max-w-4xl", contentClassName)}>{children}</div>
     </div>

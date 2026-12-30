@@ -11,7 +11,13 @@ type GlowPhotoProps = MotionProps & {
   glowClassName: string;
 };
 
-export default function GlowPhoto({ src, alt, className, glowClassName, ...motionProps }: GlowPhotoProps) {
+export default function GlowPhoto({
+  src,
+  alt,
+  className,
+  glowClassName,
+  ...motionProps
+}: GlowPhotoProps) {
   return (
     <motion.div {...motionProps} className={cn("group relative", className)}>
       <div
