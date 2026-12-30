@@ -1,22 +1,22 @@
 import React from "react"
 import Image from "next/image"
 
-interface Props {
-    hook: string,
-    position: string,
-    year: string,
-    children: React.ReactNode,
-    image?: string,
-    textLeft: boolean
-    link?: string
-}
+import type { Experience } from "./content"
 
-const ExperienceCard = ({hook, position, year, children, textLeft, image, link}: Props) => {
+const ExperienceCard = ({ experience }: { experience: Experience }) => {
+    const { title, company, years, paragraphs, image, imageSide, link, hoverLabel } = experience
+    const textLeft = imageSide === "right"
+    const children = (
+        <div className="space-y-6 text-xs opacity-60">
+            {paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+        </div>
+    );
+
     const textContent = (
         <div className="flex-1 space-y-6 max-w-xl">
-            <h2 className="w-3/4 text-4xl font-normal text-white">{hook}</h2>
+            <h2 className="w-3/4 text-4xl font-normal text-white">{title}</h2>
             <h1 className="text-lg text-white font-semibold opacity-100">
-                {position} <span className="mx-2">·</span> <span className="italic font-light text-md">{year}</span>
+                {company} <span className="mx-2">·</span> <span className="italic font-light text-md">{years}</span>
             </h1>
             <div className="w-3/4 text-white text-sm ">
                 {children}
@@ -42,11 +42,10 @@ const ExperienceCard = ({hook, position, year, children, textLeft, image, link}:
                 <span className="text-white text-md opacity-0 group-hover:opacity-100 
                                  transition-opacity duration-300 px-4 py-2 bg-purple-800 rounded-lg 
                                  transform scale-0 group-hover:scale-100 transition-transform">
-                    {position === "Elavize" ? "Under Construction" : 
-                     link ? "Visit Website" : ""}
+                    {hoverLabel}
                 </span>
             </div>
-            {link && position !== "Elavize" && (
+            {link && (
                 <a href={link} 
                    target="_blank" 
                    rel="noopener noreferrer" 

@@ -1,22 +1,21 @@
 import React from "react"
 import Image from "next/image"
 
-interface Props {
-    hook: string,
-    position: string,
-    year: string,
-    children: React.ReactNode,
-    image?: string,
-    textLeft: boolean
-    link?: string
-}
+import type { Experience } from "./content"
 
-const ExperienceCardMobile = ({hook, position, year, children, image, link}: Props) => {
+const ExperienceCardMobile = ({ experience }: { experience: Experience }) => {
+    const { title, company, years, paragraphs, image, link, hoverLabel } = experience
+    const children = (
+        <div className="space-y-6 text-xs opacity-60">
+            {paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+        </div>
+    );
+
     const textHeader = (
         <div className="flex-1 space-y-6 max-w-xl text-center">
-            <h2 className="w-full text-4xl font-normal text-white">{hook}</h2>
+            <h2 className="w-full text-4xl font-normal text-white">{title}</h2>
             <h1 className="text-lg text-white font-semibold opacity-100">
-                {position} <span className="mx-2">·</span> <span className="italic font-light text-md">{year}</span>
+                {company} <span className="mx-2">·</span> <span className="italic font-light text-md">{years}</span>
             </h1>
         </div>
     );
@@ -40,11 +39,10 @@ const ExperienceCardMobile = ({hook, position, year, children, image, link}: Pro
                 <span className="text-white text-md opacity-0 group-hover:opacity-100 
                                  transition-opacity duration-300 px-4 py-2 bg-purple-800 rounded-lg 
                                  transform scale-0 group-hover:scale-100 transition-transform">
-                    {position === "Elavize" ? "Under Construction" : 
-                     link ? "Visit Website" : ""}
+                    {hoverLabel}
                 </span>
             </div>
-            {link && position !== "Elavize" && (
+            {link && (
                 <a href={link} 
                    target="_blank" 
                    rel="noopener noreferrer" 
