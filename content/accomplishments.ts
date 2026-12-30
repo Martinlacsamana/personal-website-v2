@@ -127,7 +127,7 @@ export const accomplishments: Accomplishment[] = [
         text: "With Superlative Secret Society, we raised over $70,000 through an art auction and smaller initiatives.",
         image: { src: "/images/superlative.webp", alt: "Colorful illustration of characters from the Superlative Secret Society collection", width: 1400, height: 788, kind: "artwork", credit: "Superlative Secret Society" },
         link: { label: "See the post", href: "https://x.com/ShareTheMealorg/status/1494246111938326529" },
-        more: { images: [{ src: "/images/highlights/meals-post.webp", alt: "ShareTheMeal post thanking Superlative Secret Society for 85", width: 900, height: 365, kind: "screenshot", focus: "000+ meals shared", credit: ", ShareTheMeal, UN World Food Programme, February 2022" }] },
+        more: { images: [{ src: "/images/highlights/meals-post.webp", alt: "ShareTheMeal post thanking Superlative Secret Society for 85,000+ meals shared", width: 900, height: 365, kind: "screenshot", credit: "ShareTheMeal, UN World Food Programme, February 2022" }] },
       },
       {
         title: "Shaq Gives Back",
@@ -140,7 +140,7 @@ export const accomplishments: Accomplishment[] = [
         title: "Leading a community through the NFT boom",
         stats: [{ value: "5,000+", label: "NFT holders" }],
         text: "Together we reached over $9 million in secondary sales.",
-        more: { images: [{ src: "/images/highlights/holders-post.webp", alt: "Post celebrating 5", width: 900, height: 322, kind: "screenshot", focus: "555 unique holders", credit: ", My post on X, October 2021" }] },
+        more: { images: [{ src: "/images/highlights/holders-post.webp", alt: "Post celebrating 5,555 unique holders", width: 900, height: 322, kind: "screenshot", credit: "My post on X, October 2021" }] },
       },
     ],
   },

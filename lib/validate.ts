@@ -1,9 +1,10 @@
-import { accomplishments } from "@/content/accomplishments";
+import { accomplishments, type CardImage } from "@/content/accomplishments";
 import { experience } from "@/content/experience";
 import { writing } from "@/content/writing";
 import { rolesOf } from "./experience";
 import { youtubeId } from "./video";
 
+const POSITION = /^((\d+(\.\d+)?%|-?\d+(\.\d+)?(px|r?em)|left|right|top|bottom|center) ?){1,4}$/;
 const PERIOD = /^\d{4}(-(0[1-9]|1[0-2]))?$/;
 
 /** Fails the build with a readable message when a content file has a mistake. */
@@ -22,7 +23,14 @@ export function validateContent() {
   }
   for (const a of accomplishments) {
     if (!a.highlights.length) problems.push(`accomplishments.ts: "${a.id}" has no highlights`);
-    for (const h of a.highlights) if (h.video && !youtubeId(h.video.url)) problems.push(`accomplishments.ts: "${h.title}" needs a YouTube link for \`video\`; use \`link\` for other sites`);
+    for (const h of a.highlights) {
+      if (h.video && !youtubeId(h.video.url)) problems.push(`accomplishments.ts: "${h.title}" needs a YouTube link for \`video\`; use \`link\` for other sites`);
+      const images: (CardImage | undefined)[] = [h.image, h.image?.inset, ...(h.more?.images ?? [])];
+      for (const img of images) {
+        if (img?.focus !== undefined && !POSITION.test(img.focus)) problems.push(`accomplishments.ts: "${img.src}" has an invalid focus "${img.focus}" (use something like "50% 20%")`);
+        if (img?.credit && /^[\s,.;:]/.test(img.credit)) problems.push(`accomplishments.ts: "${img.src}" has a credit that starts with punctuation`);
+      }
+    }
   }
   for (const w of writing) if (Number.isNaN(Date.parse(w.date))) problems.push(`writing.ts: "${w.title}" has an invalid date "${w.date}"`);
   if (problems.length) throw new Error(`Content problems:\n${problems.join("\n")}`);
