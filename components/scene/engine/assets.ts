@@ -3,15 +3,15 @@ import { parseModel } from "./model";
 import type { Renderer, TextureName } from "./renderer";
 
 /** Bump when files in public/scene change, since browsers cache them. */
-const ASSET_VERSION = 6;
+const ASSET_VERSION = 7;
 
 const NEEDS: Record<ShotName, TextureName[]> = {
-  flight: ["dusk", "smoke", "clouds", "burst", "trail", "tower", "shore", "glints", "galaxy"],
+  flight: ["dusk", "smoke", "flame", "clouds", "burst", "trail", "tower", "shore", "glints", "galaxy"],
   night: ["galaxy"],
   lost: ["galaxy", "far-earth"],
 };
 /** What the opening launch needs. The rest of the flight's textures follow once it is up. */
-const LAUNCH: TextureName[] = ["dusk", "smoke", "trail", "tower", "shore", "glints"];
+const LAUNCH: TextureName[] = ["dusk", "smoke", "flame", "trail", "tower", "shore", "glints"];
 const GLOBE: Partial<Record<ShotName, string>> = { flight: "earth", night: "home" };
 const VEHICLE: ShotName[] = ["flight", "lost"];
 

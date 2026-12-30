@@ -107,9 +107,9 @@ export function launchSite(back: Sprite[], front: Sprite[], s: Site): Vec4 {
     const g = easeOut((age - dist * 1.1) / 3.5);
     if (g <= 0 || (low && !LOW_BILLOWS.includes(i))) return;
     const k = mix(0.25, 1, g) * swell;
-    const amp = size * (0.015 + depth * 0.04);
-    const at: Vec2 = [x + (fx - x) * k + Math.sin(time * 0.21 + i * 1.7) * amp, y + (fy - y) * k + Math.cos(time * 0.17 + i * 2.3) * amp * 0.6 + amp];
-    const breathe = 1 + Math.sin(time * 0.3 + i) * 0.025;
+    const amp = size * (0.03 + depth * 0.06);
+    const at: Vec2 = [x + (fx - x) * k + Math.sin(time * 0.3 + i * 1.7) * amp, y + (fy - y) * k + Math.cos(time * 0.17 + i * 2.3) * amp * 0.6 + amp];
+    const breathe = 1 + Math.sin(time * 0.4 + i) * 0.04;
     back.push({
       tex: "smoke", mode: Mode.smoke, at, size: [hw * 2 * W * k * breathe, hh * 2 * H * k * breathe],
       uv: [u - hw, ((v - hh) * 448) / 768, u + hw, ((v + hh) * 448) / 768],
@@ -122,17 +122,17 @@ export function launchSite(back: Sprite[], front: Sprite[], s: Site): Vec4 {
     const g = easeOut((age - delay) / 3);
     if (g <= 0 || (low && i % 2 === 0)) return;
     // Each puff cycles slowly outward and up, fading at both ends of its run.
-    const life = (time * (0.025 + depth * 0.015) + i * 0.29 + seed) % 1;
+    const life = (time * (0.05 + depth * 0.03) + i * 0.29 + seed) % 1;
     const dir = px < 0 ? -1 : 1;
     const fade = smooth(0, 0.25, life) * (1 - smooth(0.7, 1, life));
     const r = ps * size * mix(0.3, 1, g) * mix(0.85, 1.2, life) * swell;
-    const at: Vec2 = [x + (px * mix(0.2, 1, g) + dir * (life - 0.5) * 0.25) * size * swell, y + (py + life * 0.12) * size * mix(0.5, 1, g)];
+    const at: Vec2 = [x + (px * mix(0.2, 1, g) + dir * (life - 0.5) * 0.4) * size * swell, y + (py + life * 0.12) * size * mix(0.5, 1, g)];
     list.push({ tex: "smoke", mode: Mode.smoke, at, size: [r * 1.25, r], uv: puff(i + Math.round(seed * 10), dir < 0), trim: puffTrim(i + Math.round(seed * 10), dir < 0), angle: dir * (life - 0.5) * 0.5, params: [0, i * 0.21 + seed, dir * 0.004], alpha: clamp(g * 3) * fade * 0.75, color: tint });
   });
   roll(back, PUFFS, 0.1, [0.95, 0.92, 0.95]);
 
   const th = size * 1.4;
-  back.push(standing("tower", [x, y - size * 0.01], th * (490 / 1200), th, 0.27, { mode: Mode.lit, params: [0.9] }));
+  back.push(standing("tower", [x, y - size * 0.01], th * (490 / 1200), th, 0.27, { mode: Mode.lit, params: [1.3] }));
   const mast: Vec2 = [x + th * (490 / 1200) * 0.37, y + th * 0.99];
   back.push(glow(mast, size * 0.07, [1, 0.2, 0.1], 0.6 + 0.4 * Math.sin(time * 2)));
   back.push(glow([x + th * 0.12, y + th * 0.55], size * 0.05, [1, 0.8, 0.55], 0.8));

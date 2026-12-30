@@ -7,7 +7,7 @@ import { LAYER_FS, SPRITE_FS, SPRITE_VS } from "./shaders/sprite";
 import { createVehiclePass, type Body } from "./vehicle";
 
 export type TextureName =
-  | "dusk" | "smoke" | "clouds" | "burst" | "trail" | "tower" | "shore" | "glints"
+  | "dusk" | "smoke" | "clouds" | "flame" | "burst" | "trail" | "tower" | "shore" | "glints"
   | "galaxy" | "far-earth" | "day" | "night" | "snapshot" | "vehicle" | "soft";
 
 /** Everything behind the moving parts. Screen units are viewport heights, origin at center, y up. */
@@ -32,9 +32,11 @@ export type Backdrop = {
   kindled?: number;
   /** Wide, upright glows drawn in the backdrop pass, beneath every sprite. At most MAX_GLOWS. */
   glows?: Sprite[];
+  /** A sea of cloud over the backdrop: horizon y, width, height, opacity, and horizontal offset. */
+  deck?: { at: Vec4; x: number };
 };
 
-export const Mode = { plain: 0, glow: 1, cone: 2, exhaust: 3, smoke: 4, cloud: 5, mirror: 6, gas: 7, fleck: 8, lit: 9, flare: 10 } as const;
+export const Mode = { plain: 0, glow: 1, cone: 2, exhaust: 3, smoke: 4, cloud: 5, mirror: 6, gas: 7, fleck: 8, lit: 9, flare: 10, flame: 11 } as const;
 
 export type Sprite = {
   tex?: TextureName;
@@ -92,7 +94,7 @@ const STARS = 1800;
 const SOFT_SCALE = 0.5;
 /** Soft coverage, in screens, above which a run is worth drawing at reduced resolution. */
 const SOFT_MIN = 0.08;
-const isSoft = (s: Sprite) => s.mode === Mode.smoke || s.mode === Mode.cloud || s.mode === Mode.mirror || s.mode === Mode.exhaust || s.mode === Mode.gas || s.tex === "trail" || s.tex === "burst";
+const isSoft = (s: Sprite) => s.mode === Mode.smoke || s.mode === Mode.cloud || s.mode === Mode.mirror || s.mode === Mode.exhaust || s.mode === Mode.gas || s.mode === Mode.flame || s.tex === "trail" || s.tex === "burst";
 /** Wide glows may join a soft run beside them. */
 const joins = (s: Sprite) => s.mode === Mode.glow && Math.min(s.size[0], s.size[1]) > 0.04;
 const WHOLE: Vec4 = [0, 0, 1, 1];
@@ -111,7 +113,7 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
   const software = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gpu);
   gl.getExtension("KHR_parallel_shader_compile");
 
-  const skySamplers: [string, TextureName][] = [["uDusk", "dusk"], ["uDay", "day"], ["uNight", "night"], ["uGalaxy", "galaxy"]];
+  const skySamplers: [string, TextureName][] = [["uDusk", "dusk"], ["uDay", "day"], ["uNight", "night"], ["uGalaxy", "galaxy"], ["uClouds", "clouds"]];
   const sky = createProgram(gl, FULLSCREEN, SKY, skySamplers.map(([u]) => u));
   const stars = createProgram(gl, STAR_VS, STAR_FS);
   const sprite = createProgram(gl, SPRITE_VS, SPRITE_FS, ["uTex", "uNoise"]);
@@ -338,6 +340,8 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
       sky.set("uGlobe", ...b.globe);
       sky.set("uFire", ...b.fire, 0);
       sky.set("uGlare", ...b.glare);
+      sky.set("uDeck", ...(b.deck && textures.has("clouds") ? b.deck.at : [0, 1, 1, 0]));
+      sky.set("uDeckX", b.deck?.x ?? 0);
       let glows = 0;
       for (const g of b.glows ?? []) {
         const a = g.alpha ?? 1, col = g.color ?? [1, 1, 1];

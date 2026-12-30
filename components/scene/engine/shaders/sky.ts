@@ -18,6 +18,9 @@ uniform sampler2D uDusk;
 uniform sampler2D uDay;
 uniform sampler2D uNight;
 uniform sampler2D uGalaxy;
+uniform sampler2D uClouds;
+uniform vec4 uDeck;    // horizon y, width, height, opacity of the cloud sea
+uniform float uDeckX;  // horizontal offset of the cloud sea
 
 uniform vec4 uAir;     // dusk amount, compression, earth amount, atmosphere
 uniform vec4 uPlate;   // dusk left, width, height, drift
@@ -141,7 +144,7 @@ void main() {
   float aa = 1.2 / uRes.y;
   vec3 c = vec3(0.012, 0.016, 0.03);
 
-  if (uAir.x < 0.999) {
+  if (uAir.x < 0.999 && uDeck.w < 0.999) {
     vec3 above = c, below = c;
     if (h > -aa) {
       vec2 g = (p + uView.xy * 0.5) / vec2(2.4, 1.35);
@@ -172,7 +175,7 @@ void main() {
     }
   }
 
-  if (uAir.x > 0.001) {
+  if (uAir.x > 0.001 && uDeck.w < 0.999) {
     vec3 d = h > 0.0 ? duskSky(p, h) : duskSea(p, -h);
     // The upper sky and the sea thin out first; the band on the horizon lingers.
     float gone = 1.0 - uAir.x;
@@ -181,6 +184,20 @@ void main() {
     // As the air thins the sky deepens toward blue from the top down.
     d *= mix(vec3(1.0), vec3(0.6, 0.75, 1.1), gone * smoothstep(0.0, 0.3, h));
     c = c * (1.0 - a) + d * a;
+  }
+
+  if (uDeck.w > 0.0) {
+    // A sea of cloud seen from above. The plate's horizon sits 46% down its 720 of 1080 rows.
+    float v = 0.46 - (p.y - uDeck.x) / uDeck.z;
+    float u = 0.5 + (p.x - uDeckX) / uDeck.y;
+    // Nearer cloud slides past faster than the horizon.
+    float near = sat((v - 0.46) / 0.54);
+    u = 0.5 + (u - 0.5) * (1.0 - near * 0.08);
+    vec3 d = textureLod(uClouds, vec2(clamp(u, 0.002, 0.998), clamp(v, 0.004, 0.996) * (720.0 / 1080.0)), 0.0).rgb;
+    d *= exp(-max(-v, 0.0) * 3.0) * (1.0 - 0.6 * smoothstep(1.0, 1.5, v));
+    d = d * 1.05 + vec3(0.02, 0.02, 0.03);
+    // The deck arrives from below and sinks away last, so the sky opens above it.
+    c = mix(c, d, sat(uDeck.w * 1.6 - 0.6 * sat(p.y + 0.5)));
   }
 
   if (uFire.z > 0.0) {

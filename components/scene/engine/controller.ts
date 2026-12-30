@@ -3,7 +3,7 @@ import { LANE_MIN_WIDTH, PHASES, type ShotName } from "../phases";
 import { DEPART_SECONDS, flightProgress, sceneStore } from "../store";
 import { createAssets } from "./assets";
 import { direct } from "./director";
-import { clamp, smooth } from "./math";
+import { clamp, smooth, track } from "./math";
 import { createQuality } from "./quality";
 import { createRenderer, type Frame, type Renderer } from "./renderer";
 import type { Input, Stage } from "./shot";
@@ -83,6 +83,7 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
     const d = docked > 0 && dock?.isConnected ? dock.getBoundingClientRect() : null;
     return {
       aspect, covered, contentRight, scroll: y / h,
+      floor: layout.floors.length ? Y(track(layout.floors, y)) : undefined,
       blocks: layout.blocks.map((b) => ({ top: Y(b.top - y), bottom: Y(b.bottom - y) })),
       dock: d ? { at: [X(d.left + d.width / 2), Y(d.top + d.height * 0.58)], width: d.width / h, left: X(d.left), amount: smooth(0, 1, docked) } : undefined,
       lane: !!content && w >= LANE_MIN_WIDTH,
@@ -90,7 +91,7 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
       heroRight: hero ? X(hero.right) : 0,
       heroTop: hero ? Y(hero.top) : -0.1,
       gaps: layout.gaps
-        .filter((g) => (shot === "night" && g.pinned) || (g.bottom + g.hold > y - h * 0.5 && g.top < y + h * 1.5))
+        .filter((g) => g.bottom + g.hold > y - h * 0.5 && g.top < y + h * 1.5)
         .map((g) => {
           const at = y - clamp(y - (g.bottom - h), 0, g.hold);
           return { top: Y(g.top - at), bottom: Y(g.bottom - at), at: g.at, pinned: g.pinned, caption: g.caption / h };

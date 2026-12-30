@@ -3,14 +3,14 @@ import { bloomAt, craft, openness, staged, thrustAt, type Craft } from "./craft"
 import { FIRE, ignition, launchSite, RELEASE, SMOKE_AMBIENT } from "./launch";
 import { clamp, mix, smooth, track, type Keys, type Vec2, type Vec3, type Vec4 } from "./math";
 import { SHIP_MID } from "./mesh";
-import { along, CLOUDS_ASPECT, glow, LIGHT, mixLight } from "./parts";
-import { Mode, type Frame, type Sprite } from "./renderer";
+import { along, DECK_ASPECT, glow, LIGHT, mixLight, wisp, WISP_ASPECT } from "./parts";
+import { Mode, type Backdrop, type Frame, type Sprite } from "./renderer";
 import { backdrop, type Gap, type Input, type Stage } from "./shot";
 import type { Body, Lighting } from "./vehicle";
 
 const K = {
   // The camera follows the climb until the ground is gone, then the horizon returns and stays low under the text.
-  limb: [[0, -0.22], [0.03, -0.27], [0.08, -0.55], [0.12, -0.88], [0.14, -0.88], [0.22, -0.42], [0.3, -0.38], [0.48, -0.38], [0.56, -0.42], [0.7, -0.44], [0.8, -0.45], [0.88, -0.36], [0.95, -0.24], [1, -0.2]],
+  limb: [[0, -0.22], [0.03, -0.27], [0.08, -0.55], [0.12, -0.88], [0.14, -0.88], [0.22, -0.42], [0.3, -0.38], [0.48, -0.38], [0.56, -0.42], [0.68, -0.44], [0.76, -0.12], [0.8, -0.1], [0.87, -0.36], [0.94, -0.26], [1, -0.2]],
   // Nearly flat through the bloom; curvature builds toward orbit.
   radius: [[0.15, 60], [0.3, 14], [0.48, 8], [0.7, 4.5], [1, 2.6]],
   pitch: [[0, 0], [0.03, 0.01], [0.12, 0.14], [0.2, 0.32], [0.3, 0.48], [0.42, 0.78], [0.55, 0.95], [0.75, 1.12], [0.9, 1.2], [1, 1.18]],
@@ -22,15 +22,17 @@ const K = {
   roll: [[0, 2.1], [0.1, 2.15], [0.3, 2.3], [0.45, 2.35], [0.6, 2.25], [0.75, 2.4], [0.88, 2.25], [1, 2.3]],
   lean: [[0, 0], [0.08, 0.05], [0.16, 0.3], [0.28, 0.12], [0.42, -0.2], [0.55, 0.15], [0.7, 0.25], [0.84, 0.1], [1, 0.3]],
   // Lighting of the Earth: afterglow, daylight, night, then sunrise.
-  reach: [[0.2, 1.0], [0.3, 1.1], [0.55, 1.8], [0.68, 1.4], [0.8, 0.8], [0.86, 0.6], [1, 0.85]],
-  depth: [[0.2, 0.12], [0.3, 0.16], [0.45, 0.3], [0.56, 0.9], [0.68, 0.8], [0.8, 0.3], [0.86, 0.06], [1, 0.16]],
-  warm: [[0.2, 1], [0.35, 0.9], [0.56, 0.15], [0.68, 0.3], [0.78, 0.8], [1, 1]],
-  sunAt: [[0.2, 0.3], [0.3, 0.15], [0.56, 0.5], [0.66, 0.2], [0.8, -1.4]],
+  reach: [[0.2, 1.0], [0.3, 1.1], [0.55, 1.8], [0.68, 1.4], [0.76, 1.1], [0.88, 1.2], [1, 0.85]],
+  depth: [[0.2, 0.12], [0.3, 0.16], [0.45, 0.3], [0.56, 0.9], [0.68, 0.8], [0.75, 0.12], [0.86, 0.2], [1, 0.16]],
+  warm: [[0.2, 1], [0.35, 0.9], [0.56, 0.15], [0.68, 0.3], [0.75, 0.9], [1, 1]],
+  sunAt: [[0.2, 0.3], [0.3, 0.15], [0.56, 0.5], [0.66, 0.2], [0.74, -0.6]],
   // Over land early on, drifting steadily out over open ocean for sunrise.
   pan: [[0.15, 0.6], [0.5, 0.15], [0.75, -0.35], [1, -0.75]],
 } satisfies Record<string, Keys>;
 
-const NARROW_LIMB: Keys = [[0, -0.22], [0.2, -0.6], [0.27, -0.42], [0.48, -0.42], [0.54, -0.6], [0.66, -0.5], [0.7, -0.3], [0.76, -0.6], [0.82, -0.6], [0.92, -0.3], [1, -0.2]];
+/** Height of the limb in the shallow band that carries the flight on narrow screens. */
+const BAND = -0.44;
+const NARROW_LIMB: Keys = [[0, -0.22], [0.2, -0.5], [0.27, -0.42], [0.48, -0.42], [0.52, BAND], [0.66, BAND], [0.7, -0.28], [0.74, BAND], [0.78, -0.3], [0.82, -0.25], [0.87, BAND], [0.92, -0.3], [1, -0.2]];
 
 /** Height gained after release, in vehicle lengths. Accelerates, then settles into a slow climb. */
 export function liftoff(age: number) {
@@ -56,34 +58,35 @@ function lightAt(f: number): Lighting {
   return mixLight(l, LIGHT.dawn, smooth(0.91, 0.95, f));
 }
 
-/** [start, layer, scale, opacity, haze, in front]. Nearer decks are taller, softer, and pass faster. */
-const DECKS: [number, number, number, number, number, boolean][] = [
-  [0.0, 0, 1.0, 0.65, 0, false],
-  [0.2, 1, 1.1, 0.75, 0.15, false],
-  [0.4, 2, 1.4, 0.45, 1, true],
-];
-/** The same passage with two decks, for the cheapest tier. */
-const LOW_DECKS: typeof DECKS = [
-  [0.1, 1, 1.15, 0.85, 0.15, false],
-  [0.4, 2, 1.4, 0.45, 1, true],
+/** [start, x, scale, opacity, in front, flip]. Banks of cloud that rush past the lens on the way up. */
+const WISPS: [number, number, number, number, boolean, boolean][] = [
+  [0.0, 0.3, 1.4, 0.6, true, false],
+  [0.3, 0.5, 1.1, 0.4, false, true],
+  [0.5, 0.4, 1.6, 0.35, true, false],
 ];
 
-/** Cloud decks that sweep down past the camera during the climb, the last a thin haze over the lens. `t` runs 0..1 over the passage. */
-function decks(back: Sprite[], front: Sprite[], glows: Sprite[], t: number, aspect: number, scrim: number, low: boolean) {
-  if (t <= 0 || t >= 1) return;
-  const set = low ? LOW_DECKS : DECKS;
-  set.forEach(([start, layer, scale, alpha, haze, near], i) => {
-    const k = (t - start) / 0.6;
+/**
+ * The climb through cloud: one sea of cloud that the camera breaks out over and then leaves below,
+ * with a few loose banks passing the lens. `t` runs 0..1. Returns how much of the sky the sea covers.
+ */
+function decks(b: Backdrop, back: Sprite[], front: Sprite[], t: number, aspect: number, focus: number, scrim: number, low: boolean) {
+  if (t <= 0 || t >= 1) return 0;
+  const cover = smooth(0.05, 0.35, t) * (1 - smooth(0.62, 0.95, t));
+  const h = Math.max(aspect * DECK_ASPECT, 0.75) * mix(1.25, 1.05, t), w = h / DECK_ASPECT;
+  const slack = Math.max(0, (w - aspect) / 2);
+  b.deck = { at: [track([[0, 0.35], [0.35, 0.02], [0.65, -0.14], [1, -0.4]], t), w, h, cover], x: clamp(focus - w * 0.3, -slack, slack) };
+  WISPS.forEach(([start, x, scale, alpha, near, flip], i) => {
+    if (low && i === 1) return;
+    const k = (t - start) / 0.45;
     if (k <= 0 || k >= 1) return;
-    // Each deck spans the screen; the layer inside keeps its proportions.
-    const w = aspect * 1.3, span = Math.max(aspect, 1) * 1.3 * scale, h = span * CLOUDS_ASPECT;
-    // Low sun gilds the tops; the highest deck cools toward the upper air.
-    const warm = 1 - (i / (set.length - 1)) * 0.6;
-    const color: Vec3 = [mix(0.65, 1.15, warm), mix(0.7, 0.82, warm), mix(1, 0.66, warm)];
-    const at: Vec2 = [0, mix(0.5 + h / 2, -0.5 - h / 2, k)];
-    (near ? front : back).push({ tex: "clouds", mode: Mode.cloud, at, size: [w, h], uv: [0, 0, w / span, 1], params: [layer, 0.17 + i * 0.31, haze], color, alpha, scrim });
-    if (layer === 1) glows.push({ ...glow([aspect * 0.4, at[1] + h * 0.2], [aspect * 1.2, h * 2.2], [1, 0.6, 0.35], 0.22 * Math.sin(k * Math.PI)), scrim });
+    const ww = Math.max(aspect, 0.9) * scale, wh = ww * WISP_ASPECT * 1.3;
+    const color: Vec3 = [mix(1.15, 0.8, i / 2), mix(0.85, 0.8, i / 2), mix(0.7, 1, i / 2)];
+    (near ? front : back).push({
+      tex: "clouds", mode: Mode.cloud, at: [x * aspect * 0.5, mix(0.5 + wh / 2, -0.5 - wh / 2, k)], size: [ww, wh],
+      uv: wisp(flip), params: [near ? 2.5 : 1], color, alpha: alpha * Math.sin(k * Math.PI), scrim,
+    });
   });
+  return cover;
 }
 
 export function flight({ progress: f, time, age, earth, tier }: Input, st: Stage): Frame {
@@ -117,34 +120,39 @@ export function flight({ progress: f, time, age, earth, tier }: Input, st: Stage
   else if (f < 0.2) limbY = mix(ground, -0.95, follow) + (track(NARROW_LIMB, 0.2) + 0.95) * smooth(0.15, 0.2, f) * follow;
   else limbY = track(NARROW_LIMB, f);
   // On narrow screens the Earth rises into the closing shot only behind the footer text.
-  if (!st.lane && f > 0.78) {
-    const limit = Math.max(-0.75, Math.min(limbY, arrival ? arrival.top - 0.14 : -0.75));
-    limbY = mix(limbY, limit, smooth(0.78, 0.84, f));
+  if (!st.lane && f > 0.84) {
+    const limit = Math.max(-0.6, Math.min(limbY, arrival ? arrival.top - 0.14 : BAND));
+    limbY = mix(limbY, limit, smooth(0.84, 0.9, f));
   }
 
+  // The band is held back while text passes over it.
+  const quiet = st.lane ? 0 : smooth(0.48, 0.53, f) * (1 - smooth(0.64, 0.69, f) * (1 - smooth(0.72, 0.76, f))) * (1 - smooth(0.9, 0.96, f));
   const air = 1 - smooth(0.07, 0.28, sky);
   const gone = st.lane ? smooth(0.03, 0.12, f) : follow;
   b.horizon = [st.lane ? Math.min(half * 0.25, st.contentRight) : 0, limbY, track(K.radius, sky)];
-  b.air = [air, 1 + smooth(0.06, 0.27, sky) * 2.4, smooth(0.13, 0.22, sky) * earth, mix(3, 1, smooth(0.18, 0.6, f))];
+  b.air = [air, 1 + smooth(0.06, 0.27, sky) * 2.4, smooth(0.13, 0.22, sky) * earth * (1 - 0.45 * quiet), mix(3, 1, smooth(0.18, 0.6, f)) + 1.5 * smooth(0.74, 0.8, f) * (1 - smooth(0.84, 0.98, f))];
   b.plate = fitDusk(half, ground, padX, time);
 
-  // Sun and daylight. The old light dies away completely before dawn begins elsewhere.
+  // Sun and daylight. Daylight fades, then dawn gathers behind the highlights and opens into the finale.
   const end = smooth(0.84, 0.98, f);
-  const dawn = f > 0.85;
+  const dawn = f > 0.745;
   const laneW = Math.min(half - st.contentRight, 0.7);
   const laneX = st.contentRight + laneW * 0.5;
   const anchor = st.lane ? laneX - b.horizon[0] : 0;
-  const sunS = dawn ? anchor + (st.lane ? -laneW * 0.12 : -half * 0.2) : anchor + track(K.sunAt, f) * (st.lane ? 1 : 0.6);
+  const sunS = dawn ? (st.lane ? half * 0.12 - b.horizon[0] : -half * 0.2) : anchor + track(K.sunAt, f) * (st.lane ? 1 : 0.6);
   const rise = smooth(st.lane ? 0.89 : 0.88, 0.95, f);
-  b.sunGain = dawn ? smooth(0.855, 0.96, f) : 1 - smooth(0.72, 0.84, f);
+  b.sunGain = dawn ? 0.8 * smooth(0.75, 0.84, f) + 0.2 * smooth(0.86, 0.96, f) : 1 - smooth(0.68, 0.74, f);
   b.sun = [sunS, mix(-0.02, 0.006, rise), track(K.reach, f), rise];
   b.light = [track(K.depth, f), track(K.warm, f), mix(mix(0.9, 1.1, smooth(0.3, 0.55, f)), 1.1, end), dawn ? 0.9 * rise : 0.5];
   const night = smooth(0.68, 0.78, f);
   b.globe = [track(K.pan, f) + Math.sin(time * 0.03) * 0.015, mix(0.8, 0.75, smooth(0.5, 1, f)), mix(1, 1.5, night) * (1 - 0.4 * rise), 0.15 * smooth(0.2, 0.4, f) * mix(0.6, 1.3, night) * (1 - 0.85 * rise)];
   // Cities come on cluster by cluster as the highlights pass.
-  b.kindled = 3 * clamp((f - PHASES.cutoff) / 0.12) * (1 - smooth(0.88, 0.95, f));
+  b.kindled = 3 * clamp((f - PHASES.cutoff + 0.02) / 0.1) * (1 - smooth(0.88, 0.95, f));
   b.shift = [f * 0.5, f * 0.6];
-  b.stars = [mix(0.3, 0.9, 1 - air) * (1 - 0.6 * rise), mix(0.03, 0.5, air)];
+    const climb = st.lane ? (f - 0.04) / 0.25 : (st.scroll - 0.1) / 1.0;
+  const cover = decks(b, out, front, climb, st.aspect, st.lane ? laneX : 0, st.lane ? 0.9 : 0, low);
+  // Stars come out only once the clouds are behind.
+  b.stars = [mix(0.3, 0.9, 1 - air) * (1 - 0.6 * rise) * (climb > 0 ? smooth(0.7, 1, climb) : 1) * (1 - cover), mix(0.03, 0.5, air)];
 
   const thrust = thrustOn * thrustAt(f);
   const sep = smooth(0, 1, staged(f));
@@ -197,18 +205,21 @@ export function flight({ progress: f, time, age, earth, tier }: Input, st: Stage
     }
     const dist = mix(1.8, 1.3, smooth(0.08, 0.4, f));
     c = { at: [x, y], pivot, len: shown, pitch, roll, lean, dist, bloom: mix(4, 3, smooth(0.3, 0.38, f)) * Math.min(1, 0.32 / shown), opened, gain: mix(1, 0.6, st.dock?.amount ?? 0), scrim: 0.85 * smooth(0.04, 0.1, f), wake: [laneX - laneW * 0.7, limbY + 0.08], alpha: clear };
-    b.shade = [edge, 0.85 * smooth(0.03, 0.1, f) * (1 - 0.7 * end)];
-    decks(out, front, glows, (f - 0.04) / 0.24, st.aspect, 0.9, low);
+    // Behind a full-width section the planet shows across the whole screen.
+    const wide = 1 - clear;
+    b.shade = [edge, 0.85 * smooth(0.03, 0.1, f) * (1 - 0.7 * end) * (1 - wide)];
   } else {
     c = narrowCraft(f, st, g, { at: start, pivot, len: size, pitch: 0, roll, lean, bloom: 2, opened, scrim: 0.7 }, limbY, time);
-    const shade = 0.85 * smooth(0.5, 1.0, st.scroll);
-    b.window = g ? windowFor(g, shade) : [5, 6, shade];
+    const shade = 0.85 * smooth(0.5, 1.0, st.scroll) * (1 - 0.45 * smooth(0.74, 0.78, f) * (1 - smooth(0.82, 0.87, f)));
+    const win = g ? windowFor(g, shade) : ([5, 6, shade] as Vec3);
+    // The shallow band along the bottom stays clear between the open stretches.
+    const inView = g ? (g.pinned ? smooth(-0.5, -0.1, win[1]) * smooth(-0.6, -0.2, g.bottom) : smooth(0.9, 0.5, Math.abs(mid(g)))) : 0;
+    const band: Vec3 = [-5, BAND + 0.13, shade];
+    b.window = f < 0.3 || inView >= 1 || (g && g.at > 0.95) ? win : inView <= 0 ? band : [mix(band[0], Math.max(win[0], -1), inView), mix(band[1], win[1], inView), shade];
     if (st.stacked) b.lowShade = [ground - 0.01, 0.8 * (1 - smooth(0.2, 0.6, st.scroll))];
     // Clouds stay in the open sky between the hero and the intro.
-    const before = out.length, ahead = front.length;
-    decks(out, front, glows, (st.scroll - 0.1) / 0.9, st.aspect, 0, low);
-    const veil = 1 - smooth(0.35, 0.7, st.scroll);
-    for (const d of [...out.slice(before), ...front.slice(ahead), ...glows]) d.alpha = (d.alpha ?? 1) * veil;
+    const veil = 1 - smooth(0.45, 0.8, st.scroll);
+    for (const d of front) d.alpha = (d.alpha ?? 1) * veil;
   }
 
   // The launch site stays planted on the horizon.
@@ -255,45 +266,65 @@ function narrowCraft(f: number, st: Stage, g: Gap | null, c: Craft, limb: number
     if (y > 1.2) return null;
     return { ...c, at: [c.at[0] - s * 0.05, y], pitch: s * 0.15, pivot: 0.5, scrim: 0 };
   }
-  if (!g) return null;
+  const open = g ? openCraft(f, st, g, c, limb, time) : null;
+  if (f < PHASES.separation + 0.05) return open?.craft ?? null;
 
+  // Between open stretches the ship travels along the shallow band at the foot of the screen.
+  // It drifts right. Midway through the full-screen moment its place in the band moves left, ready for the finale.
+  const drift = f < 0.7 ? mix(-0.5, 0.1, clamp((f - 0.47) / 0.22)) : mix(-0.75, -0.6, clamp((f - 0.7) / 0.18));
+  const band: Craft = {
+    ...c, at: [half * drift, BAND + 0.04 + Math.sin(time * 0.6) * 0.004],
+    pivot: SHIP_MID, len: clamp(st.aspect * 0.42, 0.18, 0.26), pitch: 1.5, scrim: 0, gain: 0.5,
+    alpha: smooth(0.47, 0.5, f),
+  };
+  if (!open) return band;
+  const { craft: o, weight } = open;
+  if (weight >= 1) return o;
+  if (weight <= 0) return band;
+  return {
+    ...o, at: [mix(band.at[0], o.at[0], weight), mix(band.at[1], o.at[1], weight)],
+    len: mix(band.len, o.len, weight), pitch: mix(band.pitch, o.pitch, weight), gain: mix(0.8, o.gain ?? 1, weight),
+  };
+}
+
+/** The craft inside an open stretch, and how fully it has left the band to be there. */
+function openCraft(f: number, st: Stage, g: Gap, c: Craft, limb: number, time: number): { craft: Craft; weight: number } | null {
+  const half = st.aspect / 2;
   if (g.pinned) {
-    // In from the left edge above the limb, across the open stage, and out to the right as it unpins.
+    // In from the left edge above the limb, across the open stage, and down into the band as it unpins.
     const t = clamp((held(g) + 0.25) / 1.55);
-    if (t <= 0 || t >= 1) return null;
+    if (t <= 0) return null;
     const top = stageTop(g) - g.caption, floor = Math.max(stageTop(g) - 1, limb);
     const room = top - floor;
     const len = clamp(Math.min(st.aspect * 0.48, room * 0.45), 0.12, 0.26);
     const reach = half + len * 0.6;
     // Arrive quickly and linger near center for the bloom and separation.
-    const e = track([[0, 0], [0.21, 0.48], [0.55, 0.53], [0.78, 0.6], [1, 1]], t);
+    const e = track([[0, 0], [0.21, 0.48], [0.55, 0.53], [0.78, 0.6], [1, 0.66]], t);
     const x = mix(-reach, reach, e);
     const y0 = floor + room * 0.45, y1 = floor + room * 0.75;
     const y = mix(y0, y1, 1 - (1 - e) * (1 - e));
     const pitch = Math.min(1.2, Math.atan2(reach * 2, (y1 - y0) * 3 * (1 - e) + 0.25));
     const opened = smooth(0.1, 0.25, t) * (1 - smooth(PHASES.separation - 0.03, PHASES.separation - 0.005, f));
-    return { ...c, at: [x, y], len, pitch, opened, bloom: clamp((y - floor) / len * 1.1, 0.8, 1.8), scrim: 0.6, gain: 0.75 };
+    return { craft: { ...c, at: [x, y], len, pitch, opened, bloom: clamp((y - floor) / len * 1.1, 0.8, 1.8), scrim: 0.6, gain: 0.75 }, weight: 1 - smooth(0.8, 1, t) };
   }
 
   const h = g.top - g.bottom;
   const len = clamp(Math.min(h * 1.3, st.aspect * 0.85), 0.22, 0.45);
-  const reach = half + len * 0.28;
   if (g.at > 0.95) {
-    // Arrival: glide in from the left across the rising sun and settle above the limb.
-    const t = (g.top + 0.45) / 0.4;
-    if (t <= 0) return null;
+    // Arrival: rise out of the band, cross the rising sun, and settle above the limb.
     const big = Math.min(len * 1.4, Math.max(len, (g.top - limb) * 2.2));
     const rest = Math.min(Math.max(limb + big * 0.3, g.bottom + 0.1), g.top - big * 0.16);
-    // In from the left, across the disc, and up to rest.
     const k = clamp((f - 0.9) / 0.1);
     const sunX = -half * 0.2;
-    const x = track([[0, -reach], [0.55, sunX], [1, half * 0.15]], k);
+    const x = track([[0, -half * 0.7], [0.55, sunX], [1, half * 0.15]], k);
     const y = mix(limb + 0.01, rest, smooth(0.55, 1, k)) + Math.sin(time * 0.5) * 0.004;
-    return k > 0 ? { ...c, at: [x, Math.min(y, g.top - big * 0.16)], pivot: SHIP_MID, len: big, pitch: 1.25, scrim: 0 } : null;
+    const weight = smooth(0.86, 0.92, f);
+    return { craft: { ...c, at: [x, Math.min(y, Math.max(g.top - big * 0.16, BAND + 0.05))], pivot: SHIP_MID, len: big, pitch: 1.25, scrim: 0 }, weight };
   }
-  // A pass: cross the band while it moves through the middle of the screen.
-  const t = (mid(g) + 0.3) / 0.6;
-  if (t <= 0 || t >= 1) return null;
-  const x = mix(-reach, reach, t);
-  return { ...c, at: [x, mid(g) + (t - 0.5) * h * 0.3], pivot: SHIP_MID, len, pitch: 1.3, scrim: 0 };
+  // A full-screen moment: the ship climbs out of the band and sweeps across the open sky.
+  const t = clamp((mid(g) + 0.6) / 1.2);
+  const weight = smooth(0.05, 0.35, t) * (1 - smooth(0.65, 0.95, t));
+  const big = Math.min(st.aspect * 1.5, h * 1.2, 0.9);
+  const y = clamp(mid(g) * 0.5 + (t - 0.5) * 0.2, limb + 0.15, 0.25);
+  return { craft: { ...c, at: [mix(-half * 0.35, half * 0.3, t), y], pivot: SHIP_MID, len: big, pitch: mix(1.0, 1.25, t), lean: 0.3, scrim: 0 }, weight };
 }

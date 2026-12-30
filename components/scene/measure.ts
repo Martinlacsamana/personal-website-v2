@@ -16,6 +16,8 @@ export type Layout = {
   hero: DOMRect | null;
   /** Runs of text and pictures in the page flow, or sections that span the flight corridor, top to bottom. */
   blocks: Band[];
+  /** For staged passages: [scroll position, lowest point in viewport pixels] through the track. */
+  floors: [number, number][];
 };
 
 const band = (el: Element): Band => {
@@ -28,7 +30,6 @@ const all = (sel: string) => [...document.querySelectorAll<HTMLElement>(sel)].fi
 /** Merges the text and pictures of the page into runs separated by real open space. */
 function blocks(height: number): Band[] {
   const found = all("main :is(h1, h2, p, li, img, blockquote)")
-    .filter((el) => !el.closest("[data-caption]"))
     .map(band)
     .filter((b) => b.bottom - b.top > 4)
     .sort((a, b) => a.top - b.top);
@@ -50,7 +51,22 @@ export function measure(width: number, height: number, text = false): Layout {
     if (prev && (at <= prev[1] || y <= prev[0] + 40)) return;
     beats.push([y, at]);
   };
-  const marks = all("[data-beat]");
+  const staged = document.querySelector<HTMLElement>("[data-staged]");
+  const marks = all(staged ? "[data-staged] > [data-beat]" : "[data-beat]");
+  // Staged passages are centered on their `top` and take turns along the track.
+  const floors: [number, number][] = [];
+  if (staged) {
+    const passages = [...staged.querySelectorAll<HTMLElement>("[data-slots]")];
+    const total = passages.reduce((n, p) => n + Number(p.dataset.slots), 0);
+    const { top, bottom } = band(staged);
+    const per = (bottom - top - passages[0].offsetParent!.clientHeight) / total;
+    let at = top;
+    for (const p of passages) {
+      const len = Number(p.dataset.slots) * per, low = p.offsetTop + p.offsetHeight / 2;
+      floors.push([at + per * 0.15, low], [at + len - per * 0.15, low]);
+      at += len;
+    }
+  }
   for (const el of marks) {
     const { top, bottom } = band(el);
     const at = Number(el.dataset.beat);
@@ -81,7 +97,8 @@ export function measure(width: number, height: number, text = false): Layout {
     hero: r ? new DOMRect(r.left, r.top + scrollY, r.width, r.height) : null,
     gaps: [],
     open: all("[data-clear]").map(band),
-    blocks: text ? blocks(height) : all("[data-wide]").map(band),
+    blocks: text ? (staged ? [] : blocks(height)) : all("[data-wide]").map(band),
+    floors,
     content: col ? { left: col.left, right: col.right } : null,
   };
   layout.gaps = all("[data-gap]").map((el) => {

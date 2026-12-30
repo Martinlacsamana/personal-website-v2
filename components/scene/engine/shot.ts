@@ -20,6 +20,8 @@ export type Stage = {
   gaps: Gap[];
   /** Runs of page content the scene should stay clear of. */
   blocks?: { top: number; bottom: number }[];
+  /** Bottom of the region that staged passages occupy. */
+  floor?: number;
   /** An opening in the page that invites the ship in. */
   dock?: { at: Vec2; width: number; left: number; amount: number };
   /** 0..1 how much page content covers the screen. */

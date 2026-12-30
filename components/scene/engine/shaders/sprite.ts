@@ -103,10 +103,12 @@ void main() {
   } else if (mode < 4.5) {
     // Smoke. The atlas holds shading, fire response, and coverage. Two offset phases keep it rolling.
     float seed = vMode.z;
-    vec2 n = texture(uNoise, vPos * 2.2 + vec2(seed, uTime * 0.03)).rg - 0.5;
-    vec2 flow = (n * 0.012 + vec2(vMode.w, -0.006)) * vec2(0.6, 1.0);
-    float ph = fract(uTime * 0.12 + seed), ph2 = fract(ph + 0.5);
-    vec3 s = mix(texture(uTex, vUv - flow * (ph - 0.5)).rgb, texture(uTex, vUv - flow * (ph2 - 0.5) + 0.002).rgb, abs(ph * 2.0 - 1.0));
+    vec2 n = texture(uNoise, vPos * 2.2 + vec2(seed, uTime * 0.05)).rg - 0.5;
+    vec2 flow = (n * 0.02 + vec2(vMode.w * 1.6, -0.01)) * vec2(0.6, 1.0);
+    float ph = fract(uTime * 0.16 + seed), ph2 = fract(ph + 0.5);
+    // A sharpened blend keeps the billows crisp while they roll.
+    float blend = smoothstep(0.2, 0.8, abs(ph * 2.0 - 1.0));
+    vec3 s = mix(texture(uTex, vUv - flow * (ph - 0.5), -0.7).rgb, texture(uTex, vUv - flow * (ph2 - 0.5) + 0.002, -0.7).rgb, blend);
     float mask = 1.0;
     if (vMode.y > 0.5) {
       // A soft-edged piece cut from the larger cloud.
@@ -128,37 +130,31 @@ void main() {
       facing = sat(0.5 + (a - ahead) * 3.0);
     }
     float through = (1.0 - smoothstep(0.15, 0.9, a)) * a;
-    vec3 col = uAmbient * (s.r * (0.7 + 0.6 * relief) + a * 0.16) + fireRamp(s.g * 1.25 * light / max(a, 0.05)) * a;
+    vec3 col = uAmbient * (s.r * (0.55 + 1.0 * relief) + a * 0.12) + fireRamp(s.g * 1.25 * light / max(a, 0.05)) * a;
     col += fireRamp(near * (facing * 0.55 * relief + through * 1.3)) * a;
     // Afterglow from the sky behind catches the far side.
     col += vec3(0.5, 0.24, 0.12) * s.r * smoothstep(0.2, 1.4, o.x);
     c = vec4(col * vColor.rgb, a * vColor.a) * mask;
   } else if (mode < 5.5) {
-    // Clouds: premultiplied shading and coverage. Lit tops take the tint, undersides stay cool.
-    // vMode.y is the layer, vMode.z a seed, vMode.w how far the deck has dissolved into haze.
-    float layer = vMode.y, seed = vMode.z, haze = vMode.w;
-    vec2 q = vUv;
-    vec2 n = texture(uNoise, vec2(q.x * 1.3 + seed, q.y * 0.5 + seed * 0.7)).rg;
-    float fine = texture(uNoise, vec2(q.x * 4.0 - seed, q.y * 1.6 + uTime * 0.01)).b;
-    // Two offset copies of the layer close the gaps between its puffs.
-    float band = layer / 3.0;
-    vec2 warp = (n - 0.5) * vec2(0.03, 0.02);
-    float v = band + clamp(q.y * 0.8 + 0.08 + warp.y, 0.01, 0.99) / 3.0;
-    float u1 = fract(q.x * 0.9 + seed + warp.x), u2 = fract(0.55 - q.x * 0.75 + seed * 1.7);
-    vec2 a = textureLod(uTex, vec2(u1, v), 1.0 + haze * 3.5).rg * smoothstep(0.05, 0.3, min(u1, 1.0 - u1) * 2.0);
-    vec2 b = textureLod(uTex, vec2(u2, v), 2.0 + haze * 3.0).rg * smoothstep(0.05, 0.3, min(u2, 1.0 - u2) * 2.0);
-    vec2 t = a + b * (1.0 - a.g) * 0.8;
-    // A soft body underneath joins them and melts the flat base away.
-    float top = q.y + (n.x - 0.5) * 0.6 + (fine - 0.5) * 0.12;
-    float body = smoothstep(0.3, 0.6, top) * (1.0 - smoothstep(0.55, 1.0, q.y + (n.y - 0.5) * 0.3));
-    body *= 0.3 + 0.7 * n.y * (0.6 + fine * 0.8);
-    float bodyLight = mix(0.95, 0.3, smoothstep(0.35, 0.8, top)) * (0.6 + 0.8 * n.y);
-    float d = t.g + body * (1.0 - t.g);
-    float l = (t.r + bodyLight * body * (1.0 - t.g)) / max(d, 0.02);
-    d *= (1.0 - smoothstep(0.65, 1.0, q.y)) * smoothstep(0.0, 0.15, q.y);
-    d = sat(d) * vColor.a;
-    vec3 col = mix(vColor.rgb * vec3(0.4, 0.45, 0.65), vColor.rgb, sat(l * l * 1.1));
-    c = vec4(col * d, d * 0.75);
+    // A bank of cloud rushing past the lens, from the lower third of the atlas. vMode.y softens it.
+    float l = textureLod(uTex, vUv, vMode.y).r;
+    float d = smoothstep(0.05, 0.8, l) * vColor.a;
+    vec3 col = mix(vColor.rgb * vec3(0.3, 0.36, 0.55), vColor.rgb, smoothstep(0.1, 0.9, l));
+    c = vec4(col * d, d * 0.85);
+  } else if (mode > 10.5) {
+    // A photographed flame, churned by turbulence that streams down its length.
+    float t = vUv.y;
+    vec2 n = texture(uNoise, vec2(vUv.x * 0.7, t * 1.2 - uTime * 2.2)).rg - 0.5;
+    float fine = texture(uNoise, vec2(vUv.x * 1.8 + 0.4, t * 2.5 - uTime * 3.4)).b;
+    vec2 uv = vec2(vUv.x + n.x * 0.16 * t, t + n.y * 0.05 * t);
+    vec3 f = texture(uTex, uv).rgb;
+    f *= mix(1.0, 0.55 + 0.9 * fine, smoothstep(0.1, 0.6, t));
+    // A white-hot core with a train of shock diamonds.
+    float x = (vUv.x - 0.5) * 2.0;
+    float core = exp(-sq(x / (0.07 + 0.1 * t))) * exp(-t * 5.0);
+    float diamonds = 0.6 + 0.8 * pow(0.5 + 0.5 * cos(t * 70.0), 3.0);
+    f += mix(vec3(0.75, 0.8, 1.0), vec3(1.0, 0.85, 0.6), smoothstep(0.0, 0.12, t)) * core * diamonds * 0.8;
+    c = vec4(f * vColor.rgb * (1.0 - smoothstep(0.6, 1.0, t)), 0.0);
   } else if (mode > 9.5) {
     // A hard sun: core, halo, a horizontal streak, and a few thin rays.
     vec2 q = vUv * 2.0 - 1.0;
@@ -172,9 +168,12 @@ void main() {
     // A structure washed by the engines' light, strongest on the side that faces them.
     c = texture(uTex, vUv) * vColor;
     vec2 o = (vPos - uFlame) / uFire.z;
-    float light = uFire.w * exp(-dot(o, o) * 1.4);
-    float grain = 0.25 + dot(c.rgb, vec3(0.33)) / max(c.a, 0.05) * 2.5;
-    c.rgb += fireRamp(light * grain * mix(1.0, 0.35, vLocal.x)) * c.a * vMode.y;
+    float light = uFire.w * exp(-dot(o, o) * 2.6);
+    // Edges of the steelwork facing the flame catch it; the rest stays in shadow.
+    float grain = dot(c.rgb, vec3(0.33)) / max(c.a, 0.05);
+    float rim = sat(c.a - texture(uTex, vUv - vec2(0.012, -0.004)).a);
+    float side = exp(-max(vLocal.x - 0.25, 0.0) * 5.0);
+    c.rgb += fireRamp(light * (grain * 2.2 + rim * 0.9) * (0.15 + 0.85 * side)) * c.a * vMode.y;
   } else if (mode > 7.5) {
     // A fleck of ice catching the light.
     vec2 q = abs(vUv * 2.0 - 1.0);

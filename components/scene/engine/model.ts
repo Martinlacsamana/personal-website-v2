@@ -234,6 +234,7 @@ export function createModelPass(gl: WebGL2RenderingContext, model: Model, noise:
     prog.set("uAxis", ...axis);
     prog.set("uSide", ...side);
     prog.set("uFace", ...cross(side, axis));
+    prog.set("uDawn", deep ? 0 : sky.sun[3] * earth);
     prog.set("uLit", clamp((side[0] * key[0] + side[1] * key[1] + side[2] * key[2]) * 4, -1, 1));
     prog.set("uState", L.frost, b.part === "ship" ? SPLIT : 0, b.alpha ?? 1, exposure);
     const dip = deep ? 0 : clamp(0.9 / Math.sqrt(sky.horizon[2]), 0.05, 0.4) * earth;

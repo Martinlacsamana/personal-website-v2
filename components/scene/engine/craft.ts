@@ -2,7 +2,7 @@ import { PHASES } from "../phases";
 import { FIRE } from "./launch";
 import { clamp, mix, mix3, random, scale3, smooth, track, type Vec2 } from "./math";
 import { BOOSTER_MID, RADIUS, SPLIT } from "./mesh";
-import { along, fleck, gas, glow, jet } from "./parts";
+import { along, flame as burn, fleck, gas, glow, jet } from "./parts";
 import type { Sprite } from "./renderer";
 import type { Body, Lighting } from "./vehicle";
 
@@ -87,8 +87,13 @@ function draw(out: Sprite[], bodies: Body[], c: Craft, f: number, thrust: number
     const flame = Math.min(1.7 * flick, room);
     const length = mix(flame, mix(1.1, c.bloom, bloom), open) * mix(0.4, 1, thrust);
     const spread = mix(0.5, mix(0.28, 1, bloom), open);
-    if (open < 1) out.push({ ...glow(along(nozzle, pitch, -flame * len * 0.3), [len * 1.2, flame * len * 1.9], FIRE, 0.35 * thrust * (1 - open), pitch), scrim });
-    out.push(jet(nozzle, pitch, len, length, spread, open, { alpha: thrust * mix(1, mix(0.6, 1, bloom) * (c.gain ?? 1), open), scrim }));
+    if (open < 1) {
+      out.push({ ...glow(along(nozzle, pitch, -flame * len * 0.3), [len * 1.1, flame * len * 1.8], FIRE, 0.2 * thrust * (1 - open), pitch), scrim });
+      const reach = Math.min(2.1 * flick, room * 1.25) * mix(0.4, 1, thrust);
+      out.push(burn(along(nozzle, pitch, len * 0.01), pitch, len, reach, { alpha: thrust * (1 - open) * 0.85, scrim }));
+    }
+    // The procedural flame only fills in beneath the photographed one.
+    out.push(jet(nozzle, pitch, len, length, spread, open, { alpha: thrust * mix(0.15, mix(0.6, 1, bloom) * (c.gain ?? 1), open), scrim }));
     if (open > 0) out.push(glow(along(nozzle, pitch, -len * 0.02), len * 0.25, [0.8, 0.85, 1], 0.6 * thrust * open));
   }
 

@@ -1,4 +1,4 @@
-import { beat, gap, NIGHT } from "@/components/scene/phases";
+import { beat, NIGHT } from "@/components/scene/phases";
 import { Rich } from "@/components/ui/Rich";
 import { about } from "@/content/about";
 
@@ -6,30 +6,33 @@ export function Love() {
   const { love, why } = about;
   return (
     <>
-      <section aria-labelledby="love-title" className="shell pt-(--section) pb-(--section)">
-        <div className="spine" data-reveal {...beat(NIGHT.love)}>
-          <p className="mb-4 font-serif text-lead italic text-ink-2">{about.bridge}</p>
-          <h2 id="love-title" className="serif-display"><Rich text={love.heading} /></h2>
+      <section aria-labelledby="love-title" className="passage" data-slots="2">
+        <div className="shell">
+          <div className="spine" {...beat(NIGHT.love)}>
+            <p className="mb-3 font-serif text-lead italic text-ink-2">{about.bridge}</p>
+            <h2 id="love-title" className="serif-display"><Rich text={love.heading} /></h2>
+          </div>
+          <ol className="spine mt-[5svh]">
+            {love.examples.map((e, i) => (
+              <li key={e.lead} data-step="" {...beat(NIGHT.kind[Math.min(i, NIGHT.kind.length - 1)])} className="kindness">
+                <span className="spark" aria-hidden="true" />
+                <p className="serif-lead max-w-[34rem] text-ink-2"><span className="text-ink">{e.lead}</span> {e.text}</p>
+              </li>
+            ))}
+          </ol>
         </div>
-        <ol className="spine mt-14 md:mt-20">
-          {love.examples.map((e, i) => (
-            <li key={e.lead} data-reveal {...beat(NIGHT.kind[Math.min(i, NIGHT.kind.length - 1)])} className="kindness">
-              <span className="spark" aria-hidden="true" />
-              <p className="serif-lead max-w-[30rem] text-ink-2"><span className="text-ink">{e.lead}</span> {e.text}</p>
-            </li>
-          ))}
-        </ol>
       </section>
-      <section aria-labelledby="why-title" className="shell">
+      <section aria-labelledby="why-title" className="passage" data-slots="1.4" {...beat(NIGHT.window)}>
         <h2 id="why-title" className="sr-only">{why.heading}</h2>
-        <div data-reveal className="spine">
-          <p className="serif-lead max-w-[32ch] text-ink">{why.lead}</p>
-          <div className="prose-serif mt-10 max-w-[38rem] space-y-6">
-            {why.body.map((p, i) => <p key={i}><Rich text={p} /></p>)}
+        <div className="shell">
+          <div className="spine">
+            <p className="serif-lead max-w-[36ch] text-ink">{why.lead}</p>
+            <div className="prose-serif mt-[4svh] max-w-[40rem] space-y-6">
+              {why.body.map((p, i) => <p key={i}><Rich text={p} /></p>)}
+            </div>
           </div>
         </div>
       </section>
-      <div className="h-[60svh]" {...beat(NIGHT.window)} {...gap} aria-hidden="true" />
     </>
   );
 }

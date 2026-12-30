@@ -50,6 +50,7 @@ uniform sampler2D uNoise, uBase, uOrm, uNormal, uDusk, uDay, uNight;
 uniform highp sampler2DShadow uShadow;
 uniform vec3 uKey, uKeyCol, uRim, uRimCol, uSky, uGround, uBand, uUnder;
 uniform vec3 uAxis, uSide, uFace; // the hull's long axis, one side across it, and the side facing the viewer
+uniform float uDawn; // 0..1 how strongly the hull is backlit by sunrise
 uniform float uLit; // which way across the key light falls, -1..1
 uniform vec4 uState;  // frost, base height, opacity, exposure
 uniform vec3 uMat;    // normal scale, camera distance, shadow texel
@@ -224,6 +225,12 @@ void main() {
   col += uUnder * exp(-h * 24.0) * (0.15 + 0.85 * (1.0 - nv)) * (0.4 + base) * ao;
 
   col = max(col, 0.0);
+  if (uDawn > 0.0) {
+    // Warm the hull into the dawn and let its upper side fall into shadow.
+    float under = smoothstep(0.5, -0.7, g.y);
+    vec3 warm = vec3(lum(col)) * vec3(1.5, 0.95, 0.6) * 1.4 + vec3(0.9, 0.45, 0.18) * under * under * (0.3 + base) * ao;
+    col = mix(col, mix(col * vec3(1.3, 0.95, 0.7), warm, 0.6) * mix(0.45, 1.3, under), uDawn);
+  }
   // Roll off on the brightest channel so warm light stays warm.
   float peak = max(max(col.r, col.g), max(col.b, 1e-4));
   vec3 kept = col * (clamp((peak * (2.51 * peak + 0.03)) / (peak * (2.43 * peak + 0.59) + 0.14), 0.0, 1.0) / peak);

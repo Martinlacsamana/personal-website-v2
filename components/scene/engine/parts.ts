@@ -42,6 +42,11 @@ export function jet(from: Vec2, angle: number, unit: number, length: number, spr
   });
 }
 
+/** The structured flame of engines in dense air. */
+export function flame(from: Vec2, angle: number, unit: number, length: number, rest: Partial<Sprite> = {}): Sprite {
+  return exhaust("flame", from, angle, unit * 0.5, length * unit, { mode: Mode.flame, ...rest });
+}
+
 /** A short burst of gas leaving `from` in the direction `angle` (clockwise from up). */
 export function gas(from: Vec2, angle: number, width: number, length: number, alpha: number, seed = 0, color: Vec3 = [0.75, 0.82, 0.95]): Sprite {
   return exhaust(undefined, from, angle + Math.PI, width, length, { mode: Mode.gas, params: [seed * 0.7, seed], color, alpha });
@@ -70,8 +75,10 @@ export const puffTrim = (i: number, flip = false): Vec4 => {
 };
 export const SHORE_TRIM: Vec4 = [0.1, 0.67, 0.93, 1];
 
-/** Shape of one of the three cloud layers in the atlas. */
-export const CLOUDS_ASPECT = 400 / 1280;
+/** The cloud atlas: a sea of cloud seen from above, over one loose bank. */
+export const DECK_ASPECT = 720 / 1280;
+export const WISP_ASPECT = 360 / 1280;
+export const wisp = (flip = false): Vec4 => (flip ? [1, 722 / 1080, 0, 1] : [0, 722 / 1080, 1, 1]);
 
 export function mixLight(a: Lighting, b: Lighting, t: number): Lighting {
   if (t <= 0) return a;
