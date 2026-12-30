@@ -60,5 +60,6 @@ Nothing on these routes responds to `prefers-reduced-motion`. "Inset" is how far
 ## Coverage
 
 - `background.e2e.spec.ts`, `for-sina.e2e.spec.ts`: content, order, reveals, layout, arrow scroll, card hover.
-- `about.visual.spec.ts`: full pages, every hover state, and the view after clicking the arrow. Crops use an invisible frame around the content so they don't depend on wrapper markup.
-- `background.motion.spec.ts`: key frames on desktop and mobile. Tablet is skipped because timing doesn't vary by width.
+- `about.visual.spec.ts`: full pages, every hover state, and the view after clicking the arrow. Interactive states capture the whole viewport.
+- Color schemes: daisyUI follows the OS scheme. Captures use the dark scheme, and each full page is also captured in the light scheme on desktop. Today only the `<html>` background behind the page differs.
+- `background.motion.spec.ts`: key frames on desktop and mobile. Tablet is skipped because timing doesn't vary by width. `steadyFrames` and `frames` in `helpers.ts` work around timing and repaint jitter in the shared harness.
