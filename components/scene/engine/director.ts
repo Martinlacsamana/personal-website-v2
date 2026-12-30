@@ -98,8 +98,8 @@ function craft(out: Sprite[], c: Craft, f: number, thrust: number, time: number,
       const bloom = smooth(0.17, 0.28, f) * (1 - smooth(PHASES.separation - 0.03, PHASES.separation, f));
       const size = len * mix(1.2, c.narrow ? 3 : 4.2, bloom);
       out.push(exhaust("plume", nozzle, pitch, size * mix(0.35, 1.25, bloom), size, { alpha: thrust * vacuum * mix(0.5, 0.7, bloom) }));
-      out.push(exhaust(undefined, nozzle, pitch, len * 0.3, len * 0.9, { mode: Mode.cone, color: [0.6, 0.7, 1], alpha: 0.7 * thrust * vacuum }));
-      out.push(glow(nozzle, len * 0.35, [0.8, 0.85, 1], 0.8 * thrust * vacuum));
+      out.push(exhaust(undefined, nozzle, pitch, len * 0.22, len * 0.7, { mode: Mode.cone, color: [0.6, 0.7, 1], alpha: 0.5 * thrust * vacuum }));
+      out.push(glow(along(nozzle, pitch, -len * 0.03), len * 0.22, [0.8, 0.85, 1], 0.7 * thrust * vacuum));
     }
   }
 
@@ -123,14 +123,14 @@ function craft(out: Sprite[], c: Craft, f: number, thrust: number, time: number,
   out.push(part(PARTS.shipBacklit, at, pivot, len, pitch, alpha * backlit));
 }
 
-function launchSite(back: Sprite[], front: Sprite[], pad: Vec2, size: number, grow: number, thrust: number, nozzle: Vec2, pitch: number, trail: number, time: number, grounded: number) {
+function launchSite(back: Sprite[], front: Sprite[], pad: Vec2, size: number, grow: number, thrust: number, nozzle: Vec2, pitch: number, trail: number, time: number, grounded: number, glint: number) {
   const [x, y] = pad;
   const flick = 0.93 + Math.sin(time * 17) * 0.04 + Math.sin(time * 29) * 0.03;
   // Reflection of the flame on the water.
   for (let i = 0; i < 6; i++) {
     const t = i / 6, h = size * 0.28;
     const w = size * (0.35 + t * 1.3);
-    back.push({ tex: "glints", at: [x, y - h * (i + 0.5)], size: [w, h], uv: [0, t * 1.5 - time * 0.03, 1, t * 1.5 + 0.25 - time * 0.03], add: true, color: [1, 0.6, 0.3], alpha: thrust * (1 - t) * 0.9 * flick * grounded });
+    back.push({ tex: "glints", at: [x, y - h * (i + 0.5)], size: [w, h], uv: [0, t * 1.5 - time * 0.03, 1, t * 1.5 + 0.25 - time * 0.03], add: true, color: [1, 0.6, 0.3], alpha: thrust * (1 - t) * (1 - t) * 0.9 * flick * grounded * glint });
   }
   back.push(glow([x, y - size * 0.1], [size * 2.5, size * 0.5], FIRE, 0.25 * thrust * grounded));
 
@@ -239,7 +239,7 @@ function flight({ progress: f, time, age, earth }: Input, st: Stage): Frame {
   const nozzle = along(c.at, c.pitch, -c.pivot * c.len);
   if (sink < 1) {
     b.fire = [nozzle[0], nozzle[1], thrustOn * air];
-    launchSite(out, front, pad, size, easeOut(age / 4.5), thrustOn, nozzle, c.pitch, smooth(0.8, 3, age) * (st.lane ? 1 : 1 - smooth(0.3, 0.8, sink)), time, 1 - smooth(0, 0.3, sink));
+    launchSite(out, front, pad, size, easeOut(age / 4.5), thrustOn, nozzle, c.pitch, smooth(0.8, 3, age) * (st.lane ? 1 : 1 - smooth(0.3, 0.8, sink)), time, 1 - smooth(0, 0.3, sink), st.stacked ? 0.3 : 1);
   }
   craft(out, c, f, thrust, time, sink < 1 ? pad[1] : -9);
   out.push(...front);

@@ -21,7 +21,7 @@ export function Hero({ next }: { next: string }) {
               </div>
               <figcaption className="order-2 flex flex-col">
                 <span className="text-lead">{title}{org && <> <span className="whitespace-nowrap">@ {org}</span></>}</span>
-                <span className="text-small text-ink-3">Portrait {site.portraitCaption}</span>
+                <span className="text-small text-ink-2">Portrait {site.portraitCaption}</span>
               </figcaption>
             </figure>
             <a href={`#${next}`} className="link"><span className="link-text">Begin the climb</span><Arrow dir="down" /></a>

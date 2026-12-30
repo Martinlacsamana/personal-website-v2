@@ -101,6 +101,7 @@
   }
   /* Projects swipe sideways on phones and form a staggered grid above that. */
   .gallery {
+    position: relative;
     display: grid; grid-auto-flow: column; grid-auto-columns: 82%; gap: 1.25rem; align-items: start;
     margin-inline: calc(var(--gutter) * -1); padding: 0 var(--gutter) 1rem;
     overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); scrollbar-width: none; overscroll-behavior-x: contain;
@@ -323,6 +324,7 @@
   .levels i:nth-child(3) { animation-delay: -500ms; animation-duration: 1100ms; }
 
   .label.on-sky { color: var(--color-ink-2); }
+  .hero-copy { text-shadow: 0 1px 18px rgb(6 8 14 / 0.55); }
 
   /* Hero */
   .hero { position: relative; min-height: 100svh; display: flex; }
