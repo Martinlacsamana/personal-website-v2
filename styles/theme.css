@@ -90,8 +90,9 @@
   transition-duration: var(--tw-duration, var(--default-transition-duration));
 }
 
-@custom-variant menu-link-hover (& li > a:hover);
-@custom-variant menu-link-focus (& li > a:focus);
+/* A pressed link keeps the pressed background from daisy.css. */
+@custom-variant menu-link-hover (& li > a:hover:not(:active));
+@custom-variant menu-link-focus (& li > a:focus:not(:active));
 
 /* Hover styles also apply on touch devices, as they did before Tailwind 4. */
 @custom-variant hover (&:hover);
