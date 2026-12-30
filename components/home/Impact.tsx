@@ -1,12 +1,12 @@
 import { PHASES, stretch } from "@/components/scene/phases";
 import { Arrow } from "@/components/ui/Icon";
-import { experience } from "@/content/experience";
+import { accomplishments } from "@/content/accomplishments";
 import { impact } from "@/content/intro";
 import { ScrollCue } from "@/components/ui/ScrollCue";
 
 /** Pins in place while the plume blooms and the stages separate. */
 export function Impact() {
-  const linked = experience.some((e) => e.id === impact.experienceId);
+  const linked = accomplishments.some((a) => a.id === impact.accomplishmentId);
   return (
     <section id="impact" aria-labelledby="impact-title" className="impact">
       <div className="pin-track" data-gap="pinned" {...stretch(0.29, PHASES.separation + 0.07)} aria-hidden="true" />
@@ -21,7 +21,7 @@ export function Impact() {
               <span className="block text-lead tracking-normal text-ink-2 [font-stretch:100%]">{impact.tail}</span>
             </h2>
             {linked && (
-              <a href={`#${impact.experienceId}`} className="link mt-4 lane:mt-8"><span className="link-text">{impact.action}</span><Arrow dir="down" /></a>
+              <a href={`#${impact.accomplishmentId}`} className="link mt-4 lane:mt-8"><span className="link-text">{impact.action}</span><Arrow dir="down" /></a>
             )}
           </div>
         </div>

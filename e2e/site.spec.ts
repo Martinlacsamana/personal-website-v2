@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { accomplishments } from "../content/accomplishments";
 import { experience } from "../content/experience";
+import { impact } from "../content/intro";
 import { site } from "../content/site";
 import { writing } from "../content/writing";
 
@@ -211,3 +212,11 @@ for (const path of ["/", "/background", "/for-sina", "/somewhere-else"]) {
     }
   });
 }
+
+test("the impact figure leads to its accomplishment", async ({ page }) => {
+  test.skip(!accomplishments.some((a) => a.id === impact.accomplishmentId));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("link", { name: impact.action }).click();
+  await expect(page.locator(`#accomplishments #${impact.accomplishmentId}`)).toBeInViewport();
+});

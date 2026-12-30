@@ -65,7 +65,7 @@ export function Accomplishments() {
     <Section id="accomplishments" {...sections.accomplishments} {...beat(PHASES.cutoff)}>
       <ul className="feats">
         {accomplishments.map((a, i) => (
-          <li key={a.id} data-reveal data-featured={a.featured || undefined} data-alone={a.featured ? undefined : [tablet[i] === 1 && "t", desktop[i] === 1 && "d"].filter(Boolean).join(" ") || undefined}
+          <li key={a.id} id={a.id} data-reveal data-featured={a.featured || undefined} data-alone={a.featured ? undefined : [tablet[i] === 1 && "t", desktop[i] === 1 && "d"].filter(Boolean).join(" ") || undefined}
             style={{ "--n1": phone[i], "--n2": tablet[i], "--n3": desktop[i] } as CSSProperties}>
             <Tile item={a} />
           </li>

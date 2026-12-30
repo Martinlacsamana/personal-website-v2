@@ -23,8 +23,8 @@ export const impact = {
   figure: "84,000 meals",
   tail: "for children in need.",
   action: "Learn how",
-  /** `id` of the role in experience.ts that this links to. */
-  experienceId: "superlative",
+  /** `id` of the entry in accomplishments.ts that this links to. */
+  accomplishmentId: "meals",
 };
 
 export const sections: Record<"experience" | "accomplishments" | "writing" | "technologies", { title: string; subtitle?: RichText }> = {
@@ -34,7 +34,7 @@ export const sections: Record<"experience" | "accomplishments" | "writing" | "te
   },
   accomplishments: {
     title: "Accomplishments",
-    subtitle: ["A few things I’ve ", { text: "taught and built", em: "strong" }, "."],
+    subtitle: ["A few highlights along the way."],
   },
   writing: { title: "Writing" },
   technologies: { title: "Technologies used" },

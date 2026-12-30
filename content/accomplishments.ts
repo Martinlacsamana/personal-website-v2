@@ -32,6 +32,20 @@ export const accomplishments: Accomplishment[] = [
     featured: true,
   },
   {
+    id: "meals",
+    kind: "Giving back",
+    title: "Helped feed people in need globally",
+    text: "Over $70,000 through an art auction and smaller initiatives with Superlative Secret Society.",
+    stats: [{ value: "84,000+", label: "meals" }],
+  },
+  {
+    id: "community",
+    kind: "Community",
+    title: "Led a community at the forefront of the NFT boom",
+    text: "We achieved over $9 million in secondary sales.",
+    stats: [{ value: "5,000+", label: "NFT holders" }],
+  },
+  {
     id: "jarvis",
     kind: "Side build",
     title: "Built my own Jarvis",
@@ -46,13 +60,5 @@ export const accomplishments: Accomplishment[] = [
     text: "Patent Analyzer (P.AI) is an AI-driven platform for medical professionals and researchers, with quick insights and interactive document analysis.",
     image: { src: "/images/patent-analyzer.webp", alt: "Patent Analyzer upload screen", width: 1050, height: 660, kind: "screenshot" },
     link: { label: "Watch demo", href: "https://www.youtube.com/watch?v=6zexBGYYj_w" },
-  },
-  {
-    id: "commit-analyzer",
-    kind: "Side build",
-    title: "Built a GitHub commit analyzer",
-    text: "It processes and classifies commits across multiple repositories to show coding patterns and workflows.",
-    stats: [{ value: "1,500+", label: "commits" }],
-    link: { label: "Code", href: "https://github.com/Martinlacsamana/learning-log" },
   },
 ];

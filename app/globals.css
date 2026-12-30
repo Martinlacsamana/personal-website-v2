@@ -155,6 +155,7 @@
   }
   .feat::after { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09); pointer-events: none; transition: box-shadow 300ms; }
   .feat[data-linked]:hover::after { box-shadow: inset 0 0 0 1px rgb(240 178 126 / 0.45); }
+  .feats > li:target .feat::after { box-shadow: inset 0 0 0 1px var(--color-accent); }
   .feat:has(:focus-visible) { outline: 2px solid var(--color-accent); outline-offset: 4px; }
   .feat-media { position: relative; flex-shrink: 0; height: 8rem; overflow: hidden; border-radius: 0; }
   .frame.feat-media::after { display: none; }
@@ -201,8 +202,6 @@
   }
   @media (width >= 64rem) {
     .feats > li { --n: var(--n3); }
-    .feats > li:not([data-featured], [data-alone~="d"]) .feat-copy { margin-top: 0; flex: 1; }
-    .feats > li:not([data-featured], [data-alone~="d"]) .feat-stats { min-height: 10.25rem; align-items: center; padding: 0; }
     [data-alone~="d"] .feat { flex-direction: row; }
     [data-alone~="d"] .feat-media { flex: 1; height: auto; min-height: 12rem; }
     [data-alone~="d"] .feat-art { mask-image: linear-gradient(90deg, #000 60%, transparent); }
