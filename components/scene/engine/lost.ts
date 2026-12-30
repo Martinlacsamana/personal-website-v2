@@ -13,7 +13,7 @@ const LIGHT: Lighting = {
 };
 
 const rand = random(21);
-const ICE = Array.from({ length: 36 }, (_, i) => [((i % 6) + rand()) / 6, (Math.floor(i / 6) + rand()) / 6, rand(), rand()]);
+const ICE = Array.from({ length: 24 }, (_, i) => [((i % 6) + rand()) / 6, (Math.floor(i / 6) + rand()) / 4, rand(), rand()]);
 
 export function lost({ time, age, pointer, homeward, depart }: Input, st: Stage): Frame {
   const b = backdrop();
@@ -68,7 +68,7 @@ export function lost({ time, age, pointer, homeward, depart }: Input, st: Stage)
   const body: Body = {
     part: "ship", pivot: SHIP_MID, dist: 1.1,
     at: [mix(drift[0], earth[0], travel * 0.95), mix(drift[1], earth[1], travel * 0.95)],
-    len: (shipLen / 0.43) * scale, pitch,
+    len: (shipLen / 0.43) * scale * mix(1, 0.8, turn), pitch,
     // Mostly the steel flank, with the shield edge swinging through.
     roll: mix(2.1 + Math.sin(time * 0.07) * 0.8, 2.2, turn),
     lean: mix(0.3 + Math.sin(time * 0.06 + 2) * 0.35, -0.9 * smooth(0, 0.5, go), turn),
@@ -108,7 +108,7 @@ export function lost({ time, age, pointer, homeward, depart }: Input, st: Stage)
     const p: Vec2 = [rest[0] + u * span - pointer[0] * 0.06 * depth, rest[1] + (r2 - 0.5) * span * 0.8 - pointer[1] * 0.05 * depth];
     const near = 1 - smooth(0.2, 0.75, Math.hypot(p[0] - rest[0], p[1] - rest[1]) / shipLen);
     const glint = 0.25 + 0.75 * Math.pow(Math.max(0, Math.sin(time * (0.5 + r4) + r4 * 40)), 6);
-    const s = glow(p, 0.004 + depth * 0.008, [0.9, 0.92, 1], near * glint * 1.2 * (1 - go));
+    const s = glow(p, 0.004 + depth * 0.006, [0.9, 0.92, 1], near * glint * 0.7 * (1 - go));
     (depth > 0.5 ? front : out).push(s);
   }
   return { time, backdrop: b, sprites: out, bodies: [body], front };
