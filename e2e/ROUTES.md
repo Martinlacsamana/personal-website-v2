@@ -10,4 +10,4 @@
 
 All routes are prerendered static pages. There are no API routes, redirects, or middleware.
 
-Every route is captured in both light and dark color schemes. `theme/color-scheme.visual.spec.ts` covers `/background` and `/for-sina`; the home and chrome specs cover the rest.
+Every route is captured in both light and dark color schemes by its area's specs.
