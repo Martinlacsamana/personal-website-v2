@@ -9,12 +9,13 @@ export function AudioButton({ track, showTitle = "wide" }: { track: Track; showT
   const { status, toggle } = useAudio();
   const name = `${track.title} by ${track.artist}`;
   const playing = status === "playing";
-  const label = status === "error" ? `${name} is unavailable` : `${playing ? "Pause" : "Play"} ${name}`;
+  const action = status === "error" ? "Music unavailable:" : playing ? "Pause" : "Play";
   return (
-    <button type="button" onClick={toggle} disabled={status === "error"} aria-label={label} aria-busy={status === "loading"}
-      title={label} className="control gap-2.5 aria-busy:opacity-60">
+    <button type="button" onClick={toggle} disabled={status === "error"} aria-busy={status === "loading"}
+      title={`${action} ${name}`} className="control gap-2.5 aria-busy:opacity-60">
       <Image src={track.cover} alt="" width={28} height={28} className="size-7 rounded-full" />
-      <span className={showTitle === "always" ? "text-left" : "hidden text-left xl:inline"}>
+      <span className="sr-only">{action} </span>
+      <span className={showTitle === "always" ? "text-left" : "sr-only text-left xl:not-sr-only"}>
         <span className="text-ink">{track.title}</span>
         <span className="text-ink-3"> · {status === "error" ? "Unavailable" : track.artist}</span>
       </span>

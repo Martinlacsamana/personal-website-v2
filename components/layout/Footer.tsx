@@ -5,33 +5,51 @@ import { site } from "@/content/site";
 import { CopyButton } from "./CopyButton";
 import { Year } from "./Year";
 
+function Legal() {
+  return (
+    <>
+      <p>© <Year built={new Date().getFullYear()} /> {site.name}. All rights reserved.</p>
+      <p>{site.tagline}</p>
+    </>
+  );
+}
+
+/** The full footer closes the flight; the compact one stays out of the way of a page's finale. */
 export function Footer({ arrival = false }: { arrival?: boolean }) {
   const [user, domain] = site.email.split("@");
-  return (
-    <footer id="contact" className={arrival ? "flex min-h-svh flex-col pt-28" : "border-t border-line bg-night/80 py-20 backdrop-blur-sm"}>
-      <div className="shell" {...(arrival ? { "data-clear": "" } : {})}>
-        <div>
-          <h2 className="label">Contact</h2>
-          <a href={`mailto:${site.email}`} className="display mt-4 inline-block text-[clamp(1.375rem,0.5rem+3.6vw,3.75rem)] leading-tight transition-colors duration-200 hover:text-accent active:opacity-80">
-            {user}<wbr />@{domain}
-          </a>
-          <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-2">
-            <ul className="flex flex-wrap gap-x-8">
-              {site.links.map((l) => (
-                <li key={l.href}>
-                  <OutLink href={l.href} className="link"><span className="link-text">{l.label}</span><Arrow dir="out" /></OutLink>
-                </li>
-              ))}
-            </ul>
-            <CopyButton value={site.email} label="Copy email" />
-          </div>
-          <div className="mt-10 space-y-1 text-small text-ink-3">
-            <p>© <Year built={new Date().getFullYear()} /> {site.name}. All rights reserved.</p>
-            <p>{site.tagline}</p>
-          </div>
+  const links = (
+    <ul className="flex flex-wrap gap-x-8">
+      {site.links.map((l) => (
+        <li key={l.href}>
+          <OutLink href={l.href} className="link"><span className="link-text">{l.label}</span><Arrow dir="out" /></OutLink>
+        </li>
+      ))}
+    </ul>
+  );
+  if (!arrival) {
+    return (
+      <footer id="contact" className="bg-linear-to-b from-transparent to-night/90 pt-10 pb-20 text-small text-ink-2" data-clear="">
+        <div className="shell flex flex-col items-center gap-3 text-center">
+          {links}
+          <div><Legal /></div>
         </div>
+      </footer>
+    );
+  }
+  return (
+    <footer id="contact" className="flex min-h-svh flex-col pt-24 md:pt-28">
+      <div className="shell">
+        <h2 className="label">Contact</h2>
+        <a href={`mailto:${site.email}`} className="display mt-4 inline-block text-[clamp(1.375rem,0.5rem+3.6vw,3.75rem)] leading-tight transition-colors duration-200 hover:text-accent active:opacity-80">
+          {user}<wbr />@{domain}
+        </a>
+        <div className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-1">
+          {links}
+          <CopyButton value={site.email} label="Copy email" />
+        </div>
+        <div className="mt-8 space-y-1 text-small text-ink-3"><Legal /></div>
       </div>
-      {arrival && <div className="min-h-[45svh] flex-1" {...gap} {...beat(PHASES.orbit)} aria-hidden="true" />}
+      <div className="min-h-[50svh] flex-1" {...gap} {...beat(PHASES.orbit)} aria-hidden="true" />
     </footer>
   );
 }

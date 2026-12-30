@@ -5,8 +5,9 @@ import { site } from "@/content/site";
 
 export function Hero({ next }: { next: string }) {
   const [first, ...rest] = site.name.split(" ");
+  const [title, org] = site.role.split(" @ ");
   return (
-    <section className="hero" {...beat(PHASES.liftoff)} data-clear="">
+    <section className="hero" {...beat(PHASES.liftoff)}>
       <div className="shell hero-inner">
         <div className="hero-copy" data-hero="">
           <p className="label mb-5 on-sky">{site.intro}</p>
@@ -19,7 +20,7 @@ export function Hero({ next }: { next: string }) {
                 <Image src={site.portrait.src} alt={site.portrait.alt} fill sizes="96px" preload />
               </div>
               <figcaption className="order-2 flex flex-col">
-                <span className="text-lead">{site.role}</span>
+                <span className="text-lead">{title}{org && <> <span className="whitespace-nowrap">@ {org}</span></>}</span>
                 <span className="text-small text-ink-3">Portrait {site.portraitCaption}</span>
               </figcaption>
             </figure>

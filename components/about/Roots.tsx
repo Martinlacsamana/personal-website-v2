@@ -22,7 +22,7 @@ export function Roots() {
         <div data-reveal className="-mx-(--gutter) md:mx-auto md:max-w-5xl">
           <Photo photo={mission.photo} sizes="(min-width: 1100px) 1024px, 100vw" className="max-md:rounded-none" />
         </div>
-        <figure className="flex min-h-[80svh] items-start justify-center pt-24 text-center md:pt-32" {...beat(1)} data-clear="">
+        <figure className="flex min-h-[62svh] items-start justify-center pt-[16svh] pb-[30svh] text-center" {...beat(1)} data-clear="">
           <blockquote data-reveal className="max-w-[26ch] font-serif text-[clamp(1.875rem,1.3rem+2vw,3rem)] leading-[1.2] text-balance">
             <p>“{mission.quote}”</p>
           </blockquote>

@@ -5,7 +5,7 @@ import { about } from "@/content/about";
 export function AboutHero() {
   return (
     <>
-      <section className="shell flex min-h-svh flex-col justify-center pt-28 pb-[32svh]" {...beat(0)} data-clear="">
+      <section className="shell flex min-h-svh flex-col justify-center pt-28 pb-[36svh]" {...beat(0)} data-clear="">
         <h1 className="display text-[clamp(2.75rem,1.2rem+5.4vw,6rem)]">
           {about.heading.map((line) => <span key={line} className="block">{line} </span>)}
         </h1>
