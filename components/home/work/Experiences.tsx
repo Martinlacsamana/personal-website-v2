@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 import { experiences } from "./content";
 import ExperienceCard from "./ExperienceCard";
 import ExperienceCardMobile from "./ExperienceCardMobile";
@@ -28,7 +28,7 @@ export default function Experiences() {
       </div>
 
       {experiences.map((experience, index) => (
-        <div key={experience.company} id={experience.id} className={cn("experience-card", ORDER[index])}>
+        <div key={experience.company} id={experience.id} className={clsx("experience-card", ORDER[index])}>
           <div className="hidden md:block">
             <ExperienceCard experience={experience} />
           </div>

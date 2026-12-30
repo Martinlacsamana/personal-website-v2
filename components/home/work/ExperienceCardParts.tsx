@@ -1,8 +1,12 @@
 import Image from "next/image";
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 import type { Experience } from "./content";
 
 type PartProps = { experience: Experience };
+
+export function ExperienceTitle({ experience, className }: PartProps & { className: string }) {
+  return <h2 className={clsx("text-4xl text-foreground", className)}>{experience.title}</h2>;
+}
 
 export function CompanyLine({ experience }: PartProps) {
   return (
@@ -14,7 +18,7 @@ export function CompanyLine({ experience }: PartProps) {
 
 export function ExperienceDescription({ experience, className }: PartProps & { className: string }) {
   return (
-    <div className={cn("text-foreground text-sm", className)}>
+    <div className={clsx("text-foreground", className)}>
       <div className="space-y-6 text-xs opacity-60">
         {experience.paragraphs.map((paragraph) => (
           <p key={paragraph}>{paragraph}</p>
@@ -33,14 +37,14 @@ export function ExperienceImage({ experience, layout }: PartProps & { layout: ke
   const { frame, image, width, height, sizes } = IMAGE_LAYOUTS[layout];
 
   return (
-    <div className={cn("group relative overflow-hidden rounded-md flex-shrink-0 bg-placeholder", frame)}>
+    <div className={clsx("group relative overflow-hidden rounded-md flex-shrink-0 bg-placeholder", frame)}>
       <Image
         src={experience.image}
         alt="Experience image"
         width={width}
         height={height}
         sizes={sizes}
-        className={cn("rounded-md transition-all duration-300 group-hover:scale-105 group-hover:blur-sm", image)}
+        className={clsx("rounded-md transition-all duration-300 group-hover:scale-105 group-hover:blur-sm", image)}
       />
       <div className="absolute inset-0 flex items-center justify-center border-2 border-transparent bg-background/0 transition-all duration-300 group-hover:border-placeholder group-hover:bg-background/70">
         <span className="rounded-lg bg-cta px-4 py-2 text-foreground opacity-0 scale-0 transition-transform duration-300 group-hover:opacity-100 group-hover:scale-100">

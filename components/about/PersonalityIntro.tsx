@@ -9,7 +9,7 @@ export default function PersonalityIntro() {
   return (
     <Section id={INTRO_ID} className="scroll-mt-32 py-20">
       <motion.div
-        {...reveal({ y: 30, duration: 0.8, margin: "-80px" })}
+        {...reveal({ y: 30, duration: "slow", inset: "deep" })}
         className="flex flex-col items-center"
       >
         <h2 className="text-center text-2xl font-light tracking-tight text-foreground lg:text-4xl">

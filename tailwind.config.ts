@@ -12,20 +12,17 @@ import {
   scale,
   spacing,
   transitionProperty,
+  transitionTimingFunction,
   zIndex,
 } from "./styles/tokens";
 
 const config: Config = {
-  // Class-based so leftover `dark:` utilities stay inactive.
-  darkMode: ["class"],
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
   theme: {
+    // Closed palette: only tokens and daisyUI theme colors compile.
+    colors: { transparent: "transparent", current: "currentColor", ...colors },
     extend: {
-      colors: {
-        ...colors,
-        // Temporary alias until components/about migrates.
-        "martin-cyan": colors.brand.cyan,
-      },
+      borderColor: { DEFAULT: colors.line },
       borderRadius,
       spacing,
       fontSize,
@@ -35,12 +32,9 @@ const config: Config = {
       scale,
       zIndex,
       transitionProperty,
+      transitionTimingFunction,
       keyframes,
       animation,
-      backgroundImage: {
-        // Temporary alias until components/about migrates.
-        "gradient-conic": "conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops))",
-      },
     },
   },
   plugins: [

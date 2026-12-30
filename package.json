@@ -14,7 +14,6 @@
     "test:perf": "node e2e/perf/check.mjs"
   },
   "dependencies": {
-    "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "framer-motion": "^11.18.2",
     "lucide-react": "^0.408.0",
@@ -22,8 +21,7 @@
     "react": "^18",
     "react-dom": "^18",
     "react-use-measure": "^2.1.1",
-    "scrollreveal": "^4.0.9",
-    "tailwind-merge": "^3.1.0"
+    "scrollreveal": "^4.0.9"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",

@@ -12,13 +12,13 @@ export default function ChildhoodPhoto() {
       <div className="flex flex-col items-center space-y-12">
         <GlowPhoto
           {...childhoodPhoto}
-          {...reveal({ scale: 0.96, duration: 0.8, margin: "-80px" })}
+          {...reveal({ scale: 0.96, duration: "slow", inset: "deep" })}
           className="aspect-video w-full max-w-2xl"
           glowClassName="from-cyan-500/25 via-transparent to-fuchsia-500/25 opacity-50 group-hover:opacity-75"
         />
 
         <motion.div
-          {...reveal({ y: 20, duration: 0.7, delay: 0.15, margin: "-40px" })}
+          {...reveal({ y: 20, duration: "base", delay: "base", inset: "shallow" })}
           className="max-w-2xl px-4 text-center"
         >
           <p className="bg-gradient-to-r from-copy-light via-foreground to-copy bg-clip-text text-xl font-light leading-relaxed tracking-tight text-transparent md:text-2xl">
@@ -28,7 +28,7 @@ export default function ChildhoodPhoto() {
         </motion.div>
 
         <motion.div
-          {...reveal({ scaleX: 0, duration: 0.8, delay: 0.3 })}
+          {...reveal({ scaleX: 0, duration: "slow", delay: "long" })}
           className="flex w-full justify-center pt-4"
         >
           <div className="h-px w-1/3 bg-gradient-to-r from-transparent via-cyan-500/60 to-transparent" />

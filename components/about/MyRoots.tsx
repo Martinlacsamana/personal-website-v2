@@ -14,7 +14,7 @@ export default function MyRoots() {
     <Section className="py-24">
       <div className="flex flex-col items-center gap-14 md:flex-row">
         <motion.div
-          {...reveal({ x: -30, duration: 0.7, margin: "-80px" })}
+          {...reveal({ x: -30, duration: "base", inset: "deep" })}
           className="flex-1 space-y-6"
         >
           <SectionHeading accent="roots..." accentClassName="from-cyan-400 to-teal-300">
@@ -39,7 +39,7 @@ export default function MyRoots() {
         </motion.div>
 
         <motion.div
-          {...reveal({ scale: 0.95, duration: 0.8, delay: 0.15, margin: "-80px" })}
+          {...reveal({ scale: 0.95, duration: "slow", delay: "base", inset: "deep" })}
           className="flex flex-1 justify-center"
         >
           <GlowPhoto

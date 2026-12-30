@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 import { linkTarget, menuLinks } from "./content";
 
 type LinksMenuProps = {
@@ -12,8 +12,8 @@ export default function LinksMenu({ pill }: LinksMenuProps) {
     <div className="dropdown dropdown-end dropdown-hover">
       <li
         tabIndex={0}
-        className={cn(
-          "rounded-lg hover:text-foreground",
+        className={clsx(
+          "rounded-lg",
           pill ? "hover:bg-foreground/10" : "hover:bg-surface",
         )}
       >
@@ -21,7 +21,7 @@ export default function LinksMenu({ pill }: LinksMenuProps) {
       </li>
       <ul
         tabIndex={0}
-        className={cn(
+        className={clsx(
           "dropdown-content menu z-1 w-52 p-2",
           pill
             ? "rounded-2xl border border-foreground/15 bg-background/80 shadow-lg shadow-background/25 backdrop-blur-xl menu-link-hover:bg-foreground/10 menu-link-focus:bg-foreground/10"
@@ -30,7 +30,7 @@ export default function LinksMenu({ pill }: LinksMenuProps) {
       >
         {menuLinks.map(({ label, href, icon, iconAlt }) => (
           <li key={label}>
-            <a className="flex cursor-pointer items-center" href={href} {...linkTarget(href)}>
+            <a className="flex items-center" href={href} {...linkTarget(href)}>
               <Image src={icon} alt={iconAlt} width={20} height={20} />
               <p>{label}</p>
             </a>

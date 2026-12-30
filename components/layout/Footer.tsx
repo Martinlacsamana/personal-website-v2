@@ -1,9 +1,9 @@
 import Image from "next/image";
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 import { LOGO, footerLinks, linkTarget } from "./content";
 
 function Divider() {
-  return <hr className="w-1/6 border-t border-muted" />;
+  return <hr className="w-1/6 border-muted" />;
 }
 
 export default function Footer() {
@@ -21,7 +21,7 @@ export default function Footer() {
                 <img
                   src={icon}
                   alt={iconAlt}
-                  className={cn(iconClass, "transition-all duration-300 hover:brightness-100")}
+                  className={clsx(iconClass, "transition-all duration-300 hover:brightness-100")}
                 />
               </a>
             ))}

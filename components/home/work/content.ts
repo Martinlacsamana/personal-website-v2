@@ -1,3 +1,5 @@
+import { MEALS_EXPERIENCE_ID } from "../anchors";
+
 export interface Experience {
   id?: string;
   title: string;
@@ -14,7 +16,7 @@ export interface Experience {
 /** Oldest first. */
 export const experiences: Experience[] = [
   {
-    id: "SuperlativeSS",
+    id: MEALS_EXPERIENCE_ID,
     title: "Partnership & Development Lead",
     company: "Superlative Secret Society",
     years: "2021 - 2022",

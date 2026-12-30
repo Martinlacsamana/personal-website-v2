@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { motion, type MotionProps } from "framer-motion";
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 
 type GlowPhotoProps = MotionProps & {
   src: string;
@@ -19,9 +19,9 @@ export default function GlowPhoto({
   ...motionProps
 }: GlowPhotoProps) {
   return (
-    <motion.div {...motionProps} className={cn("group relative", className)}>
+    <motion.div {...motionProps} className={clsx("group relative", className)}>
       <div
-        className={cn(
+        className={clsx(
           "absolute -inset-1 rounded-2xl bg-gradient-to-br blur-md transition-opacity duration-500",
           glowClassName,
         )}

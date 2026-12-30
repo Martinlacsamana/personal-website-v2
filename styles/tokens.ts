@@ -31,7 +31,11 @@ export const colors = {
   highlight: { DEFAULT: "#facc15", strong: "#eab308" },
   cta: "#6b21a8",
 
-  brand: { cyan: "#5cc3fa", pink: "#fa75f8", purple: "#9e6ee6" },
+  brand: {
+    cyan: `rgb(${brandRgb.cyan})`,
+    pink: `rgb(${brandRgb.pink})`,
+    purple: `rgb(${brandRgb.purple})`,
+  },
 
   // Decorative hues for glows and gradients.
   cyan: { 300: "#67e8f9", 400: "#22d3ee", 500: "#06b6d4" },
@@ -55,7 +59,6 @@ export const spacing = {
   75: "18.75rem",
   100: "25rem",
   112: "28rem",
-  120: "30rem",
   experience: "550px",
   callout: "479px",
   bleed: "50vw",
@@ -102,4 +105,8 @@ export const keyframes = {
 
 export const animation = {
   blink: "blink 0.75s steps(40) infinite",
+};
+
+export const transitionTimingFunction = {
+  standard: "ease",
 };

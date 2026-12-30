@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { animate, motion, useMotionValue } from "framer-motion";
 import useMeasure from "react-use-measure";
-import { cn } from "@/lib/utils";
+import { clsx } from "clsx";
 import { technologies, type Technology } from "./content";
 
 const LOOP_DURATION_SECONDS = 80;
@@ -17,7 +17,7 @@ function CarouselLogo({ name, logo, small }: Technology) {
       <img
         src={logo}
         alt={`${name} logo`}
-        className={cn("max-w-full max-h-full w-auto h-auto object-contain", small && "scale-75")}
+        className={clsx("max-w-full max-h-full w-auto h-auto object-contain", small && "scale-75")}
       />
     </div>
   );
@@ -52,7 +52,7 @@ export default function Carousel() {
         )}
       </motion.div>
 
-      <div className="absolute inset-0 opacity-0 h-32 md:h-40 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+      <div className="absolute inset-x-0 top-0 opacity-0 h-32 md:h-40 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
         <p className="bg-surface/60 px-6 py-3 rounded-xl text-copy/95 text-lg md:text-xl font-extralight tracking-label uppercase backdrop-blur-sm">
           Technologies Used
         </p>
