@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import Head from "next/head";
 import "./globals.css";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
@@ -37,13 +36,6 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <Head>
-          <link 
-            rel="icon" 
-            href="https://personal-website-company-images.s3.us-west-1.amazonaws.com/MartinAvatarICON.png" 
-            sizes="any" // Allow any size to prevent stretching
-          />
-      </Head>
       <body className={inter.className}>
         <CursorGlow />
         <Navbar />
