@@ -1,10 +1,10 @@
 "use client"
 import React from "react"
 import { motion } from "framer-motion"
+import GlowPhoto from "./GlowPhoto"
 import { reveal } from "./reveal"
 import Section from "./Section"
 import SectionHeading from "./SectionHeading"
-import Image from "next/image"
 
 const MyRoots = () => {
   return (
@@ -33,17 +33,12 @@ const MyRoots = () => {
             {...reveal({ scale: 0.95, duration: 0.8, delay: 0.15, margin: "-80px" })}
             className="flex-1 flex justify-center"
           >
-            <div className="relative w-100 max-w-md aspect-square group">
-              <div className="absolute -inset-1 rounded-2xl bg-gradient-to-br from-cyan-500/30 via-fuchsia-500/20 to-violet-500/30 blur-md opacity-60 group-hover:opacity-80 transition-opacity duration-500" />
-              <div className="relative w-full h-full rounded-2xl overflow-hidden border border-foreground/10">
-                <Image
-                  src="https://personal-website-random-assets.s3.us-west-1.amazonaws.com/CIMG1948.JPG"
-                  alt="Family journey"
-                  fill
-                  className="object-cover"
-                />
-              </div>
-            </div>
+            <GlowPhoto
+              src="https://personal-website-random-assets.s3.us-west-1.amazonaws.com/CIMG1948.JPG"
+              alt="Family journey"
+              className="aspect-square w-100 max-w-md"
+              glowClassName="from-cyan-500/30 via-fuchsia-500/20 to-violet-500/30 opacity-60 group-hover:opacity-80"
+            />
           </motion.div>
         </div>
     </Section>
