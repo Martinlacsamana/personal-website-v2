@@ -3,6 +3,7 @@ import React from "react"
 import { motion } from "framer-motion"
 import { reveal } from "./reveal"
 import Section from "./Section"
+import SectionHeading from "./SectionHeading"
 import Image from "next/image"
 
 const MyRoots = () => {
@@ -13,10 +14,9 @@ const MyRoots = () => {
             {...reveal({ x: -30, duration: 0.7, margin: "-80px" })}
             className="flex-1 space-y-6"
           >
-            <h2 className="text-2xl md:text-4xl font-light tracking-tight">
-              <span className="text-foreground">It stems from my </span>
-              <span className="bg-gradient-to-r from-cyan-400 to-teal-300 bg-clip-text text-transparent font-semibold">roots...</span>
-            </h2>
+            <SectionHeading accent="roots..." accentClassName="from-cyan-400 to-teal-300">
+              {"It stems from my "}
+            </SectionHeading>
 
             <p className="text-copy text-lg leading-relaxed">
               I'm the youngest of two older brothers and the son of immigrant parents who paved the way for me to grow and thrive. Each of them faced hardship, yet met life's toughest moments with purpose.

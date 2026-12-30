@@ -3,6 +3,7 @@ import React from "react"
 import { motion } from "framer-motion"
 import { reveal } from "./reveal"
 import Section from "./Section"
+import SectionHeading from "./SectionHeading"
 import { brandRgb } from "@/styles/tokens"
 
 const cards = [
@@ -41,14 +42,14 @@ const cards = [
 const LeadingWithLove = () => {
   return (
     <Section className="py-16" contentClassName="flex flex-col space-y-8">
-        <motion.h2
+        <SectionHeading
           {...reveal({ y: 30, duration: 0.7, margin: "-80px" })}
-          className="text-2xl md:text-4xl font-light tracking-tight"
+          accent="love"
+          accentClassName="from-cyan-400 to-cyan-300"
+          suffix="."
         >
-          <span className="text-foreground">I lead with </span>
-          <span className="bg-gradient-to-r from-cyan-400 to-cyan-300 bg-clip-text text-transparent font-semibold">love</span>
-          <span className="text-foreground">.</span>
-        </motion.h2>
+          {"I lead with "}
+        </SectionHeading>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {cards.map((card, i) => (
