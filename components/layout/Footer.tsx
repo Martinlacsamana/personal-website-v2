@@ -1,45 +1,39 @@
-import React from "react"
-import Image from "next/image"
+import Image from "next/image";
+import { cn } from "@/lib/utils";
+import { LOGO, footerLinks, linkTarget } from "./content";
 
-const Footer = () => {
-    return (
-        <footer className="bg-black shadow-md py-8 pb-8 pt-24">
-            <div className="container mx-auto text-center text-gray-500">
-                <div className="flex justify-center mb-6">
-                    <Image
-                        src="/mar-logo.png"
-                        alt="Mar logo"
-                        width={240}
-                        height={80}
-                        className="h-24 w-auto opacity-80"
-                    />
-                </div>
-                <div className="flex items-center justify-center">
-                    <hr className="border-t border-gray-500 w-1/6" />
-                    <div className="flex space-x-8 px-8">
-                        <a href="https://linkedin.com/in/martin-lacsamana" target="_blank" rel="noopener noreferrer">
-                            <img src="/logos/linkedin.svg" alt="LinkedIn" className="w-6 h-7 brightness-75 hover:brightness-100 transition-all duration-300" />
-                        </a>
-                        <a href="mailto:martinlacsamana.dev@gmail.com">
-                            <img src="/logos/gmail2.svg" alt="Gmail" className="w-8 h-8 brightness-75 hover:brightness-100 transition-all duration-300" />
-                        </a>
-                        <a href="https://github.com/Martinlacsamana" target="_blank" rel="noopener noreferrer">
-                            <img src="/logos/github.svg" alt="GitHub" className="w-7 h-8 brightness-80 hover:brightness-100 transition-all duration-300" />
-                        </a>
-                    </div>
-                    <hr className="border-t border-gray-500 w-1/6" />
-                </div>
-
-                <div className="mt-4">
-                    <p className="text-sm text-gray-400">© {new Date().getFullYear()} Martin Lacsamana. All rights reserved.</p>
-
-                    <p className="text-sm mt-2 text-gray-500">
-                    Built using NextJS & TypeScript. No templates were harmed in the making.
-                    </p>
-                </div>
-            </div>
-        </footer>
-    )
+function Divider() {
+  return <hr className="w-1/6 border-t border-muted" />;
 }
 
-export default Footer
+export default function Footer() {
+  return (
+    <footer className="bg-background pb-8 pt-24 shadow-md">
+      <div className="container mx-auto text-center text-muted">
+        <div className="mb-6 flex justify-center">
+          <Image src={LOGO.src} alt={LOGO.alt} width={240} height={80} className="h-24 w-auto opacity-80" />
+        </div>
+        <div className="flex items-center justify-center">
+          <Divider />
+          <div className="flex space-x-8 px-8">
+            {footerLinks.map(({ href, icon, iconAlt, iconClass }) => (
+              <a key={href} href={href} {...linkTarget(href)}>
+                <img
+                  src={icon}
+                  alt={iconAlt}
+                  className={cn(iconClass, "transition-all duration-300 hover:brightness-100")}
+                />
+              </a>
+            ))}
+          </div>
+          <Divider />
+        </div>
+
+        <div className="mt-4">
+          <p className="text-sm text-subtle">© {new Date().getFullYear()} Martin Lacsamana. All rights reserved.</p>
+          <p className="mt-2 text-sm">Built using NextJS & TypeScript. No templates were harmed in the making.</p>
+        </div>
+      </div>
+    </footer>
+  );
+}

@@ -1,45 +1,34 @@
-"use client"
+"use client";
 
-import { useEffect, useState } from 'react'
-import { motion } from 'framer-motion'
+import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 
-const CursorGlow = () => {
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 })
-  const [isDesktop, setIsDesktop] = useState(false)
+/** Distance from the pointer to the glow's top-left corner. */
+const GLOW_OFFSET = 56;
+
+const GLOW_SPRING = { type: "spring", damping: 20, stiffness: 700, mass: 0.5 } as const;
+
+export default function CursorGlow() {
+  const [pointer, setPointer] = useState({ x: 0, y: 0 });
+  const [canHover, setCanHover] = useState(false);
 
   useEffect(() => {
-    // Check if device has hover capability (desktop)
-    const hasHover = window.matchMedia('(hover: hover)').matches
-    setIsDesktop(hasHover)
+    const hasHover = window.matchMedia("(hover: hover)").matches;
+    setCanHover(hasHover);
+    if (!hasHover) return;
 
-    if (!hasHover) return
+    const onMouseMove = (event: MouseEvent) => setPointer({ x: event.clientX, y: event.clientY });
+    window.addEventListener("mousemove", onMouseMove);
+    return () => window.removeEventListener("mousemove", onMouseMove);
+  }, []);
 
-    const handleMouseMove = (e: MouseEvent) => {
-      setMousePos({ x: e.clientX, y: e.clientY })
-    }
-
-    window.addEventListener('mousemove', handleMouseMove)
-    return () => window.removeEventListener('mousemove', handleMouseMove)
-  }, [])
-
-  // Don't render on mobile/touch devices
-  if (!isDesktop) return null
+  if (!canHover) return null;
 
   return (
     <motion.div
-      className="fixed top-0 left-0 w-14 h-14 rounded-full bg-white/70 blur-2xl pointer-events-none z-50"
-      animate={{
-        x: mousePos.x - 56, // Center the glow (half of 112px width)
-        y: mousePos.y - 56, // Center the glow (half of 112px height)
-      }}
-      transition={{
-        type: "spring",
-        damping: 20,
-        stiffness: 700,
-        mass: 0.5,
-      }}
+      className="pointer-events-none fixed left-0 top-0 z-50 h-14 w-14 rounded-full bg-foreground/70 blur-2xl"
+      animate={{ x: pointer.x - GLOW_OFFSET, y: pointer.y - GLOW_OFFSET }}
+      transition={GLOW_SPRING}
     />
-  )
+  );
 }
-
-export default CursorGlow
