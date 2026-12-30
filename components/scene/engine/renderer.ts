@@ -81,8 +81,12 @@ export function createRenderer(canvas: HTMLCanvasElement): Renderer | null {
   const context = canvas.getContext("webgl2", { antialias: false, alpha: false, depth: false, stencil: false });
   if (!context) return null;
   const gl: WebGL2RenderingContext = context;
-  const info = gl.getExtension("WEBGL_debug_renderer_info");
-  const gpu = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
+  // Firefox reports the GPU directly; other browsers mask it behind an extension.
+  let gpu = String(gl.getParameter(gl.RENDERER));
+  if (/^webkit/i.test(gpu)) {
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    if (info) gpu = String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+  }
   const software = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(gpu);
   gl.getExtension("KHR_parallel_shader_compile");
 

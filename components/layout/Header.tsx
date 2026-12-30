@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ExternalLink } from "@/content/types";
 import type { NavItem } from "@/lib/nav";
@@ -8,6 +7,7 @@ import { AudioButton, type Track } from "./AudioButton";
 import { LinksMenu } from "./LinksMenu";
 import { MobileMenu } from "./MobileMenu";
 import { MotionToggle } from "./MotionToggle";
+import { NavLink } from "./NavLink";
 import { useScrollState } from "./useScrollState";
 
 type Props = { name: string; sections: NavItem[]; links: ExternalLink[]; track: Track };
@@ -20,27 +20,26 @@ export function Header({ name, sections, links, track }: Props) {
   if (!shot) return null;
   const lost = shot === "lost";
 
-  const toTop = (href: string) => () => { if (path === href) scrollTo({ top: 0 }); };
   const sectionHref = (id: string) => (home ? `#${id}` : `/#${id}`);
   const hideName = home && !deep;
 
   return (
     <header className="header" data-scrolled={scrolled}>
       <div className="shell flex h-(--header) items-center gap-6 lg:gap-10">
-        <Link href="/" onNavigate={toTop("/")} aria-label={`${name}, home`}
+        <NavLink href="/" current={home} aria-current={undefined} aria-label={`${name}, home`}
           className="wordmark control mr-auto" data-hidden={hideName}>
           {name}
-        </Link>
+        </NavLink>
         {lost ? <MotionToggle compact /> : <>
           <nav aria-label="Main" className="hidden items-center gap-7 md:flex">
             <ul className="flex items-center gap-7">
               {sections.map((s) => (
                 <li key={s.id}>
-                  <Link href={sectionHref(s.id)} className="control nav-link" aria-current={active === s.id ? "location" : undefined}>{s.label}</Link>
+                  <NavLink href={sectionHref(s.id)} className="control nav-link" aria-current={active === s.id ? "location" : undefined}>{s.label}</NavLink>
                 </li>
               ))}
               <li>
-                <Link href="/background" onNavigate={toTop("/background")} className="control nav-link" aria-current={path === "/background" ? "page" : undefined}>About Me</Link>
+                <NavLink href="/background" current={path === "/background"} className="control nav-link">About Me</NavLink>
               </li>
             </ul>
             <LinksMenu links={links} />

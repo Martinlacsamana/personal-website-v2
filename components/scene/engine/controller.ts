@@ -1,5 +1,5 @@
 import { coverageAt, measure, progressAt, type Layout } from "../measure";
-import { PHASES, type ShotName } from "../phases";
+import { LANE_MIN_WIDTH, PHASES, type ShotName } from "../phases";
 import { DEPART_SECONDS, flightProgress, sceneStore } from "../store";
 import { direct } from "./director";
 import { clamp, smooth } from "./math";
@@ -13,6 +13,9 @@ const NIGHT_STILLS = [0, 0.3, 0.5, 0.7, 1];
 const SETTLED = 30;
 const INTRO_KEY = "launched";
 const SAMPLE = 24;
+/** Bump when files in public/scene change, since browsers cache them. */
+const ASSET_VERSION = 3;
+const IDLE_FRAME = 1 / 30;
 
 const LAUNCH: TextureName[] = ["dusk", "smoke", "deck", "trail", "tower", "shore", "glints"];
 const NEEDS: Record<ShotName, TextureName[]> = {
@@ -31,10 +34,16 @@ function seenIntro() {
   }
 }
 
-async function fetchBlob(file: string) {
-  const res = await fetch(`/scene/${file}.webp`);
-  if (!res.ok) throw new Error(`Failed to load ${file}`);
-  return res.blob();
+async function fetchBlob(file: string, retries = 1): Promise<Blob> {
+  try {
+    const res = await fetch(`/scene/${file}.webp?v=${ASSET_VERSION}`);
+    if (!res.ok) throw new Error(`Failed to load ${file}`);
+    return await res.blob();
+  } catch (err) {
+    if (!retries) throw err;
+    await new Promise((r) => setTimeout(r, 800));
+    return fetchBlob(file, retries - 1);
+  }
 }
 const decode = (blob: Blob) => createImageBitmap(blob, { premultiplyAlpha: "premultiply" });
 
@@ -63,7 +72,7 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
   let fade = 1, fadeTime = 0.8, dip = false, still = -1;
   let raf = 0, last = 0, disposed = false, live = false;
   let lastFrame: Frame | null = null;
-  let samples: number[] = [], fast = 0, locked = false;
+  let samples: number[] = [], fast = 0, locked = false, capped = false, before = 0, lastY = -1, active = 0;
   const loading = new Map<string, Promise<void>>();
   let globe = "", wanted = "";
 
@@ -74,6 +83,7 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
         if (!disposed) renderer.load(name, img);
         img.close();
       });
+      job.catch(() => loading.delete(name));
       loading.set(name, job);
     }
     return job;
@@ -99,7 +109,7 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
   }
 
   function prepare(s: ShotName) {
-    Promise.all(NEEDS[s].map((n) => load(n))).then(request, fail);
+    Promise.all(NEEDS[s].map((n) => load(n))).then(request, () => shot === s && fail());
     if (s === "lost") return;
     const want = s === "night" ? "home" : "earth";
     wanted = want;
@@ -116,12 +126,12 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
       }
       day.close();
       night.close();
-    }, fail);
+    }, () => wanted === want && shot === s && fail());
   }
 
   /** Fetches what the home page needs ahead of leaving for it. */
   function prefetchHome() {
-    NEEDS.flight.forEach((n) => load(n).catch(() => loading.delete(n)));
+    NEEDS.flight.forEach((n) => load(n).catch(() => {}));
     fetchPlates("earth").catch(() => {});
   }
 
@@ -145,7 +155,7 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
     const contentRight = content ? X(content.right) : 0;
     return {
       aspect, covered, contentRight, scroll: y / h,
-      lane: !!content && w >= 1100,
+      lane: !!content && w >= LANE_MIN_WIDTH,
       stacked: aspect < 1.15,
       heroRight: hero ? X(hero.right) : 0,
       heroTop: hero ? Y(hero.top) : -0.1,
@@ -169,20 +179,26 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
 
   function frame(now: number) {
     raf = 0;
-    if (!shot || document.hidden || disposed || !ready(shot)) return;
+    const s = sceneStore.get();
+    if (!shot || document.hidden || s.hidden || disposed || !ready(shot)) return;
     const raw = last ? Math.max(0, (now - last) / 1000) : 1 / 60;
+    // Ambient motion alone needs only 30 frames a second.
+    const busy = scrollY !== lastY || Math.abs(velocity) > 1e-3 || fade < 1 || age < 6 || s.departing || (homeward > 0 && homeward < 1) || (globe && earth < 1);
+    if (busy) active = now;
+    const idle = !paused && now - active > 1000;
+    if (idle && last && raw < IDLE_FRAME - 0.004) return request();
     const dt = Math.min(0.1, raw);
     last = now;
     const y = scrollY;
     const target = progressAt(layout, y);
     const coverTarget = coverageAt(layout, y);
-    const s = sceneStore.get();
+    lastY = y;
     if (globe) earth = paused ? 1 : Math.min(1, earth + dt * 1.5);
 
     if (paused) {
       const next = nearestStill(target);
       // On narrow layouts the vehicle is tied to the page, so it follows the scroll directly.
-      const tied = shot === "flight" && layout.width < 1100;
+      const tied = shot === "flight" && layout.width < LANE_MIN_WIDTH;
       if (next !== still) {
         if (still >= 0 && !tied) crossfade(0.3);
         still = next;
@@ -198,7 +214,7 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
       // Long jumps cut ahead and settle over the last stretch.
       if (Math.abs(target - progress) > 0.25) progress = target - Math.sign(target - progress) * 0.06;
       // Narrow layouts tie the vehicle to the page, so it follows the scroll closely.
-      const k = layout.width < 1100 ? 22 : 9;
+      const k = layout.width < LANE_MIN_WIDTH ? 22 : 9;
       const steps = Math.max(1, Math.ceil(dt / 0.016));
       for (let i = 0; i < steps; i++) {
         const h = dt / steps;
@@ -212,7 +228,7 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
       depart = s.departing ? clamp(depart + dt / DEPART_SECONDS) : 0;
       pointer[0] += (pointerTarget[0] - pointer[0]) * ease * 0.5;
       pointer[1] += (pointerTarget[1] - pointer[1]) * ease * 0.5;
-      adapt(raw);
+      if (!idle) adapt(raw);
     }
     flightProgress.set(progress);
     fade = Math.min(1, fade + dt / fadeTime);
@@ -252,7 +268,19 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
     if (samples.length < SAMPLE) return;
     const median = samples.sort((a, b) => a - b)[SAMPLE >> 1];
     samples = [];
+    if (before) {
+      // A lower resolution that bought nothing means the display itself is capped.
+      capped = median > before * 0.9 && median < 1 / 25;
+      before = 0;
+      if (capped) {
+        tier++;
+        resize();
+        return;
+      }
+    }
+    if (capped) return;
     if (median > 1 / 40 && tier > 0) {
+      before = median;
       tier--;
       locked = true;
       resize();
@@ -269,6 +297,8 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
 
   function sync() {
     const s = sceneStore.get();
+    active = performance.now();
+    if (s.hidden) last = 0;
     if (shot === "lost" && (s.homeward || s.departing)) prefetchHome();
     if (s.paused !== paused) {
       paused = s.paused;
@@ -297,6 +327,7 @@ export function startScene(canvas: HTMLCanvasElement): Controller | null {
 
   const onPointer = (e: PointerEvent) => {
     if (shot !== "lost") return;
+    active = performance.now();
     pointerTarget[0] = e.clientX / innerWidth - 0.5;
     pointerTarget[1] = 0.5 - e.clientY / innerHeight;
   };

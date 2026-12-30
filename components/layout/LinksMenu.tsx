@@ -48,7 +48,7 @@ export function LinksMenu({ links }: { links: ExternalLink[] }) {
       <ul id={id} className="menu" data-open={open} inert={!open}>
         {links.map((l) => (
           <li key={l.href}>
-            <OutLink href={l.href} onClick={() => setOpen(false)}>
+            <OutLink href={l.href} onClick={() => { button.current?.focus(); setOpen(false); }}>
               {l.label}
               <Icon name="out" className="text-ink-3" />
             </OutLink>

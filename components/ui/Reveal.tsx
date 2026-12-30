@@ -1,12 +1,14 @@
 "use client";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { useScene } from "@/components/scene/useScene";
 
 /** Fades in [data-reveal] elements below the fold. Without JavaScript they are simply visible. */
 export function Reveal() {
   const path = usePathname();
+  const paused = useScene((s) => s.paused);
   useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (paused || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
@@ -26,6 +28,6 @@ export function Reveal() {
       observer.disconnect();
       document.querySelectorAll<HTMLElement>('[data-reveal="pending"]').forEach((el) => (el.dataset.reveal = ""));
     };
-  }, [path]);
+  }, [path, paused]);
   return null;
 }

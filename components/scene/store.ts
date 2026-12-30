@@ -7,13 +7,15 @@ export type SceneState = {
   status: "loading" | "live" | "fallback";
   homeward: boolean;
   departing: boolean;
+  /** Covered by an opaque overlay. */
+  hidden: boolean;
 };
 
 /** Length of the flight home from the lost shot. */
 export const DEPART_SECONDS = 1.3;
 
 const MOTION_KEY = "motion";
-let state: SceneState = { shot: null, paused: false, status: "loading", homeward: false, departing: false };
+let state: SceneState = { shot: null, paused: false, status: "loading", homeward: false, departing: false, hidden: false };
 const initial = state;
 const listeners = new Set<() => void>();
 
@@ -22,6 +24,7 @@ export const sceneStore = {
   getServer: () => initial,
   set(patch: Partial<SceneState>) {
     state = { ...state, ...patch };
+    if (patch.paused !== undefined) document.documentElement.toggleAttribute("data-still", patch.paused);
     listeners.forEach((l) => l());
   },
   subscribe(l: () => void) {
@@ -30,13 +33,19 @@ export const sceneStore = {
   },
 };
 
+/** Applies the saved choice, or follows the system setting until one is made. */
 export function restoreMotionPreference() {
-  let saved: string | null = null;
-  try {
-    saved = localStorage.getItem(MOTION_KEY);
-  } catch {}
-  const paused = saved ? saved === "off" : matchMedia("(prefers-reduced-motion: reduce)").matches;
-  sceneStore.set({ paused });
+  const system = matchMedia("(prefers-reduced-motion: reduce)");
+  const apply = () => {
+    let saved: string | null = null;
+    try {
+      saved = localStorage.getItem(MOTION_KEY);
+    } catch {}
+    sceneStore.set({ paused: saved ? saved === "off" : system.matches });
+  };
+  apply();
+  system.addEventListener("change", apply);
+  return () => system.removeEventListener("change", apply);
 }
 
 export function setMotionPaused(paused: boolean) {
@@ -50,8 +59,8 @@ export function setMotionPaused(paused: boolean) {
 let progress = 0;
 const progressListeners = new Set<(p: number) => void>();
 export const flightProgress = {
-  get: () => progress,
   set(p: number) {
+    if (Math.abs(p - progress) < 1e-4) return;
     progress = p;
     progressListeners.forEach((l) => l(p));
   },

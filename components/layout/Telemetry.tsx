@@ -1,6 +1,7 @@
 "use client";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { LANE_MIN_WIDTH } from "@/components/scene/phases";
 import { flightProgress } from "@/components/scene/store";
 import { telemetry } from "@/components/scene/telemetry";
 import { MotionToggle } from "./MotionToggle";
@@ -13,7 +14,7 @@ function useReadoutHidden() {
     const update = () => {
       raf = 0;
       const max = document.documentElement.scrollHeight - innerHeight;
-      const narrow = innerWidth < 1100;
+      const narrow = innerWidth < LANE_MIN_WIDTH;
       setHidden(scrollY > max - innerHeight * 0.4 || (narrow && scrollY > innerHeight * 0.3));
     };
     const onScroll = () => { raf ||= requestAnimationFrame(update); };
@@ -31,8 +32,8 @@ function Readout() {
   const bar = useRef<HTMLSpanElement>(null);
   useEffect(() => flightProgress.subscribe((p) => {
     const t = telemetry(p);
-    if (alt.current) alt.current.textContent = t.altitude;
-    if (phase.current) phase.current.textContent = t.phase;
+    if (alt.current && alt.current.textContent !== t.altitude) alt.current.textContent = t.altitude;
+    if (phase.current && phase.current.textContent !== t.phase) phase.current.textContent = t.phase;
     if (bar.current) bar.current.style.scale = `${p} 1`;
   }), []);
   const start = telemetry(0);

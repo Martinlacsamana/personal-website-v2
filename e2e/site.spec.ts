@@ -53,6 +53,24 @@ test("navigation keeps the same scene and music across pages", async ({ page }) 
   await expect(page.locator("#projects-title")).toBeInViewport();
 });
 
+test("a section link works repeatedly and the next page opens at the top", async ({ page }) => {
+  await page.goto("/");
+  const go = async () => {
+    await (await openMenu(page)).getByRole("link", { name: "Projects" }).click();
+    await expect(page.locator("#projects-title")).toBeInViewport();
+  };
+  await go();
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await expect(page.locator("#projects-title")).not.toBeInViewport();
+  await go();
+  await (await openMenu(page)).getByRole("link", { name: "About Me" }).click();
+  await expect(page).toHaveURL(/\/background$/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+  await page.evaluate(() => scrollTo({ top: 1500, behavior: "instant" }));
+  await (await openMenu(page)).getByRole("link", { name: "About Me" }).click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(5);
+});
+
 test("menus work from the keyboard", async ({ page }) => {
   await page.goto("/");
   const trigger = page.getByRole("button", { name: isMobile() ? "Menu" : "Links" });

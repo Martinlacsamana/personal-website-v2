@@ -15,6 +15,7 @@ export function AudioProvider({ src, children }: { src: string; children: ReactN
     const audio = ref.current;
     if (!audio) return;
     if (!audio.paused) return audio.pause();
+    if (audio.error) audio.load();
     setStatus("loading");
     audio.play().catch((err: DOMException) => {
       if (err.name !== "AbortError") setStatus("error");
