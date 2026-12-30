@@ -20,8 +20,8 @@ export const transmission: { command: string; lines: Transmission[] } = {
 
 export const impact = {
   lead: "Leveraged technology to raise",
-  figure: "84,000 meals",
-  tail: "for children in need.",
+  figure: "85,000 meals",
+  tail: "for people in need.",
   action: "Learn how",
   /** `id` of the entry in accomplishments.ts that this links to. */
   accomplishmentId: "meals",
