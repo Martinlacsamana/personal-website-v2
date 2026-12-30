@@ -10,7 +10,7 @@ export default function Hero({
 }) {
   return (
     // Main container - full screen with black background
-    <div className="relative min-h-screen w-full flex items-center justify-center overflow-hidden bg-black">
+    <div className="relative min-h-screen w-full flex items-center justify-center overflow-hidden bg-background">
       <LampDemo />
       
     </div>

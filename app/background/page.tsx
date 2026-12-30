@@ -7,7 +7,7 @@ import ChildhoodPhoto from "@/components/about/ChildhoodPhoto"
 
 const Background = () => {
     return (
-        <div className="bg-black">
+        <div className="bg-background">
             <Hero />
             <PersonalityIntro />
             <LeadingWithLove />
