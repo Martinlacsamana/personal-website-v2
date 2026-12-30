@@ -1,6 +1,7 @@
-import { useState } from "react";
 import { Github, Globe, PlayCircle, type LucideIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
 import type { Project, ProjectLinkType } from "./content";
+import styles from "./ProjectCard.module.css";
 
 const LINK_TYPES: Record<ProjectLinkType, { icon: LucideIcon; label: string }> = {
   github: { icon: Github, label: "Github" },
@@ -25,18 +26,12 @@ function ProjectLink({ type, url }: Project["links"][number]) {
 }
 
 export default function ProjectCard({ project }: { project: Project }) {
-  const [hovered, setHovered] = useState(false);
-
   return (
-    <div onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)} className="project-card flex flex-col h-full overflow-hidden rounded-xl border border-panel-border bg-panel text-foreground shadow transition-all duration-300 hover:border-highlight-strong">
+    <div className="project-card group flex flex-col h-full overflow-hidden rounded-xl border border-panel-border bg-panel text-foreground shadow transition-all duration-300 hover:border-highlight-strong">
       <div className="relative overflow-hidden aspect-video">
         <div
-          className="w-full h-full bg-cover bg-center"
-          style={{
-            backgroundImage: `url(${project.image})`,
-            transform: hovered ? "scale(1.05)" : "scale(1)",
-            transition: "transform 0.5s ease",
-          }}
+          className={cn("w-full h-full bg-cover bg-center scale-100 group-hover:scale-105", styles.image)}
+          style={{ backgroundImage: `url(${project.image})` }}
         />
       </div>
 
