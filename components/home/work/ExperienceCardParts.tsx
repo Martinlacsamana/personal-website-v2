@@ -25,7 +25,7 @@ export function ExperienceDescription({ experience, className }: PartProps & { c
 }
 
 const IMAGE_LAYOUTS = {
-  wide: { frame: "w-experience h-75", image: "", width: 550, height: 300, sizes: undefined },
+  wide: { frame: "w-experience h-75", image: "object-cover", width: 550, height: 300, sizes: undefined },
   stacked: { frame: "w-4/5", image: "w-full h-auto", width: 300, height: 150, sizes: "100vw" },
 };
 
@@ -40,7 +40,7 @@ export function ExperienceImage({ experience, layout }: PartProps & { layout: ke
         width={width}
         height={height}
         sizes={sizes}
-        className={cn("object-cover rounded-md transition-all duration-300 group-hover:scale-105 group-hover:blur-sm", image)}
+        className={cn("rounded-md transition-all duration-300 group-hover:scale-105 group-hover:blur-sm", image)}
       />
       <div className="absolute inset-0 flex items-center justify-center border-2 border-transparent bg-background/0 transition-all duration-300 group-hover:border-placeholder group-hover:bg-background/70">
         <span className="rounded-lg bg-cta px-4 py-2 text-foreground opacity-0 scale-0 transition-transform duration-300 group-hover:opacity-100 group-hover:scale-100">
