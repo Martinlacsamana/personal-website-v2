@@ -31,7 +31,8 @@ export function measure(width: number, height: number): Layout {
     if (prev && (at <= prev[1] || y <= prev[0] + 40)) return;
     beats.push([y, at]);
   };
-  for (const el of all("[data-beat]")) {
+  const marks = all("[data-beat]");
+  for (const el of marks) {
     const { top, bottom } = band(el);
     const at = Number(el.dataset.beat);
     if (el.dataset.beatTo) {
@@ -44,7 +45,7 @@ export function measure(width: number, height: number): Layout {
   }
   if (beats.length) {
     beats[0] = [0, beats[0][1]];
-    if (beats.length > 1) beats[beats.length - 1] = [maxScroll, beats[beats.length - 1][1]];
+    if (beats.length > 1 && !marks[marks.length - 1].dataset.beatTo) beats[beats.length - 1] = [maxScroll, beats[beats.length - 1][1]];
   }
   const col = document.querySelector("[data-column]")?.getBoundingClientRect();
   const r = document.querySelector("[data-hero]")?.getBoundingClientRect();

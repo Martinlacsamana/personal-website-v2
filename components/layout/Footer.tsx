@@ -28,10 +28,10 @@ export function Footer({ arrival = false }: { arrival?: boolean }) {
   );
   if (!arrival) {
     return (
-      <footer id="contact" className="pt-4 pb-[34svh] text-small text-ink-2" data-clear="">
-        <div className="shell flex flex-col items-center gap-3 text-center">
+      <footer id="contact" className="relative -mt-32 bg-linear-to-t from-night/90 to-transparent pt-12 pb-4 md:-mt-24 md:pt-8 text-small text-ink-2">
+        <div className="shell flex flex-col items-center justify-between gap-2 text-center md:flex-row md:text-left">
           {links}
-          <div><Legal /></div>
+          <p>© <Year built={new Date().getFullYear()} /> {site.name}</p>
         </div>
       </footer>
     );

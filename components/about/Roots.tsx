@@ -1,4 +1,4 @@
-import { beat } from "@/components/scene/phases";
+import { beat, NIGHT, stretch } from "@/components/scene/phases";
 import { Rich } from "@/components/ui/Rich";
 import { about } from "@/content/about";
 import { Photo } from "./Photo";
@@ -7,26 +7,34 @@ export function Roots() {
   const { roots, mission } = about;
   return (
     <>
-      <section aria-labelledby="roots-title" className="shell grid items-start gap-10 pb-(--section) md:grid-cols-12 md:gap-6">
-        <div data-reveal className="md:col-span-5">
-          <h2 id="roots-title" className="heading mb-8"><Rich text={roots.heading} /></h2>
-          <div className="prose-serif space-y-6">
-            {roots.body.map((p, i) => <p key={i}><Rich text={p} /></p>)}
+      <section aria-labelledby="roots-title" className="shell pb-(--section)" {...beat(NIGHT.roots)}>
+        <div className="spine" data-reveal>
+          <h2 id="roots-title" className="serif-display mb-10"><Rich text={roots.heading} /></h2>
+          <div className="prose-serif max-w-[38rem] space-y-6">
+            {roots.body.map((p, i) => <p key={i} {...(i === roots.body.length - 1 ? beat(NIGHT.hint) : {})}><Rich text={p} /></p>)}
           </div>
         </div>
-        <div data-reveal className="-mx-(--gutter) md:col-span-6 md:col-start-7 md:mx-0 md:mt-32">
-          <Photo photo={roots.photo} sizes="(min-width: 768px) 50vw, 100vw" className="max-md:rounded-none" />
+        <div data-reveal className="mt-14 -mx-(--gutter) md:mt-20 md:mr-0 md:ml-[25%]">
+          <Photo photo={roots.photo} sizes="(min-width: 768px) 70vw, 100vw" className="max-md:rounded-none" />
         </div>
       </section>
-      <section aria-label="Mission" className="shell">
-        <div data-reveal className="-mx-(--gutter) md:mx-auto md:max-w-5xl">
-          <Photo photo={mission.photo} sizes="(min-width: 1100px) 1024px, 100vw" className="max-md:rounded-none" />
+      <section aria-label="Mission">
+        <div className="shell">
+          <div data-reveal className="spine -mx-(--gutter) max-w-[50rem] md:mr-0">
+            <div className="recede">
+              <Photo photo={mission.photo} sizes="(min-width: 900px) 800px, 100vw" className="max-md:rounded-none" />
+            </div>
+          </div>
         </div>
-        <figure className="flex items-start justify-center pt-[26svh] pb-6 text-center" {...beat(1)} data-clear="">
-          <blockquote data-reveal className="max-w-[26ch] font-serif text-[clamp(1.875rem,1.3rem+2vw,3rem)] leading-[1.2] text-balance">
-            <p>“{mission.quote}”</p>
-          </blockquote>
-        </figure>
+        <div className="dawn">
+          <div className="pin-track" data-gap="pinned" {...stretch(NIGHT.dawn, NIGHT.sunrise)} aria-hidden="true" />
+          <span className="pin-fallback" {...beat(NIGHT.sunrise)} aria-hidden="true" />
+          <figure className="dawn-stage shell">
+            <blockquote data-caption="" className="pt-[calc(var(--header)+10svh)]">
+              <p data-reveal className="mx-auto max-w-[26ch] text-center font-serif text-[clamp(1.75rem,1.2rem+2.2vw,3.25rem)] leading-[1.2] text-balance">“{mission.quote}”</p>
+            </blockquote>
+          </figure>
+        </div>
       </section>
     </>
   );

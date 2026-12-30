@@ -1,21 +1,18 @@
-import { beat } from "@/components/scene/phases";
+import { beat, NIGHT } from "@/components/scene/phases";
 import { Rich } from "@/components/ui/Rich";
 import { about } from "@/content/about";
 
 export function AboutHero() {
   return (
-    <>
-      <section className="shell flex min-h-svh flex-col justify-center pt-28 pb-[36svh]" {...beat(0)} data-clear="">
-        <h1 className="display text-[clamp(2.75rem,1.2rem+5.4vw,6rem)]">
-          {about.heading.map((line) => <span key={line} className="block">{line} </span>)}
-        </h1>
-      </section>
-      <section id="background-intro" aria-label="Introduction" className="shell section">
-        <p data-reveal className="max-w-[24ch] text-[clamp(1.75rem,1.3rem+1.6vw,2.5rem)] leading-[1.25] tracking-tight text-ink-2 md:ml-[16.66%]">
+    <section id="background-intro" className="shell flex min-h-svh flex-col justify-center pt-24 pb-[30svh]" {...beat(NIGHT.open)} data-clear="">
+      <h1 className="serif-display text-[clamp(3rem,1.4rem+6vw,7rem)]">
+        {about.heading.map((line, i) => <span key={line} className={`block ${i ? "italic text-ink-2" : ""}`}>{line} </span>)}
+      </h1>
+      <div className="spine mt-8 md:mt-12">
+        <p className="max-w-[30ch] font-serif text-[clamp(1.5rem,1.2rem+1vw,2rem)] leading-[1.3] text-ink-2">
           <Rich text={about.intro} />
         </p>
-        <p data-reveal className="mt-16 font-serif text-lead italic text-ink-2 md:ml-[16.66%]">{about.bridge}</p>
-      </section>
-    </>
+      </div>
+    </section>
   );
 }

@@ -1,30 +1,38 @@
-import type { CSSProperties } from "react";
+import { beat, gap, NIGHT } from "@/components/scene/phases";
 import { Rich } from "@/components/ui/Rich";
 import { about } from "@/content/about";
+
+const STEPS = ["", "md:ml-[8%]", "md:ml-[16%]"];
 
 export function Love() {
   const { love, why } = about;
   return (
     <>
-      <section aria-labelledby="love-title" className="shell pb-(--section)">
-        <h2 id="love-title" data-reveal className="display text-[clamp(2.75rem,1.5rem+4.5vw,5.5rem)] md:ml-[16.66%]"><Rich text={love.heading} /></h2>
-        <ul className="mt-14 grid gap-10 md:mt-20 md:grid-cols-3 md:gap-8">
+      <section aria-labelledby="love-title" className="shell pt-(--section) pb-(--section)">
+        <div className="spine" data-reveal {...beat(NIGHT.love)}>
+          <p className="mb-4 font-serif text-lead italic text-ink-2">{about.bridge}</p>
+          <h2 id="love-title" className="serif-display"><Rich text={love.heading} /></h2>
+        </div>
+        <ol className="spine mt-14 space-y-12 md:mt-20 md:space-y-16">
           {love.examples.map((e, i) => (
-            <li key={e.lead} data-reveal style={{ "--delay": `${i * 60}ms` } as CSSProperties} className="border-t border-line-strong pt-6 text-lead text-ink-2">
-              <span className="text-ink">{e.lead}</span> {e.text}
+            <li key={e.lead} data-reveal {...beat(NIGHT.kind[Math.min(i, NIGHT.kind.length - 1)])}
+              className={`grid max-w-[34rem] grid-cols-[2.5rem_1fr] items-baseline md:grid-cols-[4rem_1fr] ${STEPS[i % STEPS.length]}`}>
+              <span className="label text-accent!" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+              <p className="serif-lead text-ink-2"><span className="text-ink">{e.lead}</span> {e.text}</p>
             </li>
           ))}
-        </ul>
+        </ol>
       </section>
-      <section aria-labelledby="why-title" className="shell grid gap-6 pb-(--section) md:grid-cols-12">
-        <h2 id="why-title" className="label md:col-span-3 md:pt-3">{why.heading}</h2>
-        <div data-reveal className="md:col-span-8">
-          <p className="max-w-[30ch] font-serif text-[clamp(1.75rem,1.3rem+1.5vw,2.5rem)] leading-[1.25] text-ink">{why.lead}</p>
-          <div className="prose-serif mt-10 max-w-[40rem] space-y-6">
+      <section aria-labelledby="why-title" className="shell">
+        <h2 id="why-title" className="sr-only">{why.heading}</h2>
+        <div data-reveal className="spine">
+          <p className="serif-lead max-w-[32ch] text-ink">{why.lead}</p>
+          <div className="prose-serif mt-10 max-w-[38rem] space-y-6">
             {why.body.map((p, i) => <p key={i}><Rich text={p} /></p>)}
           </div>
         </div>
       </section>
+      <div className="h-[70svh]" {...beat(NIGHT.window)} {...gap} aria-hidden="true" />
     </>
   );
 }
