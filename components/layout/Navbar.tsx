@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import AudioPlayer from "./AudioPlayer";
 import FloatingAudioPlayer from "./FloatingAudioPlayer";
 import LinksMenu from "./LinksMenu";
-import { LOGO } from "./content";
+import { LOGO, TRACK } from "./content";
 import { useAudioPlayer } from "./useAudioPlayer";
 import { useMediaQuery } from "./useMediaQuery";
 import { useScrolledPast } from "./useScrolledPast";
@@ -40,7 +40,7 @@ export default function Navbar() {
 
   return (
     <>
-      <audio ref={audioRef} src="/song.mp3" onEnded={restart} preload="metadata" />
+      <audio ref={audioRef} src={TRACK.src} onEnded={restart} preload="metadata" />
       <div
         className={cn("pointer-events-none sticky top-0 z-50 flex w-full justify-center", pill && "px-3 pt-2 sm:px-4")}
       >
@@ -70,7 +70,7 @@ export default function Navbar() {
           </div>
         </nav>
       </div>
-      <FloatingAudioPlayer isPlaying={isPlaying} onToggle={toggle} scrolled={pill} />
+      <FloatingAudioPlayer isPlaying={isPlaying} onToggle={toggle} visible={pill} />
     </>
   );
 }

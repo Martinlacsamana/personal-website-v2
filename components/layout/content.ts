@@ -7,6 +7,14 @@ export type SocialLink = {
 
 export const LOGO = { src: "/mar-logo.png", alt: "Mar logo" };
 
+export const TRACK = {
+  title: "Rich Girl",
+  artist: "Hall & Oates",
+  src: "/song.mp3",
+  cover: "/songCover.jpeg",
+  coverAlt: "Rich Girl album cover",
+};
+
 const ICON_HOST = "https://personal-website-company-images.s3.us-west-1.amazonaws.com";
 const GITHUB_URL = "https://github.com/Martinlacsamana";
 const EMAIL_URL = "mailto:martinlacsamana.dev@gmail.com";
