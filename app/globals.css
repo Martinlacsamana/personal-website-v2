@@ -608,13 +608,13 @@
     z-index: -2;
     background: var(--color-night) var(--poster) center / cover no-repeat;
   }
-  .scene-poster[data-shot="flight"] { --poster: url(/scene/poster-flight.webp?v=4); background-color: #0b1224; }
-  .scene-poster[data-shot="night"] { --poster: url(/scene/poster-night.webp?v=4); }
-  .scene-poster[data-shot="lost"] { --poster: url(/scene/poster-lost.webp?v=4); }
+  .scene-poster[data-shot="flight"] { --poster: url(/scene/poster-flight.webp?v=5); background-color: #0b1224; }
+  .scene-poster[data-shot="night"] { --poster: url(/scene/poster-night.webp?v=5); }
+  .scene-poster[data-shot="lost"] { --poster: url(/scene/poster-lost.webp?v=5); }
   @media (aspect-ratio < 23/20) {
-    .scene-poster[data-shot="flight"] { --poster: url(/scene/poster-flight-tall.webp?v=4); }
-    .scene-poster[data-shot="night"] { --poster: url(/scene/poster-night-tall.webp?v=4); }
-    .scene-poster[data-shot="lost"] { --poster: url(/scene/poster-lost-tall.webp?v=4); }
+    .scene-poster[data-shot="flight"] { --poster: url(/scene/poster-flight-tall.webp?v=5); }
+    .scene-poster[data-shot="night"] { --poster: url(/scene/poster-night-tall.webp?v=5); }
+    .scene-poster[data-shot="lost"] { --poster: url(/scene/poster-lost-tall.webp?v=5); }
   }
   .scene-poster::after {
     content: "";
