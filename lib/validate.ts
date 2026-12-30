@@ -2,7 +2,7 @@ import { accomplishments, desktopLayout, type CardImage } from "@/content/accomp
 import { experience } from "@/content/experience";
 import { writing } from "@/content/writing";
 import { rolesOf } from "./experience";
-import { inOrder, sketch } from "./mosaic";
+import { sketch } from "./mosaic";
 import { youtubeId } from "./video";
 
 const POSITION = /^((\d+(\.\d+)?%|-?\d+(\.\d+)?(px|r?em)|left|right|top|bottom|center) ?){1,4}$/;
@@ -22,18 +22,17 @@ export function validateContent() {
       if (d !== undefined && !PERIOD.test(String(d))) problems.push(`experience.ts: "${job.id}" has an invalid date "${d}" (use 2027 or "2027-03")`);
     }
   }
-  if (desktopLayout.length) {
-    const drawn = sketch(desktopLayout);
-    if (!drawn) problems.push("accomplishments.ts: `desktopLayout` needs rows of equal length, numbers from 1 up, and one rectangle per number");
-    else if (!inOrder(drawn.cells)) problems.push("accomplishments.ts: `desktopLayout` numbers must run left to right, top to bottom");
+  if (desktopLayout.grid.length && !sketch(desktopLayout, Object.values(desktopLayout.key))) {
+    problems.push("accomplishments.ts: `desktopLayout` needs rows of equal length and one rectangle for every mark in its `key`");
   }
   for (const a of accomplishments) {
     if (!a.highlights.length) problems.push(`accomplishments.ts: "${a.id}" has no highlights`);
     const [lead] = a.highlights;
-    if (a.stage && lead && (!lead.video || !lead.image || lead.link || lead.more || a.quote || a.highlights.length > 1)) {
+    if (a.stage && lead && (!lead.video || !lead.image || lead.paper || lead.link || lead.more || a.quote || a.highlights.length > 1)) {
       problems.push(`accomplishments.ts: "${a.id}" uses \`stage\`, which takes one highlight with a \`video\` and an \`image\` and no \`link\`, \`more\`, or \`quote\``);
     }
     for (const h of a.highlights) {
+      if (h.paper && (h !== lead || h.image || h.video)) problems.push(`accomplishments.ts: "${h.title}" uses \`paper\`, which replaces the picture or video of a card's first highlight`);
       if (h.video && !youtubeId(h.video.url)) problems.push(`accomplishments.ts: "${h.title}" needs a YouTube link for \`video\`; use \`link\` for other sites`);
       const images: (CardImage | undefined)[] = [h.image, h.image?.inset, ...(h.more?.images ?? [])];
       for (const img of images) {

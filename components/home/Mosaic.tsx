@@ -55,7 +55,7 @@ export function Figure({ value }: { value: string }) {
   );
 }
 
-type View = { kind: "video"; id: string; url: string; title: string } | { kind: "more"; card: Accomplishment };
+type View = { kind: "video"; id: string; url: string; title: string } | { kind: "more"; card: Accomplishment; at?: number };
 const ViewContext = createContext<(v: View) => void>(() => {});
 
 /** Where cards sit side by side, grows large cards until they clearly outweigh the rest, and on the wide grid stand taller too. */
@@ -211,11 +211,11 @@ export function PlayCaption({ id, url, title }: Clip) {
   );
 }
 
-/** Opens a card's details. `plain` turns a line of the card itself into the button. */
-export function MoreButton({ card, plain, children }: { card: Accomplishment; plain?: boolean; children?: ReactNode }) {
+/** Opens a card's details. With `at`, a line of the card itself becomes the button and the viewer opens at that highlight. */
+export function MoreButton({ card, at, children }: { card: Accomplishment; at?: number; children?: ReactNode }) {
   const show = use(ViewContext);
-  const open = () => show({ kind: "more", card });
-  if (plain) return <button type="button" className="entry-line" aria-haspopup="dialog" onClick={open}>{children}</button>;
+  const open = () => show({ kind: "more", card, at });
+  if (at !== undefined) return <button type="button" className="entry-line" aria-haspopup="dialog" onClick={open}>{children}</button>;
   return (
     <button type="button" className="link card-link" aria-haspopup="dialog" onClick={open}>
       <span className="link-text">{card.moreLabel ?? `More about ${card.theme}`}</span>{card.moreLabel && <span className="sr-only">: {card.theme}</span>}<Arrow dir="right" />
@@ -247,7 +247,7 @@ const List = ({ points }: { points?: string[] }) =>
 
 /** Screenshots of small text open full size. */
 function Shot({ image }: { image: CardImage }) {
-  const img = <Image src={image.src} alt={image.alt} width={image.width} height={image.height} sizes="(min-width: 900px) 24rem, 100vw" className="viewer-shot" data-kind={image.kind} />;
+  const img = <Image src={image.src} alt={image.alt} width={image.width} height={image.height} sizes="(min-width: 900px) 24rem, 100vw" className="viewer-shot" data-kind={image.kind} style={image.focus ? { objectPosition: image.focus } : undefined} />;
   return (
     <figure>
       {image.kind === "screenshot" ? <a href={image.src} target="_blank" rel="noopener" className="block cursor-zoom-in">{img}<span className="sr-only"> (opens full size in a new tab)</span></a> : img}
@@ -256,11 +256,12 @@ function Shot({ image }: { image: CardImage }) {
   );
 }
 
-function Part({ h, lead }: { h: Highlight; lead: boolean }) {
+function Part({ h, index, chosen }: { h: Highlight; index: number; chosen: boolean }) {
+  const lead = index === 0;
   const images = lead ? h.more?.images ?? [] : imagesOf(h);
   const video = !lead && h.video && youtubeId(h.video.url);
   return (
-    <section className="part" data-media={images.length ? "" : undefined}>
+    <section className="part" data-part={index} data-chosen={chosen || undefined} data-media={images.length ? "" : undefined}>
       <div className="part-copy">
         <h4 className="card-sub">{fullTitle(h)}</h4>
         {!lead && h.stats?.length ? (
@@ -276,15 +277,15 @@ function Part({ h, lead }: { h: Highlight; lead: boolean }) {
         {video && h.video && <PlayButton id={video} {...h.video} />}
         {h.link && <OutLink href={h.link.href} className="link justify-self-start text-small"><span className="link-text">{h.link.label}</span><span className="sr-only">: {fullTitle(h)}</span><Arrow dir="out" /></OutLink>}
       </div>
-      {images.length > 0 && <div className="part-media">{images.map((img) => <Shot key={img.src} image={img} />)}</div>}
+      {images.length > 0 && <div className="part-media" data-many={images.filter((i) => i.kind !== "screenshot").length > 1 || undefined}>{images.map((img) => <Shot key={img.src} image={img} />)}</div>}
     </section>
   );
 }
 
-function Details({ card }: { card: Accomplishment }) {
+function Details({ card, at }: { card: Accomplishment; at?: number }) {
   return <>
     {card.quote && <blockquote className="card-quote">“{card.quote}”</blockquote>}
-    {card.highlights.map((h, i) => (i > 0 || inViewer(card, i)) && <Part key={h.title} h={h} lead={i === 0} />)}
+    {card.highlights.map((h, i) => (i > 0 || inViewer(card, i)) && <Part key={h.title} h={h} index={i} chosen={i === at} />)}
   </>;
 }
 
@@ -294,12 +295,16 @@ function Viewer({ view, onClose }: { view: View | null; onClose: () => void }) {
   const body = useRef<HTMLDivElement>(null);
   const pressed = useRef(false);
   const open = !!view;
+  const at = view?.kind === "more" ? view.at : undefined;
 
   useEffect(() => {
     if (!open) return;
     const d = ref.current!;
     if (!d.open) d.showModal();
     (body.current ?? d).focus();
+    const part = at === undefined ? null : body.current?.querySelector<HTMLElement>(`[data-part="${at}"]`);
+    // Scroll so the part's heading sits where the first one would.
+    if (body.current) body.current.scrollTop = part ? part.offsetTop + parseFloat(getComputedStyle(part).paddingTop) - parseFloat(getComputedStyle(body.current).paddingTop) : 0;
     sceneStore.set({ hidden: true });
     if (!history.state?.viewer) history.pushState({ viewer: true }, "");
     const back = () => d.close();
@@ -308,7 +313,7 @@ function Viewer({ view, onClose }: { view: View | null; onClose: () => void }) {
       removeEventListener("popstate", back);
       sceneStore.set({ hidden: false });
     };
-  }, [open]);
+  }, [open, at]);
 
   const closed = () => {
     if (history.state?.viewer) history.back();
@@ -332,7 +337,7 @@ function Viewer({ view, onClose }: { view: View | null; onClose: () => void }) {
             </div>
           ) : (
             <div ref={body} className="viewer-body grid gap-10" tabIndex={0} role="region" aria-labelledby="viewer-title">
-              <Details card={view.card} />
+              <Details card={view.card} at={view.at} />
             </div>
           )}
         </div>

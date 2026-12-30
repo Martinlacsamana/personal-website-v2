@@ -23,24 +23,27 @@ export function fills({ cells, cols }: Mosaic) {
 }
 
 /**
- * Reads a hand-drawn layout. Each string is a row of the grid and each number in it
- * is a card's position in the list, starting at 1. Returns null for a broken drawing.
+ * A hand-drawn layout. Each line of `grid` is a row, and each mark in it stands for the card
+ * that `key` names. For example `{ key: { a: "music" }, grid: ["a a a"] }`.
  */
-export function sketch(lines: string[]): Mosaic | null {
-  const grid = lines.map((l) => l.trim().split(/\s+/).map(Number));
+export type Sketch = { key: Record<string, string>; grid: string[] };
+
+/** Reads a sketch, with cells in the order of `ids`. Returns null for a broken drawing or one that doesn't cover exactly these cards. */
+export function sketch({ key, grid: lines }: Sketch, ids: string[]): Mosaic | null {
+  const grid = lines.map((l) => l.trim().split(/\s+/).map((mark) => (Object.hasOwn(key, mark) ? ids.indexOf(key[mark]) : -1)));
   const cols = grid[0]?.length ?? 0;
-  if (!cols || grid.some((r) => r.length !== cols || r.some((n) => !Number.isInteger(n) || n < 1))) return null;
-  const count = Math.max(...grid.flat());
-  if (count > grid.length * cols) return null;
+  if (!cols || grid.some((r) => r.length !== cols || r.includes(-1))) return null;
   const cells: Cell[] = [];
-  for (let n = 1; n <= count; n++) {
+  for (let n = 0; n < ids.length; n++) {
     const row = grid.findIndex((r) => r.includes(n));
     if (row < 0) return null;
     const col = grid[row].indexOf(n);
-    cells.push({ col, row, cols: grid[row].lastIndexOf(n) - col + 1, rows: grid.findLastIndex((r) => r.includes(n)) - row + 1 });
+    const cell = { col, row, cols: grid[row].lastIndexOf(n) - col + 1, rows: grid.findLastIndex((r) => r.includes(n)) - row + 1 };
+    if (!grid.slice(row, row + cell.rows).every((r) => r.slice(col, col + cell.cols).every((v) => v === n))) return null;
+    cells.push(cell);
   }
   const m = { cells, cols };
-  return fills(m) && cells.every((c) => grid.slice(c.row, c.row + c.rows).every((r) => r.slice(c.col, c.col + c.cols).every((n) => n === cells.indexOf(c) + 1))) ? m : null;
+  return fills(m) ? m : null;
 }
 
 const SPAN: Record<CardSize, number> = { large: 6, medium: 4, small: 3 };
@@ -76,23 +79,26 @@ export function flow(sizes: CardSize[]): Mosaic {
 }
 
 /** The hand-drawn layout when it fits these cards in order, otherwise rows filled in order. */
-export function mosaic(sizes: CardSize[], lines: string[] = []): Mosaic {
-  const drawn = sketch(lines);
-  return drawn && drawn.cells.length === sizes.length && inOrder(drawn.cells) ? drawn : flow(sizes);
+export function mosaic(cards: { id: string; size: CardSize }[], drawn?: Sketch): Mosaic {
+  const m = drawn && sketch(drawn, cards.map((c) => c.id));
+  return m && inOrder(m.cells) ? m : flow(cards.map((c) => c.size));
 }
 
-/** Two columns for tablets, in order. Large cards take a full row, cards of one size pair up, and anything left over takes a full row. */
+/**
+ * Two columns for tablets, in order. Large cards take a full row and the rest pair up,
+ * even across sizes. A card left without a partner takes a full row.
+ */
 export function pairs(sizes: CardSize[]): Cell[] {
   const cells: Cell[] = [];
   let row = 0;
-  for (let i = 0; i < sizes.length; ) {
+  for (let i = 0; i < sizes.length; row++) {
     const [a, b] = sizes.slice(i, i + 2);
-    if (a !== "large" && a === b) {
+    if (a !== "large" && b && b !== "large") {
       cells.push({ col: 0, row, cols: 1, rows: 1 }, { col: 1, row, cols: 1, rows: 1 });
-      i += 2; row += 1;
+      i += 2;
     } else {
       cells.push({ col: 0, row, cols: 2, rows: 1 });
-      i += 1; row += 1;
+      i += 1;
     }
   }
   return cells;

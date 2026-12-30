@@ -14,7 +14,7 @@ export default function NotFound() {
           <p className="mt-4 mb-7 max-w-[30ch] text-lead text-ink-2">This page doesn’t exist, or it drifted off course.</p>
           <ReturnHome />
         </div>
-        <p className="lost-hint label" aria-hidden="true">Drag to turn the ship</p>
+        <div className="lost-sky" aria-hidden="true"><p className="lost-hint label">Drag to turn the ship</p></div>
       </section>
     </Page>
   );

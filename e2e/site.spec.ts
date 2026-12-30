@@ -428,6 +428,25 @@ test("secondary detail and its links wait in the viewer", async ({ page }) => {
   for (const l of card!.highlights.slice(1).flatMap((x) => x.link ?? [])) await expect(viewer.locator(`a[href="${l.href}"]`).first()).toBeAttached();
 });
 
+test("the viewer opens at the highlight that was clicked", async ({ page }) => {
+  const card = accomplishments.filter((c) => c.highlights.length > 2).sort((a, b) => b.highlights.length - a.highlights.length)[0];
+  test.skip(!card);
+  await openMosaic(page);
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 600 });
+  const last = card!.highlights.length - 1;
+  const group = page.locator(`#${card!.id}`);
+  const viewer = page.getByRole("dialog", { name: card!.theme });
+  const body = viewer.locator(".viewer-body");
+  await group.locator(".entry-line").last().click();
+  await expect(viewer.locator(`[data-part="${last}"] h4`)).toBeInViewport();
+  expect(await body.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await page.keyboard.press("Escape");
+  await expect(viewer).toBeHidden();
+  await group.locator(".card-foot button").click();
+  await expect(viewer).toBeVisible();
+  expect(await body.evaluate((el) => el.scrollTop)).toBe(0);
+});
+
 test("card contents fit, figures lead their labels, and covers keep their height", async ({ page }) => {
   await openMosaic(page);
   for (const width of isMobile() ? [320, 390] : [820, 1100, 1440]) {
@@ -470,7 +489,8 @@ test("the mosaic fills its area in order for any number of cards", () => {
   const sizes: CardSize[] = ["large", "medium", "medium", "small", "large", "small", "medium", "large", "large", "large", "small", "small"];
   for (const n of [1, 5, 7, 11, 16, 24]) {
     const list = Array.from({ length: n }, (_, i) => sizes[i % sizes.length]);
-    for (const plan of [mosaic(list), mosaic(list, desktopLayout)]) {
+    const cards = list.map((size, i) => ({ id: `c${i}`, size }));
+    for (const plan of [mosaic(cards), mosaic(cards, desktopLayout)]) {
       expect(plan.cells).toHaveLength(n);
       expect(fills(plan)).toBe(true);
       expect(inOrder(plan.cells)).toBe(true);
@@ -479,7 +499,14 @@ test("the mosaic fills its area in order for any number of cards", () => {
     expect(fills({ cells: halves, cols: 2 })).toBe(true);
     expect(inOrder(halves)).toBe(true);
   }
-  expect(sketch(["1 1 2", "1 1 3"])?.cells[0]).toEqual({ col: 0, row: 0, cols: 2, rows: 2 });
-  expect(sketch(["1 2", "2 1"])).toBeNull();
-  expect(mosaic(["large", "medium"], ["2 1"])).toEqual(mosaic(["large", "medium"]));
+  expect(pairs(["medium", "small"]).map((c) => c.cols)).toEqual([1, 1]);
+  const key = { a: "one", b: "two", c: "three" };
+  const drawn = sketch({ key, grid: ["a a b", "a a c"] }, ["two", "one", "three"]);
+  expect(drawn?.cells[1]).toEqual({ col: 0, row: 0, cols: 2, rows: 2 });
+  expect(sketch({ key, grid: ["a b", "b a"] }, ["one", "two"])).toBeNull();
+  expect(sketch({ key, grid: ["a x"] }, ["one", "two"])).toBeNull();
+  const two = [{ id: "one", size: "large" as const }, { id: "two", size: "medium" as const }];
+  expect(mosaic(two, { key, grid: ["a a b"] }).cols).toBe(3);
+  expect(mosaic(two, { key, grid: ["b a"] })).toEqual(mosaic(two));
+  expect(mosaic([...two].reverse(), { key, grid: ["a a b"] })).toEqual(mosaic([...two].reverse()));
 });

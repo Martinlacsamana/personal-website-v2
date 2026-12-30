@@ -13,7 +13,7 @@ export function MotionToggle({ className = "", compact = false }: { className?: 
       aria-label={compact ? label : undefined}
       onClick={() => setMotionPaused(!paused)}>
       <Icon name={paused ? "still" : "motion"} className="text-base" />
-      {compact ? <span className="max-lg:hidden">Motion</span> : label}
+      {compact ? <span>Motion</span> : label}
     </button>
   );
 }

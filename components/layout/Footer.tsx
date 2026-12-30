@@ -51,12 +51,10 @@ export function Footer({ arrival = false }: { arrival?: boolean }) {
             </a>
             <CopyButton value={site.email} label="Copy email" />
           </div>
-          <div className="finale-foot">
-            {links}
-            <div className="finale-legal"><Legal /></div>
-          </div>
+          <div className="finale-foot">{links}</div>
         </div>
         <div className="arrival flex-1" {...landing} aria-hidden="true" />
+        <div className="finale-legal"><div className="shell"><Legal /></div></div>
       </div>
     </footer>
   );

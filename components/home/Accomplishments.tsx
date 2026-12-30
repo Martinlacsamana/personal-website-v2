@@ -4,6 +4,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { beat, PHASES } from "@/components/scene/phases";
 import { Arrow, Icon } from "@/components/ui/Icon";
 import { OutLink } from "@/components/ui/OutLink";
+import { Rich } from "@/components/ui/Rich";
 import { ScrollCue } from "@/components/ui/ScrollCue";
 import { Section } from "@/components/ui/Section";
 import { accomplishments, desktopLayout, type Accomplishment, type CardImage, type Highlight, type Stat } from "@/content/accomplishments";
@@ -46,15 +47,26 @@ const videoOf = (item: Highlight) => {
 
 /** The picture at the head of a card. A video's picture doubles as its play button. */
 function Cover({ item, sizes, children }: { item: Highlight; sizes: string; children?: ReactNode }) {
-  const { image } = item;
+  const { image, paper } = item;
+  if (paper) {
+    return (
+      <div className="cover" data-kind="paper">
+        <div className="paper">
+          <p className="paper-journal">{paper.journal}</p>
+          <p className="paper-title">{paper.title}</p>
+          <p className="paper-authors"><Rich text={paper.authors} /></p>
+        </div>
+      </div>
+    );
+  }
   const video = videoOf(item);
   const art = image && (
-    <span className="cover-art" style={{ "--ratio": (image.width / image.height).toFixed(3) } as CSSProperties}>
+    <span className="cover-art">
       <Pic image={image} sizes={sizes} />
     </span>
   );
   return (
-    <div className="cover" data-kind={image?.kind ?? "none"} data-cutout={image?.cutout || undefined} data-over={children ? "" : undefined}>
+    <div className="cover" data-kind={image?.kind ?? "none"} data-over={children ? "" : undefined}>
       {video ? <PlayButton {...video}>{art}</PlayButton> : art}
       {children}
     </div>
@@ -88,19 +100,20 @@ function Stage({ item, video, image, children }: { item: Highlight; video: NonNu
 }
 
 /** A secondary highlight in one short line. The viewer holds the rest. */
-function Entry({ item, card, opens }: { item: Highlight; card: Accomplishment; opens: boolean }) {
+function Entry({ item, card, index, opens }: { item: Highlight; card: Accomplishment; index: number; opens: boolean }) {
   const { stats, point } = brief(card, item);
   const inner = (
     <>
       <span className="card-sub">{item.title}</span>
       {stats.map((stat) => <span key={stat.value + stat.label} className="entry-stat"><span className="display tabular-nums">{stat.value}</span>{stat.label && <> <span>{stat.label}</span></>}</span>)}
       {point && <span className="entry-point">{point}</span>}
+      {(opens || item.link) && <Arrow dir={opens ? "right" : "out"} />}
     </>
   );
   return (
     <li id={item.id} className="entry">
       <h4>
-        {opens ? <MoreButton card={card} plain>{inner}</MoreButton>
+        {opens ? <MoreButton card={card} at={index}>{inner}</MoreButton>
           : item.link ? <OutLink href={item.link.href} className="entry-line">{inner}</OutLink>
           : <span className="entry-line">{inner}</span>}
       </h4>
@@ -112,7 +125,7 @@ function Card({ card, sizes }: { card: Accomplishment; sizes: string }) {
   const [lead, ...rest] = card.highlights;
   if (!lead) return null;
   const video = videoOf(lead);
-  const covered = !!(lead.image || video);
+  const covered = !!(lead.image || lead.paper || video);
   const big = featured(card);
   // On a large card the figure overlaps the foot of the photograph.
   const over = card.size === "large" && lead.image?.kind === "photo" && !video && !!lead.stats?.length;
@@ -158,7 +171,7 @@ function Card({ card, sizes }: { card: Accomplishment; sizes: string }) {
         </div>
         {(rest.length > 0 || more) && (
           <div className="card-rest">
-            {rest.length > 0 && <ul className="entries">{rest.map((h) => <Entry key={h.title} item={h} card={card} opens={more} />)}</ul>}
+            {rest.length > 0 && <ul className="entries">{rest.map((h, i) => <Entry key={h.title} item={h} card={card} index={i + 1} opens={more} />)}</ul>}
             {more && <div className="card-foot"><MoreButton card={card} />{card.size === "large" && link}</div>}
           </div>
         )}
@@ -172,7 +185,7 @@ const area = (c: Cell) => `${c.row + 1} / ${c.col + 1} / span ${c.rows} / span $
 export function Accomplishments() {
   if (!accomplishments.length) return null;
   const kinds = accomplishments.map((a) => a.size);
-  const { cells, cols } = mosaic(kinds, desktopLayout);
+  const { cells, cols } = mosaic(accomplishments, desktopLayout);
   const halves = pairs(kinds);
   const credits = [...new Set(accomplishments.flatMap((a) => a.highlights.flatMap(imagesOf).map((i) => i.credit)).filter(Boolean))];
   return (
@@ -184,7 +197,7 @@ export function Accomplishments() {
           const sizes = `(min-width: 1100px) ${Math.ceil(share * 100)}vw, (min-width: 700px) ${halves[i].cols === 2 ? 100 : 50}vw, 100vw`;
           return (
             <div key={a.id} id={a.id} tabIndex={-1} data-card={i} data-fold={i >= FOLDED || undefined}
-              style={{ "--area": area(cells[i]), "--half": area(halves[i]) } as CSSProperties}>
+              style={{ "--area": area(cells[i]), "--half": area(halves[i]), "--drift": cells[i].col ? -6 : 6 } as CSSProperties}>
               <Card card={a} sizes={sizes} />
             </div>
           );

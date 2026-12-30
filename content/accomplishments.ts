@@ -1,6 +1,6 @@
-import type { CardSize } from "../lib/mosaic";
+import type { CardSize, Sketch } from "../lib/mosaic";
 import { photoHosts } from "./site";
-import type { ExternalLink, WorkImage } from "./types";
+import type { ExternalLink, RichText, WorkImage } from "./types";
 
 /** Leave out `label` on a card's lead figure when the title already says what it counts. */
 export type Stat = { value: string; label?: string };
@@ -29,6 +29,8 @@ export type Highlight = {
   points?: string[];
   /** Photos and artwork fill their frame. Screenshots and clippings sit inset on a lit stage. */
   image?: CardImage;
+  /** On a card's first highlight, a publication's heading set in live type where the picture would go. */
+  paper?: { journal: string; title: string; authors: RichText };
   /** A YouTube link plays on the page. `title` is the clip's own name. */
   video?: { url: string; title: string };
   /** Label it with an action, such as "Read the article". */
@@ -104,7 +106,7 @@ export const accomplishments: Accomplishment[] = [
         image: { src: "/images/highlights/tennis-trophy.webp", alt: "Holding the 2019 county singles trophy", width: 440, height: 660, kind: "photo", focus: "50% 20%", credit: "Joe Warner / For NJ Advance Media" },
         link: { label: "Read the article", href: honors },
         more: {
-          images: [{ src: "/images/highlights/tennis-2021.webp", alt: "Hitting a forehand in the 2021 county final", width: 1100, height: 696, kind: "photo", credit: "Al Amrhein / For NJ Advance Media" }, { src: "/images/highlights/tennis-clipping.webp", alt: "Newspaper clipping naming Martin the 2021 South Jersey Times Player of the Year", width: 1000, height: 383, kind: "screenshot", credit: "Matt Cosentino / NJ.com" }],
+          images: [{ src: "/images/highlights/tennis-2021.webp", alt: "Hitting a forehand in the 2021 county final", width: 1100, height: 696, kind: "photo", focus: "75% 20%", credit: "Al Amrhein / For NJ Advance Media" }, { src: "/images/highlights/tennis-clipping.webp", alt: "Newspaper clipping naming Martin the 2021 South Jersey Times Player of the Year", width: 1000, height: 383, kind: "screenshot", credit: "Matt Cosentino / NJ.com" }],
         },
       },
       {
@@ -183,7 +185,11 @@ export const accomplishments: Accomplishment[] = [
       {
         title: "Co-author on the Ataraxis Breast RISK validation paper",
         text: "In Diagnostics (2026), we checked that the AI test gives consistent results across operators and labs.",
-        image: { src: "/images/highlights/risk-paper-title.webp", alt: "Title and author list of the paper Analytical Validation of Multimodal AI Test Predicting Breast Cancer Recurrence Risk", width: 1000, height: 190, kind: "screenshot", cutout: true, credit: "Dantone et al., CC BY 4.0" },
+        paper: {
+          journal: "Diagnostics",
+          title: "Analytical Validation of Multimodal AI Test Predicting Breast Cancer Recurrence Risk",
+          authors: ["Marc Dantone, ", { text: "Martin Lacsamana", em: "accent" }, ", Ken G. Zeng, and others"],
+        },
         more: { images: [{ src: "/images/highlights/risk-paper.webp", alt: "Title and author list of the paper Analytical Validation of Multimodal AI Test Predicting Breast Cancer Recurrence Risk", width: 1100, height: 336, kind: "screenshot", credit: "Dantone et al., CC BY 4.0" }] },
         link: { label: "Read the paper", href: "https://doi.org/10.3390/diagnostics16071023" },
       },
@@ -225,12 +231,16 @@ export const accomplishments: Accomplishment[] = [
 ];
 
 /**
- * How the cards sit on desktop. Each line is a row of 12 columns, and each number is a card's
- * place in the list above. Repeat a number to widen a card or stretch it down. Keep the numbers
- * in reading order. If the count stops matching the list, the cards flow in rows by themselves.
+ * How the cards sit on desktop. Each line of `grid` is a row, and each letter stands for the card
+ * named in `key`. Repeat a letter to widen a card or stretch it down, keeping reading order.
+ * If you add, remove, or reorder cards without updating this, the cards flow in rows by themselves.
  */
-export const desktopLayout: string[] = [
-  "1 1 1 1 1 1 2 2 2 2 2 2",
-  "3 3 3 3 4 4 4 4 5 5 5 5",
-  "6 6 6 6 6 6 7 7 7 7 7 7",
-];
+export const desktopLayout: Sketch = {
+  key: { T: "grok-bot-101", N: "tennis", C: "community", E: "entrepreneurship", R: "research", D: "dance-and-video", F: "family-helpers" },
+  grid: [
+    "T T T T T N N N N N N N",
+    "C C C C E E E E E E E E",
+    "C C C C R R R R R R R R",
+    "D D D D D D D F F F F F",
+  ],
+};
