@@ -1,46 +1,40 @@
-import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { IBM_Plex_Mono, Mona_Sans, Newsreader } from "next/font/google";
+import { AudioProvider } from "@/components/layout/AudioProvider";
+import { Header } from "@/components/layout/Header";
+import { Telemetry } from "@/components/layout/Telemetry";
+import { Scene } from "@/components/scene/Scene";
+import { Reveal } from "@/components/ui/Reveal";
+import { site } from "@/content/site";
+import { pageMetadata } from "@/lib/metadata";
+import { homeSections } from "@/lib/nav";
 import "./globals.css";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
-import CursorGlow from "@/components/layout/CursorGlow";
 
-
-const inter = Inter({ subsets: ["latin"] });
+const sans = Mona_Sans({ subsets: ["latin"], axes: ["wdth"], variable: "--font-mona" });
+const serif = Newsreader({ subsets: ["latin"], style: ["normal", "italic"], axes: ["opsz"], variable: "--font-newsreader" });
+const mono = IBM_Plex_Mono({ subsets: ["latin"], weight: "400", variable: "--font-plex", preload: false });
 
 export const metadata: Metadata = {
-  title: "Martin Lacsamana | Software Engineer",
-  description: "AWS Certified Developer. Expert Google Searcher.",
-  icons: [
-    {
-      rel: 'icon',
-      url: 'https://personal-website-company-images.s3.us-west-1.amazonaws.com/MartinAvatarICON.png',
-      sizes: '16x16',
-    },
-  ],
-  openGraph: {
-    title: "Martin Lacsamana | Software Engineer",
-    description: "AWS Certified Developer. Expert Google Searcher.",
-    images: [
-      {
-        url: "https://personal-website-company-images.s3.us-west-1.amazonaws.com/MartinAvatarICON.png",
-      },
-    ],
-  },
+  metadataBase: new URL(site.url),
+  ...pageMetadata({ title: site.title, description: site.description, path: "/" }),
+  title: { default: site.title, template: `%s | ${site.name}` },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = { themeColor: site.themeColor, colorScheme: "dark" };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const { src, ...track } = site.track;
   return (
-    <html lang="en" data-scroll-behavior="smooth">
-      <body className={inter.className}>
-        <CursorGlow />
-        <Navbar />
-        {children}
-        <Footer/>
+    <html lang="en" data-scroll-behavior="smooth" className={`${sans.variable} ${serif.variable} ${mono.variable}`}>
+      <body>
+        <a href="#main" className="button fixed top-3 left-3 z-50 -translate-y-24 focus:translate-y-0">Skip to content</a>
+        <AudioProvider src={src}>
+          <Scene />
+          <Header name={site.name} sections={homeSections} links={site.links} track={track} />
+          {children}
+          <Telemetry />
+          <Reveal />
+        </AudioProvider>
       </body>
     </html>
   );

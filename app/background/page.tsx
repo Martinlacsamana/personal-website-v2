@@ -1,17 +1,20 @@
-import Hero from "@/components/about/Hero";
-import PersonalityIntro from "@/components/about/PersonalityIntro";
-import LeadingWithLove from "@/components/about/LeadingWithLove";
-import MyRoots from "@/components/about/MyRoots";
-import ChildhoodPhoto from "@/components/about/ChildhoodPhoto";
+import { AboutHero } from "@/components/about/AboutHero";
+import { Love } from "@/components/about/Love";
+import { Roots } from "@/components/about/Roots";
+import { Footer } from "@/components/layout/Footer";
+import { Page } from "@/components/ui/Page";
+import { about } from "@/content/about";
+import { site } from "@/content/site";
+import { pageMetadata } from "@/lib/metadata";
 
-export default function Background() {
+export const metadata = pageMetadata({ title: `${about.title} | ${site.name}`, description: about.description, path: "/background" });
+
+export default function About() {
   return (
-    <div className="bg-background">
-      <Hero />
-      <PersonalityIntro />
-      <LeadingWithLove />
-      <MyRoots />
-      <ChildhoodPhoto />
-    </div>
+    <Page shot="night" footer={<Footer />}>
+      <AboutHero />
+      <Love />
+      <Roots />
+    </Page>
   );
 }

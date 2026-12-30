@@ -1,9 +1,18 @@
 import type { Metadata } from "next";
+import { ReturnHome } from "@/components/lost/ReturnHome";
+import { Page } from "@/components/ui/Page";
 
-// Next.js 16 lets the root layout's title override the built-in 404 title.
-export const metadata: Metadata = {
-  title: "404: This page could not be found.",
-};
+export const metadata: Metadata = { title: "Lost in space", robots: { index: false } };
 
-// Reuse Next's built-in 404 page so its look stays the same.
-export { default } from "next/dist/client/components/builtin/not-found";
+export default function NotFound() {
+  return (
+    <Page shot="lost">
+      <section className="shell flex min-h-svh flex-col justify-end pt-[55svh] pb-24 md:pb-32">
+        <p className="label mb-5">404</p>
+        <h1 className="display text-[clamp(3rem,1.5rem+5vw,6rem)]">Lost in space</h1>
+        <p className="mt-6 mb-10 max-w-[32ch] text-lead text-ink-2">This page doesn’t exist, or it drifted off course.</p>
+        <div><ReturnHome /></div>
+      </section>
+    </Page>
+  );
+}
