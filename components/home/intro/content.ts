@@ -18,3 +18,25 @@ export const terminalLines: TerminalLine[] = [
   { prefix: ">", tone: "success", text: "Brothers: We love you.", delay: 8300 },
   { prefix: ">", tone: "copy", text: "... love you too.", delay: 9700, pauseAt: 3, pauseDuration: 800 },
 ];
+
+export type Technology = {
+  name: string;
+  logo: string;
+  small?: boolean;
+};
+
+export const technologies: Technology[] = [
+  { name: "Firebase", logo: "/logos/firebase.svg" },
+  { name: "NextJS", logo: "/logos/nextjs.svg" },
+  { name: "NodeJS", logo: "/logos/nodejs.svg" },
+  { name: "Django", logo: "/logos/django.svg" },
+  { name: "MongoDB", logo: "/logos/mongodb.svg" },
+  { name: "AWS", logo: "/logos/aws.svg", small: true },
+  { name: "Python", logo: "/logos/python.svg" },
+  { name: "Java", logo: "/logos/java.svg", small: true },
+  { name: "Golang", logo: "/logos/golang.svg", small: true },
+  { name: "Typescript", logo: "/logos/typescript.svg" },
+  { name: "Docker", logo: "/logos/docker.svg" },
+  { name: "Postman", logo: "/logos/postman.svg" },
+  { name: "Linear", logo: "/logos/linear.svg" },
+];
