@@ -111,7 +111,7 @@ export const accomplishments: Accomplishment[] = [
       {
         title: "My USTA tournament years",
         teaser: "From 2012 to 2020 I played **118** tournaments and finished **172–164**.",
-        text: "Between 2012 and 2020 I played **336** matches across **118** USTA tournaments. I finished with a **172–164** record, so I lost nearly as often as I won.",
+        text: "Between 2012 and 2020 I played **336** matches across **118** USTA tournaments. I finished with a **172–164** record.",
         link: { label: "See my USTA record", href: "https://tennislink.usta.com/tournaments/rankings/rankinghome.aspx?Usta=2010182715&page=PlayerRecordInTournament" },
         more: {
           text: "That breaks down to **146–135** in singles and **26–29** in doubles.",
