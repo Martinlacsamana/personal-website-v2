@@ -7,34 +7,20 @@ import { OutLink } from "@/components/ui/OutLink";
 import { Rich } from "@/components/ui/Rich";
 import { ScrollCue } from "@/components/ui/ScrollCue";
 import { Section } from "@/components/ui/Section";
-import { accomplishments, desktopLayout, type Accomplishment, type CardImage, type Highlight, type Stat } from "@/content/accomplishments";
-import { sections } from "@/content/intro";
+import { accomplishments, desktopLayout, type Accomplishment, type CardImage, type Highlight } from "@/content/accomplishments";
+import { anchors, sections } from "@/content/intro";
 import type { ExternalLink } from "@/content/types";
-import { brief, featured, fullTitle, hasMore, imagesOf } from "@/lib/highlights";
+import { brief, featured, hasMore, imagesOf } from "@/lib/highlights";
 import { FOLDED, mosaic, pairs, type Cell } from "@/lib/mosaic";
 import { youtubeId } from "@/lib/video";
-import { Figure, MoreButton, Mosaic, PlayButton, PlayCaption } from "./Mosaic";
+import { MoreButton, Mosaic, PlayButton, PlayCaption } from "./Mosaic";
+import { Points, Story } from "./Story";
 
 function More({ link, about }: { link: ExternalLink; about: string }) {
   const inner = <><span className="link-text">{link.label}</span><span className="sr-only">: {about}</span></>;
   if (link.href.startsWith("/")) return <Link href={link.href} className="link card-link">{inner}<Arrow dir="right" /></Link>;
   return <OutLink href={link.href} className="link card-link">{inner}<Arrow dir="out" /></OutLink>;
 }
-
-const Stats = ({ stats }: { stats?: Stat[] }) =>
-  stats?.length ? (
-    <dl className="card-stats">
-      {stats.map((s) => (
-        <div key={s.value + s.label}>
-          <dt>{s.label}</dt>
-          <dd className="display tabular-nums"><Figure value={s.value} /></dd>
-        </div>
-      ))}
-    </dl>
-  ) : null;
-
-const Points = ({ points }: { points?: string[] }) =>
-  points?.length ? <ul className="card-points">{points.map((p) => <li key={p}>{p}</li>)}</ul> : null;
 
 const Pic = ({ image, sizes }: { image: CardImage; sizes: string }) => (
   <Image src={image.src} alt={image.alt} fill sizes={sizes} style={image.focus ? { objectPosition: image.focus } : undefined} />
@@ -77,7 +63,7 @@ function Cover({ item, sizes, children }: { item: Highlight; sizes: string; chil
 function Stage({ item, video, image, children }: { item: Highlight; video: NonNullable<ReturnType<typeof videoOf>>; image: CardImage; children: ReactNode }) {
   return (
     <div className="stage">
-      <PlayButton {...video} label="Play video">
+      <PlayButton {...video} label="Watch the session">
         <span className="stage-sky">
           <svg className="stage-orbit" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
             <g transform="rotate(-16 330 200)">
@@ -91,22 +77,24 @@ function Stage({ item, video, image, children }: { item: Highlight; video: NonNu
         </span>
       </PlayButton>
       <div className="stage-copy">
-        {children}
-        {item.text && <p className="card-text">{item.text}</p>}
-        <Points points={item.points} />
+        <div className="stage-words">
+          {children}
+          {item.text && <p className="card-text"><Story text={item.text} /></p>}
+          <Points points={item.points} />
+        </div>
       </div>
     </div>
   );
 }
 
-/** A secondary highlight in one short line. The viewer holds the rest. */
+/** A secondary story in a line or two. The viewer holds the rest. */
 function Entry({ item, card, index, opens }: { item: Highlight; card: Accomplishment; index: number; opens: boolean }) {
-  const { stats, point } = brief(card, item);
+  const { teaser, point } = brief(card, item);
   const inner = (
     <>
       <span className="card-sub">{item.title}</span>
-      {stats.map((stat) => <span key={stat.value + stat.label} className="entry-stat"><span className="display tabular-nums">{stat.value}</span>{stat.label && <> <span>{stat.label}</span></>}</span>)}
-      {point && <span className="entry-point">{point}</span>}
+      {teaser && <> <span className="entry-teaser"><Story text={teaser} /></span></>}
+      {point && <> <span className="entry-point"><Story text={point} /></span></>}
       {(opens || item.link) && <Arrow dir={opens ? "right" : "out"} />}
     </>
   );
@@ -127,29 +115,19 @@ function Card({ card, sizes }: { card: Accomplishment; sizes: string }) {
   const video = videoOf(lead);
   const covered = !!(lead.image || lead.paper || video);
   const big = featured(card);
-  // On a large card the figure overlaps the foot of the photograph.
-  const over = card.size === "large" && lead.image?.kind === "photo" && !video && !!lead.stats?.length;
+  // On a large card the title overlaps the foot of the photograph.
+  const over = card.size === "large" && lead.image?.kind === "photo" && !video;
   const theme = <h3 id={`${card.id}-theme`} className="label card-theme">{card.theme}</h3>;
-  // A lone figure without a label reads straight into the title.
-  const joined = lead.stats?.length === 1 && !lead.stats[0].label ? lead.stats[0].value : null;
   const title = <h4 className="card-title">{lead.title}</h4>;
-  const figures = joined ? (
-    <h4 className="card-stats">
-      <span className="card-joined">
-        <span className="display card-figure tabular-nums"><Figure value={joined} /></span>{" "}
-        <span className="card-title">{lead.title}</span>
-      </span>
-    </h4>
-  ) : <Stats stats={lead.stats} />;
   const more = hasMore(card);
   // Cards with a viewer gather their actions at the foot. Outside large cards the viewer carries the link.
-  const link = lead.link && <More link={lead.link} about={fullTitle(lead)} />;
+  const link = lead.link && <More link={lead.link} about={lead.title} />;
   if (card.stage && video && lead.image) {
     return (
       <article id={lead.id} className="card" data-size={card.size} data-stage="" aria-labelledby={`${card.id}-theme`}>
         {theme}
         <div className="card-inner">
-          <Stage item={lead} video={video} image={lead.image}>{figures}{!joined && title}</Stage>
+          <Stage item={lead} video={video} image={lead.image}>{title}</Stage>
         </div>
       </article>
     );
@@ -159,12 +137,11 @@ function Card({ card, sizes }: { card: Accomplishment; sizes: string }) {
       {theme}
       <div className="card-inner">
         <div className="card-head">
-          {covered && <Cover item={lead} sizes={sizes}>{over ? <div className="cover-copy">{figures}</div> : undefined}</Cover>}
+          {covered && <Cover item={lead} sizes={sizes}>{over ? <div className="cover-copy">{title}</div> : undefined}</Cover>}
           <div className="card-lead">
-            {!over && figures}
-            {!joined && title}
+            {!over && title}
             {video && !lead.title.includes(video.title) && <PlayCaption {...video} />}
-            {lead.text && <p className="card-text">{lead.text}</p>}
+            {lead.text && <p className="card-text"><Story text={lead.text} /></p>}
             <Points points={lead.points} />
             {!more && link}
           </div>
@@ -189,7 +166,7 @@ export function Accomplishments() {
   const halves = pairs(kinds);
   const credits = [...new Set(accomplishments.flatMap((a) => a.highlights.flatMap(imagesOf).map((i) => i.credit)).filter(Boolean))];
   return (
-    <Section id="accomplishments" wide {...sections.accomplishments} {...beat(PHASES.cutoff)}>
+    <Section id={anchors.accomplishments} wide {...sections.accomplishments} {...beat(PHASES.cutoff)}>
       <ScrollCue />
       <Mosaic count={accomplishments.length} style={{ "--cols": cols } as CSSProperties}>
         {accomplishments.map((a, i) => {

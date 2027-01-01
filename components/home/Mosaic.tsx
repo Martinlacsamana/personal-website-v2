@@ -7,53 +7,10 @@ import { useScene } from "@/components/scene/useScene";
 import { Arrow, Icon } from "@/components/ui/Icon";
 import { OutLink } from "@/components/ui/OutLink";
 import type { Accomplishment, CardImage, Chart, Highlight } from "@/content/accomplishments";
-import { fullTitle, imagesOf, inViewer } from "@/lib/highlights";
+import { imagesOf, inViewer } from "@/lib/highlights";
 import { FOLDED, LEAD } from "@/lib/mosaic";
 import { youtubeId } from "@/lib/video";
-
-const FIGURE = /^(\D*)(\d[\d,]*(?:\.\d+)?)(.*)$/;
-
-/** Only large figures count up. */
-const countable = (value: string) => !/\d\s*[–-]\s*\d/.test(value) && Number(value.match(FIGURE)?.[2].replace(/,/g, "")) >= 50;
-
-function countUp(el: HTMLElement, delay: number) {
-  const final = el.dataset.count!;
-  const m = final.match(FIGURE);
-  if (!m) return () => {};
-  const [, pre, digits, post] = m;
-  const target = Number(digits.replace(/,/g, ""));
-  const places = digits.split(".")[1]?.length ?? 0;
-  const format = new Intl.NumberFormat("en-US", { minimumFractionDigits: places, maximumFractionDigits: places, useGrouping: digits.includes(",") });
-  const start = performance.now() + delay;
-  let raf = 0, last = -Infinity, shown = final;
-  const tick = (now: number) => {
-    const t = Math.min(1, Math.max(0, (now - start) / 800));
-    // About 25 updates a second is plenty for rolling digits.
-    if (t === 1 || now - last > 40) {
-      last = now;
-      const text = t < 1 ? pre + format.format(target * (1 - Math.pow(1 - t, 3))) + post : final;
-      if (text !== shown) el.textContent = shown = text;
-    }
-    if (t < 1) raf = requestAnimationFrame(tick);
-  };
-  tick(0);
-  return () => {
-    cancelAnimationFrame(raf);
-    el.textContent = final;
-  };
-}
-
-/** A large figure. The hidden copy holds its width while it counts. */
-export function Figure({ value }: { value: string }) {
-  if (!countable(value)) return <span className="figure">{value}</span>;
-  return (
-    <span className="figure">
-      <span className="invisible" aria-hidden="true">{value}</span>
-      <span data-count={value} aria-hidden="true">{value}</span>
-      <span className="sr-only">{value}</span>
-    </span>
-  );
-}
+import { Points, Story } from "./Story";
 
 type View = { kind: "video"; id: string; url: string; title: string } | { kind: "more"; card: Accomplishment; at?: number };
 const ViewContext = createContext<(v: View) => void>(() => {});
@@ -136,16 +93,12 @@ export function Mosaic({ count, style, children }: { count: number; style: CSSPr
   useEffect(() => {
     const cards = [...root.current!.querySelectorAll<HTMLElement>("[data-card]")];
     if (paused || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const narrow = root.current!.clientWidth < 640;
-    const stops: (() => void)[] = [];
     const observer = new IntersectionObserver((entries) => {
       entries.filter((e) => e.isIntersecting).forEach((e, i) => {
         const card = e.target as HTMLElement;
         const delay = i * 120;
         card.style.setProperty("--delay", `${delay}ms`);
         card.dataset.tile = "in";
-        const figures = [...card.querySelectorAll<HTMLElement>("[data-count]")];
-        (narrow ? figures.slice(0, 1) : figures).forEach((f) => stops.push(countUp(f, delay + 150)));
         observer.unobserve(card);
       });
     }, { rootMargin: "0px 0px -10% 0px" });
@@ -158,7 +111,6 @@ export function Mosaic({ count, style, children }: { count: number; style: CSSPr
     }
     return () => {
       observer.disconnect();
-      stops.forEach((s) => s());
       cards.forEach((c) => delete c.dataset.tile);
     };
   }, [paused]);
@@ -218,7 +170,7 @@ export function MoreButton({ card, at, children }: { card: Accomplishment; at?: 
   if (at !== undefined) return <button type="button" className="entry-line" aria-haspopup="dialog" onClick={open}>{children}</button>;
   return (
     <button type="button" className="link card-link" aria-haspopup="dialog" onClick={open}>
-      <span className="link-text">{card.moreLabel ?? `More about ${card.theme}`}</span>{card.moreLabel && <span className="sr-only">: {card.theme}</span>}<Arrow dir="right" />
+      <span className="link-text">{card.moreLabel ?? "More of the story"}</span><span className="sr-only">: {card.theme}</span><Arrow dir="right" />
     </button>
   );
 }
@@ -242,9 +194,6 @@ function Bars({ chart }: { chart: Chart }) {
   );
 }
 
-const List = ({ points }: { points?: string[] }) =>
-  points?.length ? <ul className="card-points">{points.map((p) => <li key={p}>{p}</li>)}</ul> : null;
-
 /** Screenshots of small text open full size. */
 function Shot({ image }: { image: CardImage }) {
   const img = <Image src={image.src} alt={image.alt} width={image.width} height={image.height} sizes="(min-width: 900px) 24rem, 100vw" className="viewer-shot" data-kind={image.kind} style={{ "--ratio": (image.width / image.height).toFixed(4), "--natural": `${image.width}px`, objectPosition: image.focus } as CSSProperties} />;
@@ -263,19 +212,14 @@ function Part({ h, index, chosen }: { h: Highlight; index: number; chosen: boole
   return (
     <section className="part" data-part={index} data-chosen={chosen || undefined} data-media={images.length ? "" : undefined}>
       <div className="part-copy">
-        <h4 className="card-sub">{fullTitle(h)}</h4>
-        {!lead && h.stats?.length ? (
-          <dl className="part-stats">
-            {h.stats.map((s) => <div key={s.value + s.label}><dt>{s.label}</dt><dd className="display tabular-nums">{s.value}</dd></div>)}
-          </dl>
-        ) : null}
-        {!lead && h.text && <p className="text-ink-2">{h.text}</p>}
-        {!lead && <List points={h.points} />}
-        {h.more?.text && <p className="text-ink-2">{h.more.text}</p>}
-        <List points={h.more?.points} />
+        <h4 className="card-sub">{h.title}</h4>
+        {!lead && h.text && <p className="text-ink-2"><Story text={h.text} /></p>}
+        {!lead && <Points points={h.points} />}
+        {h.more?.text && <p className="text-ink-2"><Story text={h.more.text} /></p>}
+        <Points points={h.more?.points} />
         {h.more?.chart && <Bars chart={h.more.chart} />}
         {video && h.video && <PlayButton id={video} {...h.video} />}
-        {h.link && <OutLink href={h.link.href} className="link justify-self-start text-small"><span className="link-text">{h.link.label}</span><span className="sr-only">: {fullTitle(h)}</span><Arrow dir="out" /></OutLink>}
+        {h.link && <OutLink href={h.link.href} className="link justify-self-start text-small"><span className="link-text">{h.link.label}</span><span className="sr-only">: {h.title}</span><Arrow dir="out" /></OutLink>}
       </div>
       {images.length > 0 && <div className="part-media" data-many={images.filter((i) => i.kind !== "screenshot").length > 1 || undefined}>{images.map((img) => <Shot key={img.src} image={img} />)}</div>}
     </section>

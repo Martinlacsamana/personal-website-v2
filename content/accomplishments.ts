@@ -2,9 +2,6 @@ import type { CardSize, Sketch } from "../lib/mosaic";
 import { photoHosts } from "./site";
 import type { ExternalLink, RichText, WorkImage } from "./types";
 
-/** Leave out `label` on a card's lead figure when the title already says what it counts. */
-export type Stat = { value: string; label?: string };
-
 export type CardImage = WorkImage & {
   /** Photographer or source. */
   credit?: string;
@@ -17,16 +14,19 @@ export type CardImage = WorkImage & {
 /** A small bar chart, such as counts per year. */
 export type Chart = { title: string; bars: [label: string, value: number][] };
 
-/** One thing inside a card. */
+/** Copy for a story. Wrap a figure in double asterisks, as in "**12** pieces", to give it a gentle emphasis. */
+export type Prose = string;
+
+/** One story inside a card. */
 export type Highlight = {
   /** Optional anchor, so other sections can link straight to this highlight. */
   id?: string;
   title: string;
-  /** Figures set large. The first one leads. */
-  stats?: Stat[];
-  text?: string;
+  text?: Prose;
+  /** For a secondary story: a short line the card shows under its title. The viewer holds `text`. */
+  teaser?: Prose;
   /** Short extra facts, listed under the text. */
-  points?: string[];
+  points?: Prose[];
   /** Photos and artwork fill their frame. Screenshots and clippings sit inset on a lit stage. */
   image?: CardImage;
   /** On a card's first highlight, a publication's heading set in live type where the picture would go. */
@@ -36,7 +36,7 @@ export type Highlight = {
   /** Label it with an action, such as "Read the article". */
   link?: ExternalLink;
   /** Extra detail, kept in the viewer behind the card's button. */
-  more?: { text?: string; points?: string[]; chart?: Chart; images?: CardImage[] };
+  more?: { text?: Prose; points?: Prose[]; chart?: Chart; images?: CardImage[] };
 };
 
 /** One themed card in the mosaic. */
@@ -51,9 +51,9 @@ export type Accomplishment = {
   highlights: Highlight[];
   /** A line in your own words, set in the serif. */
   quote?: string;
-  /** Shows one video highlight as an open stage, with its `image` standing over the figures. */
+  /** Shows one video highlight as an open stage, with its `image` standing over the words. */
   stage?: boolean;
-  /** Text of the button that opens the viewer. Defaults to "More about" and the theme. */
+  /** Text of the button that opens the viewer. Defaults to "More of the story". */
   moreLabel?: string;
   /** Sets the card's title in the serif, for a personal moment. */
   serif?: boolean;
@@ -70,11 +70,8 @@ export const accomplishments: Accomplishment[] = [
     stage: true,
     highlights: [
       {
-        title: "I got to lead a Grok Bot 101 session",
-        stats: [
-          { value: "114k", label: "views on YouTube" },
-          { value: "3k", label: "live viewers" },
-        ],
+        title: "Hosting Grok Bot 101",
+        text: "I got to lead an intro session on Grok Bot. **3k** people tuned in live, and the recording has **114k** views on YouTube.",
         image: {
           src: "/images/highlights/grok-bot-speaker-cutout.webp", alt: "Martin Lacsamana speaking into a microphone", width: 470, height: 512, kind: "photo", cutout: true, credit: "Cursor Workshops",
           inset: { src: "/images/highlights/grok-bot-team.webp", alt: "Three Grok Bot characters from the session’s Meet the team slide", width: 383, height: 451, kind: "artwork", cutout: true, credit: "Grok Bot / SpaceXAI" },
@@ -85,24 +82,26 @@ export const accomplishments: Accomplishment[] = [
   },
   {
     id: "tennis",
-    moreLabel: "See the full story",
+    moreLabel: "More from the court",
     theme: "Tennis",
     size: "large",
     quote: "If you ask me my favorite moments, it would have to be every single time I was with my teammates.",
     highlights: [
       {
-        title: "in USTA’s New Jersey District, Boys 14 singles",
-        stats: [{ value: "#1" }],
-        text: "2016 year-end ranking. I got there in June and held it for the rest of the year.",
+        title: "My junior tennis days",
+        text: "In June 2016 I reached **#1** in USTA’s New Jersey District for Boys 14 singles, and held that spot through the end of the year.",
         image: { src: "/images/highlights/tennis-2019.webp", alt: "Hitting a forehand in the 2019 county final", width: 1024, height: 855, kind: "photo", focus: "62% 20%", credit: "Joe Warner / For NJ Advance Media" },
-        link: { label: "See the official ranking", href: "https://tennislink.usta.com/Tournaments/Rankings/RankingListsPrint.aspx?id=1761074&e=1&sortby=rank" },
+        link: { label: "See the ranking", href: "https://tennislink.usta.com/Tournaments/Rankings/RankingListsPrint.aspx?id=1761074&e=1&sortby=rank" },
         more: {
+          text: "Here’s the 2016 year-end list for USTA’s New Jersey District, Boys 14 singles, where I finished **#1**.",
           images: [{ src: "/images/highlights/tennis-ranking.webp", alt: "USTA Boys 14 New Jersey District ranking with Martin Lacsamana at number 1", width: 722, height: 221, kind: "screenshot", credit: "2016 final ranking, USTA TennisLink" }],
         },
       },
       {
-        title: "2021 South Jersey Times Player of the Year",
-        points: ["Three-time Gloucester County singles champion (2018, 2019, 2021)", "69–11 high school record"],
+        title: "High school tennis",
+        teaser: "The South Jersey Times named me its 2021 **Player of the Year**.",
+        text: "The South Jersey Times named me its 2021 Player of the Year. A couple more notes from those seasons:",
+        points: ["Won the Gloucester County singles title three times (2018, 2019, 2021)", "Went **69–11** over my high school career"],
         image: { src: "/images/highlights/tennis-trophy.webp", alt: "Holding the 2019 county singles trophy", width: 440, height: 660, kind: "photo", focus: "50% 20%", credit: "Joe Warner / For NJ Advance Media" },
         link: { label: "Read the article", href: honors },
         more: {
@@ -110,93 +109,98 @@ export const accomplishments: Accomplishment[] = [
         },
       },
       {
-        title: "USTA career, 2012–2020",
-        stats: [
-          { value: "172–164", label: "win–loss record" },
-          { value: "118", label: "tournaments" },
-          { value: "336", label: "matches" },
-        ],
+        title: "My USTA tournament years",
+        teaser: "From 2012 to 2020 I played **118** tournaments and finished **172–164**.",
+        text: "Between 2012 and 2020 I played **336** matches across **118** USTA tournaments. I finished with a **172–164** record, so I lost nearly as often as I won.",
         link: { label: "See my USTA record", href: "https://tennislink.usta.com/tournaments/rankings/rankinghome.aspx?Usta=2010182715&page=PlayerRecordInTournament" },
         more: {
-          text: "146–135 in singles and 26–29 in doubles.",
-          chart: { title: "Matches per year", bars: [["2012", 11], ["2013", 11], ["2014", 15], ["2015", 58], ["2016", 67], ["2017", 24], ["2018", 49], ["2019", 72], ["2020", 29]] },
+          text: "That breaks down to **146–135** in singles and **26–29** in doubles.",
+          chart: { title: "Matches I played each year", bars: [["2012", 11], ["2013", 11], ["2014", 15], ["2015", 58], ["2016", 67], ["2017", 24], ["2018", 49], ["2019", 72], ["2020", 29]] },
         },
       },
     ],
   },
   {
     id: "community",
+    moreLabel: "More about these projects",
     theme: "Community",
     size: "medium",
     highlights: [
       {
         id: "meals",
-        title: "meals for people in need",
-        stats: [{ value: "85,000+" }],
-        text: "With Superlative Secret Society, we raised over $70,000 through an art auction and smaller initiatives.",
+        title: "Turning art into meals",
+        text: "With Superlative Secret Society, we raised over **$70,000** through an art auction and smaller initiatives, which provided **85,000+** meals for people in need.",
         image: { src: "/images/superlative.webp", alt: "Colorful illustration of characters from the Superlative Secret Society collection", width: 1400, height: 788, kind: "artwork", credit: "Superlative Secret Society" },
         link: { label: "See the post", href: "https://x.com/ShareTheMealorg/status/1494246111938326529" },
-        more: { images: [{ src: "/images/highlights/meals-post.webp", alt: "ShareTheMeal post thanking Superlative Secret Society for 85,000+ meals shared", width: 900, height: 365, kind: "screenshot", credit: "ShareTheMeal, UN World Food Programme, February 2022" }] },
+        more: { text: "This is the thank-you ShareTheMeal posted for the Superlative Secret Society community.", images: [{ src: "/images/highlights/meals-post.webp", alt: "ShareTheMeal post thanking Superlative Secret Society for 85,000+ meals shared", width: 900, height: 365, kind: "screenshot", credit: "ShareTheMeal, UN World Food Programme, February 2022" }] },
       },
       {
         title: "Shaq Gives Back",
-        stats: [{ value: "$2M", label: "raised by the drop" }],
-        text: "I led community engagement for the event, benefiting the Shaquille O’Neal Foundation.",
+        teaser: "Helped with a drop that raised **$2M**",
+        text: "I led community engagement for this event. The drop raised **$2M** for the Shaquille O’Neal Foundation.",
         image: { src: `${photoHosts.company}/ShaqGivesBack.avif`, alt: "Illustrated portrait of Shaquille O’Neal from the Shaq Gives Back collection", width: 1000, height: 1000, kind: "artwork", focus: "50% 20%", credit: "Shaq Gives Back / Notables" },
         link: { label: "Read the article", href: "https://bleacherreport.com/articles/10022322-shaquille-oneal-raises-2m-for-his-foundation-with-sale-of-nft-collection" },
       },
       {
-        title: "Leading a community through the NFT boom",
-        stats: [{ value: "5,000+", label: "NFT holders" }],
-        text: "Together we reached over $9 million in secondary sales.",
+        title: "Through the NFT boom",
+        teaser: "Led a community of **5,000+** holders",
+        text: "During the NFT boom I led a community of **5,000+** NFT holders. Along the way, we passed **$9 million** in secondary sales.",
         more: { images: [{ src: "/images/highlights/holders-post.webp", alt: "Post celebrating 5,555 unique holders", width: 900, height: 322, kind: "screenshot", credit: "My post on X, October 2021" }] },
       },
     ],
   },
   {
     id: "entrepreneurship",
+    moreLabel: "Take a closer look",
     theme: "Entrepreneurship",
     size: "medium",
     highlights: [
       {
-        title: "My podcast, The Starting Chapter",
-        text: "I started it in 2019, at 15, to give kids a platform to share their stories. I ran it, mixed it myself, and posted it on Instagram.",
-        image: { src: "/images/highlights/podcast-teaser.webp", alt: "Announcing The Starting Chapter podcast on camera in 2019", width: 1100, height: 580, kind: "photo", focus: "42% 15%" },
-        link: { label: "Watch the teaser", href: "https://www.linkedin.com/posts/martin-lacsamana_thecomeupteam2019-whatsyourstory-happyhustling-activity-6515748395083190272-tcxa" },
+        title: "Selling streetwear with Tumalon",
+        text: "I helped run this streetwear brand, which had **20K+** Instagram followers. We sold in school and online, and our designs spread awareness of climate change and the harm of CO2 emissions.",
+        image: { src: "/images/highlights/tumalon-tee.webp", alt: "Tumalon wordmark printed on a burgundy shirt", width: 1280, height: 800, kind: "photo", focus: "50% 40%", credit: "Tumalon, video by Tyler Ajamian" },
+        link: { label: "Watch behind the scenes", href: "https://x.com/tumalonusa/status/775006354897571840" },
         more: {
-          text: "“If you’re 15 or 60, it’s still your beginning chapter.”",
-          images: [{ src: "/images/highlights/podcast-logo.webp", alt: "The Starting Chapter logo", width: 900, height: 275, kind: "screenshot" }],
+          text: "Here are some Tumalon shirts on the shelf. The video takes you behind the scenes.",
+          images: [
+            { src: "/images/highlights/tumalon-shelf.webp", alt: "Folded Tumalon shirts in three colors on a wire shelf", width: 1100, height: 447, kind: "photo", credit: "Tumalon, video by Tyler Ajamian" },
+          ],
         },
       },
       {
-        title: "Helping run Tumalon",
-        stats: [{ value: "10K+", label: "following" }],
-        text: "A streetwear brand we sold in school and online, with designs that spread awareness of climate change and the harm of CO2 emissions.",
-        image: { src: "/images/highlights/tumalon-wordmark.webp", alt: "Tumalon wordmark printed on a burgundy shirt", width: 640, height: 300, kind: "photo", credit: "Tumalon" },
-        link: { label: "Watch behind the scenes", href: "https://x.com/tumalonusa/status/775006354897571840" },
+        title: "My podcast, The Starting Chapter",
+        teaser: "A place for kids to share their stories",
+        text: "I was 15 when I started The Starting Chapter in 2019. I wanted to give kids a platform to share their stories. I ran the show, mixed it myself, and posted it on Instagram.",
+        image: { src: "/images/highlights/podcast-teaser.webp", alt: "Announcing The Starting Chapter podcast on camera in 2019", width: 1100, height: 580, kind: "photo", focus: "42% 15%" },
+        link: { label: "Watch the teaser", href: "https://www.linkedin.com/posts/martin-lacsamana_thecomeupteam2019-whatsyourstory-happyhustling-activity-6515748395083190272-tcxa" },
+        more: {
+          text: "As I put it in the teaser, “If you’re 15 or 60, it’s still your beginning chapter.”",
+          images: [{ src: "/images/highlights/podcast-logo.webp", alt: "The Starting Chapter logo", width: 900, height: 275, kind: "screenshot" }],
+        },
       },
     ],
   },
   {
     id: "research",
+    moreLabel: "Read a bit more",
     theme: "AI research",
     size: "medium",
     highlights: [
       {
-        title: "Co-author on the Ataraxis Breast RISK validation paper",
-        text: "In Diagnostics (2026), we checked that the AI test gives consistent results across operators and labs.",
+        title: "Pitching in on a research paper",
+        text: "I co-authored the validation paper for Ataraxis Breast RISK, published in Diagnostics in 2026. We checked that the AI test gives consistent results across operators and labs.",
         paper: {
           journal: "Diagnostics",
           title: "Analytical Validation of Multimodal AI Test Predicting Breast Cancer Recurrence Risk",
           authors: ["Marc Dantone, ", { text: "Martin Lacsamana", em: "accent" }, ", Ken G. Zeng, and others"],
         },
-        more: { images: [{ src: "/images/highlights/risk-paper.webp", alt: "Title and author list of the paper Analytical Validation of Multimodal AI Test Predicting Breast Cancer Recurrence Risk", width: 1100, height: 336, kind: "screenshot", credit: "Dantone et al., CC BY 4.0" }] },
+        more: { text: "Here’s the top of the paper, with everyone who worked on it.", images: [{ src: "/images/highlights/risk-paper.webp", alt: "Title and author list of the paper Analytical Validation of Multimodal AI Test Predicting Breast Cancer Recurrence Risk", width: 1100, height: 336, kind: "screenshot", credit: "Dantone et al., CC BY 4.0" }] },
         link: { label: "Read the paper", href: "https://doi.org/10.3390/diagnostics16071023" },
       },
       {
         title: "Nebius AI Discovery Awards",
-        stats: [{ value: "1st", label: "in biotech" }],
-        text: "Won with the Ataraxis AI team in the awards’ first year, 2025.",
+        teaser: "**1st** in biotech with my team",
+        text: "In 2025, the first year of the awards, our Ataraxis AI team took **1st** place in biotech.",
         more: { images: [{ src: "/images/highlights/nebius-award.webp", alt: "Nebius banner announcing the inaugural AI Discovery Awards", width: 900, height: 473, kind: "screenshot", credit: "Nebius" }] },
         link: { label: "Read the announcement", href: "https://nebius.com/newsroom/nebius-accelerates-next-generation-of-healthcare-and-life-sciences-innovation-with-inaugural-ai-discovery-awards" },
       },
@@ -208,8 +212,8 @@ export const accomplishments: Accomplishment[] = [
     size: "small",
     highlights: [
       {
-        title: "Music videos and a sixth-grade dance",
-        text: "As a teenager I edited music videos for my YouTube channel. Before that, I danced to “Uptown Funk” with a group at my sixth-grade talent show.",
+        title: "From the talent show to YouTube",
+        text: "In sixth grade I danced to “Uptown Funk” with a group at our talent show. As a teenager I moved on to editing music videos for my YouTube channel.",
         image: { src: "/images/highlights/spain-video.webp", alt: "Smiling in a white cap on a sunny street in Spain", width: 1100, height: 619, kind: "photo", focus: "55% 35%" },
         video: { url: "https://www.youtube.com/watch?v=7ib-naTfFR0", title: "That’s What I Like Spain Edition" },
       },
@@ -222,9 +226,9 @@ export const accomplishments: Accomplishment[] = [
     serif: true,
     highlights: [
       {
-        title: "Grok Bot helpers for my parents",
-        text: "One gathers real estate listings and drafts client emails for my mom. The other builds stock research spreadsheets for my dad.",
-        link: { label: "Read the story", href: "https://x.com/martinlacsamana/status/2108050804137656624" },
+        title: "My parents hired two Grok Bot interns",
+        text: "I built one for each of them. Mom’s gathers real estate listings and drafts client emails, and Dad’s builds stock research spreadsheets.",
+        link: { label: "Meet the interns", href: "https://x.com/martinlacsamana/status/2108050804137656624" },
       },
     ],
   },

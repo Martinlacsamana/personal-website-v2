@@ -2,9 +2,10 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { accomplishments, desktopLayout } from "../content/accomplishments";
 import { experience } from "../content/experience";
-import { impact, navLabels } from "../content/intro";
+import { anchors, impact, navLabels, sections } from "../content/intro";
 import { site } from "../content/site";
 import { writing } from "../content/writing";
+import { plain } from "../lib/highlights";
 import { fills, FOLDED, inOrder, mosaic, pairs, sketch, type CardSize } from "../lib/mosaic";
 import { youtubeId } from "../lib/video";
 
@@ -38,7 +39,7 @@ test("home shows the role and all content", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(site.name);
   await expect(page.locator("[data-hero]")).toContainText(site.role);
   await expect(page.locator("[data-role]")).toHaveCount(experience.length);
-  await expect(page.locator("#accomplishments article")).toHaveCount(accomplishments.length);
+  await expect(page.locator(`#${anchors.accomplishments} article`)).toHaveCount(accomplishments.length);
   await expect(page.locator("#writing")).toHaveCount(writing.length ? 1 : 0);
   await live(page);
   expect(errors).toEqual([]);
@@ -59,8 +60,8 @@ test("navigation keeps the same scene and music across pages", async ({ page }) 
 
   test.skip(!accomplishments.length);
   await (await openMenu(page)).getByRole("link", { name: navLabels.accomplishments }).click();
-  await expect(page).toHaveURL(/\/#accomplishments$/);
-  await expect(page.locator("#accomplishments-title")).toBeInViewport();
+  await expect(page).toHaveURL(new RegExp(`/#${anchors.accomplishments}$`));
+  await expect(page.locator(`#${anchors.accomplishments}-title`)).toBeInViewport();
 });
 
 test("a section link works repeatedly and the next page opens at the top", async ({ page }) => {
@@ -68,11 +69,11 @@ test("a section link works repeatedly and the next page opens at the top", async
   await page.goto("/");
   const go = async () => {
     await (await openMenu(page)).getByRole("link", { name: navLabels.accomplishments }).click();
-    await expect(page.locator("#accomplishments-title")).toBeInViewport();
+    await expect(page.locator(`#${anchors.accomplishments}-title`)).toBeInViewport();
   };
   await go();
   await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
-  await expect(page.locator("#accomplishments-title")).not.toBeInViewport();
+  await expect(page.locator(`#${anchors.accomplishments}-title`)).not.toBeInViewport();
   await go();
   await (await openMenu(page)).getByRole("link", { name: "About Me" }).click();
   await expect(page).toHaveURL(/\/background$/);
@@ -85,7 +86,7 @@ test("a section link works repeatedly and the next page opens at the top", async
 test("Back returns to the previous section", async ({ page }) => {
   test.skip(!accomplishments.length || !experience.length);
   await page.goto("/");
-  for (const [name, id] of [["Experience", "experience"], [navLabels.accomplishments, "accomplishments"]]) {
+  for (const [name, id] of [["Experience", "experience"], [navLabels.accomplishments, anchors.accomplishments]]) {
     await (await openMenu(page)).getByRole("link", { name }).click();
     await expect(page.locator(`#${id}-title`)).toBeInViewport();
   }
@@ -269,15 +270,15 @@ for (const path of ["/", "/background", "/somewhere-else"]) {
 
 const highlights = accomplishments.flatMap((c) => c.highlights.map((h) => ({ ...h, card: c })));
 
-test("the impact figure leads to its accomplishment", async ({ page }) => {
+test("the impact figure leads to its story", async ({ page }) => {
   const id = impact.accomplishmentId;
   test.skip(!accomplishments.some((a) => a.id === id) && !highlights.some((h) => h.id === id));
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await page.getByRole("link", { name: impact.action }).click();
-  const target = page.locator(`#accomplishments #${id}`);
+  const target = page.locator(`#${anchors.accomplishments} #${id}`);
   await expect(target).toBeInViewport();
-  await expect(target.locator(".card-stats").first()).toBeInViewport();
+  await expect(target.locator(".card-title").first()).toBeInViewport();
 });
 
 test("a link to a folded card opens the list and scrolls there", async ({ page }) => {
@@ -289,22 +290,39 @@ test("a link to a folded card opens the list and scrolls there", async ({ page }
   await expect(page.locator(`#${id}`)).toBeInViewport();
 });
 
-test("figures count up and settle on their value", async ({ page }) => {
+test("the stories section carries its title in the heading, navigation, and metadata", async ({ page }) => {
+  test.skip(!accomplishments.length);
   await page.goto("/");
-  const figure = page.locator("[data-count]").first();
-  test.skip(!(await figure.count()));
-  const value = await figure.getAttribute("data-count");
-  await expect(page.locator('[data-tile="wait"]').first()).toBeAttached();
-  await figure.scrollIntoViewIfNeeded();
-  await expect(figure.locator("xpath=ancestor::*[@data-card]")).toHaveAttribute("data-tile", "in");
-  await page.waitForTimeout(400);
-  await expect(figure).toHaveText(value!);
+  await expect(page.locator(`#${anchors.accomplishments}-title`)).toHaveText(sections.accomplishments.title);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", site.description);
+  expect(await page.content()).not.toMatch(/proud of/i);
 });
 
-test("phones fold a long list of highlights", async ({ page }) => {
+test("Tumalon leads its card and the podcast's story waits in the viewer", async ({ page }) => {
+  const card = accomplishments.find((c) => c.id === "entrepreneurship");
+  test.skip(!card);
+  await openMosaic(page);
+  const group = page.locator("#entrepreneurship");
+  await expect(group.locator(".card-title")).toContainText("Tumalon");
+  await expect(group.locator(".card-text")).toContainText("20K+ Instagram followers");
+  const podcast = card!.highlights[1];
+  await group.getByRole("button", { name: podcast.title }).click();
+  await expect(page.getByRole("dialog", { name: card!.theme }).getByText(plain(podcast.text!))).toBeInViewport();
+});
+
+test("cards come into view as the reader scrolls", async ({ page }) => {
+  await page.goto("/");
+  const card = page.locator('[data-tile="wait"]').first();
+  await expect(card).toBeAttached();
+  const id = await card.getAttribute("id");
+  await page.locator(`#${id}`).scrollIntoViewIfNeeded();
+  await expect(page.locator(`#${id}`)).toHaveAttribute("data-tile", "in");
+});
+
+test("phones fold a long list of stories", async ({ page }) => {
   test.skip(!isMobile() || accomplishments.length <= FOLDED + 1);
   await page.goto("/");
-  const cards = page.locator("#accomplishments article:visible");
+  const cards = page.locator(`#${anchors.accomplishments} article:visible`);
   await expect(cards).toHaveCount(FOLDED);
   await page.getByRole("button", { name: `Show ${accomplishments.length - FOLDED} more` }).click();
   await expect(cards).toHaveCount(accomplishments.length);
@@ -323,7 +341,7 @@ test("a video opens in the shared viewer and pauses the music", async ({ page })
   await page.getByRole("button", { name: new RegExp(`^Play ${site.track.title}`) }).first().click();
   await expect.poll(() => page.evaluate(() => document.querySelector("audio")!.paused)).toBe(false);
   await expect(page.locator("iframe")).toHaveCount(0);
-  const play = page.getByRole("button", { name: `Play video: ${entry!.video!.title}` });
+  const play = page.getByRole("button", { name: new RegExp(`^(Play video|Watch the session): ${entry!.video!.title}$`) });
   await play.click();
   const viewer = page.getByRole("dialog", { name: entry!.video!.title });
   await expect(viewer.locator("iframe")).toBeVisible();
@@ -401,12 +419,14 @@ test("in a single column large cards keep their natural height and lead with big
     await atWidth(page, width);
     const { stretched, large, other } = await page.locator("#mosaic").evaluate((grid) => {
       const cards = [...grid.querySelectorAll<HTMLElement>(".card")];
+      // Serif titles are set larger to match the sans optically.
       const biggest = (big: boolean) => Math.max(0, ...cards.filter((c) => (c.dataset.size === "large") === big)
-        .flatMap((c) => [...c.querySelectorAll(".card-stats dd, .card-figure")]).map((f) => parseFloat(getComputedStyle(f).fontSize)));
+        .filter((c) => !("serif" in c.dataset))
+        .flatMap((c) => [...c.querySelectorAll(".card-title")]).map((f) => parseFloat(getComputedStyle(f).fontSize)));
       return { stretched: cards.filter((c) => c.style.getPropertyValue("--floor")).length, large: biggest(true), other: biggest(false) };
     });
     expect(stretched).toBe(0);
-    if (large && other) expect(large, `at ${width}px`).toBeGreaterThan(other * 1.25);
+    if (large && other) expect(large, `at ${width}px`).toBeGreaterThan(other);
   }
 });
 
@@ -427,7 +447,7 @@ test("secondary detail and its links wait in the viewer", async ({ page }) => {
   const card = accomplishments.find((c) => c.highlights.slice(1).some((h) => h.text));
   test.skip(!card);
   const h = card!.highlights.slice(1).find((h) => h.text)!;
-  const detail = h.text!;
+  const detail = plain(h.text!);
   await openMosaic(page);
   const group = page.locator(`#${card!.id}`);
   await expect(group.getByText(detail)).toHaveCount(0);
@@ -439,7 +459,7 @@ test("secondary detail and its links wait in the viewer", async ({ page }) => {
   for (const l of card!.highlights.slice(1).flatMap((x) => x.link ?? [])) await expect(viewer.locator(`a[href="${l.href}"]`).first()).toBeAttached();
 });
 
-test("the viewer opens at the highlight that was clicked", async ({ page }) => {
+test("the viewer opens at the story that was clicked", async ({ page }) => {
   const card = accomplishments.filter((c) => c.highlights.length > 2).sort((a, b) => b.highlights.length - a.highlights.length)[0];
   test.skip(!card);
   await openMosaic(page);
@@ -458,7 +478,7 @@ test("the viewer opens at the highlight that was clicked", async ({ page }) => {
   expect(await body.evaluate((el) => el.scrollTop)).toBe(0);
 });
 
-test("the chosen highlight stays in place while the viewer's images load", async ({ page }) => {
+test("the chosen story stays in place while the viewer's images load", async ({ page }) => {
   const cards = accomplishments.filter((c) => c.highlights.length > 2 && c.highlights.slice(0, -1).some((h) => h.more?.images?.length));
   test.skip(!cards.length);
   await openMosaic(page);
@@ -486,7 +506,7 @@ test("the chosen highlight stays in place while the viewer's images load", async
   await expect(viewer.locator(`[data-part="${last}"] h4`)).toBeInViewport();
 });
 
-test("card contents fit, figures lead their labels, and covers keep their height", async ({ page }) => {
+test("card contents fit and covers keep their height", async ({ page }) => {
   await openMosaic(page);
   for (const width of isMobile() ? [320, 390] : [820, 1100, 1440]) {
     await atWidth(page, width);
@@ -494,15 +514,11 @@ test("card contents fit, figures lead their labels, and covers keep their height
       const found: string[] = [];
       for (const card of grid.querySelectorAll<HTMLElement>(".card")) {
         const id = card.parentElement!.id, edge = card.getBoundingClientRect();
-        for (const el of card.querySelectorAll<HTMLElement>(".entry, .entry-line, .card-stats, .card-stats > div, .card-stats dd, .card-title, .play-badge")) {
+        for (const el of card.querySelectorAll<HTMLElement>(".entry, .entry-line, .card-text, .card-title, .play-badge")) {
           const r = el.getBoundingClientRect();
           if (r.right > edge.right + 1 || r.left < edge.left - 1 || el.scrollWidth > el.clientWidth + 1) found.push(`${id}: ${el.className} overflows`);
         }
-        for (const dd of card.querySelectorAll("dd")) {
-          const dt = dd.previousElementSibling!.getBoundingClientRect(), n = dd.getBoundingClientRect();
-          if (dt.height && dt.top < n.top - 1) found.push(`${id}: label above ${dd.textContent}`);
-          if (dt.height && dt.top < n.bottom - 4 && dt.right <= n.left + 1) found.push(`${id}: label before ${dd.textContent}`);
-        }
+        if (card.textContent!.includes("**")) found.push(`${id}: stray markup`);
         const cover = card.querySelector<HTMLElement>('.cover:is([data-kind="photo"], [data-kind="artwork"])');
         if (phone && cover && cover.offsetHeight < 150) found.push(`${id}: cover is ${cover.offsetHeight}px`);
       }

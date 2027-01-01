@@ -24,7 +24,7 @@ Everything on the site comes from the typed files in `content/`. The build stops
 | --- | --- |
 | `content/site.ts` | Name, current role, links, music, tagline |
 | `content/experience.ts` | Work history, oldest first |
-| `content/accomplishments.ts` | "Things I’m proud of", in display order |
+| `content/accomplishments.ts` | "A look into my life", in display order |
 | `content/writing.ts` | Essays and talks, newest first |
 | `content/intro.ts` | Opening lines, impact figure, section headings, technologies |
 | `content/about.ts` | The About page |
@@ -46,7 +46,7 @@ Append an entry to `content/experience.ts`. Dates are a year (`2027`) or a month
 },
 ```
 
-To show a promotion, replace `title`, `start`, and `end` with a `roles` list, oldest first. The newest title is shown on top. The summary is shared, and each role can carry a `highlight` with optional `stats`, shown as large figures. When those figures already appear in "Things I'm proud of", leave them out and set `card` to that card's `id` to link to it.
+To show a promotion, replace `title`, `start`, and `end` with a `roles` list, oldest first. The newest title is shown on top. The summary is shared, and each role can carry a `highlight` with optional `stats`, shown as large figures. When those figures already appear in "A look into my life", leave them out and set `card` to that card's `id` to link to it.
 
 ```ts
 roles: [
@@ -55,9 +55,9 @@ roles: [
 ],
 ```
 
-### Add something you're proud of
+### Add a story to "A look into my life"
 
-`content/accomplishments.ts` holds one object per themed card. Each card has a `size` and a list of `highlights`. The first highlight leads the card. Each of the rest shows beneath it as one short line with its title and first figure, and everything else about it opens in the viewer.
+`content/accomplishments.ts` holds one object per themed card. Each card has a `size` and a list of stories under `highlights`. The first story leads the card. Each of the rest shows beneath it as a short line with its title and optional `teaser`, and everything else about it opens in the viewer. The section's heading, intro, and navigation label are in `content/intro.ts`.
 
 ```ts
 {
@@ -67,28 +67,27 @@ roles: [
   moreLabel: "See the program", // optional
   highlights: [
     {
-      title: "pieces played at my first recital",
-      stats: [{ value: "12" }],
-      text: "One or two sentences.",
+      title: "My first recital",
+      text: "I played **12** pieces that evening.",
       image: { src: "/images/highlights/recital.webp", alt: "At the piano", width: 1200, height: 800, kind: "photo", focus: "50% 30%", credit: "Photographer" },
       video: { url: "https://www.youtube.com/watch?v=VIDEO_ID_11", title: "Spring recital" },
       link: { label: "Read the article", href: "https://example.com" },
       more: { points: ["An extra fact"], chart: { title: "Recitals per year", bars: [["2026", 2], ["2027", 5]] } },
     },
-    { title: "A second highlight in the same card", stats: [{ value: "1st", label: "in the spring showcase" }] },
+    { title: "The spring showcase", teaser: "Our trio came **1st**", text: "The longer version, told in the viewer." },
   ],
 },
 ```
 
-- Cards appear in the order you list them, on every screen. Change `size` to give a card more or less room. Wherever cards sit side by side, every `large` card stays clearly bigger than the others. On phones, order and type size carry that weight. In a `large` card the other highlights get more weight and also show their second figure and first point.
+- Cards appear in the order you list them, on every screen. Change `size` to give a card more or less room. Wherever cards sit side by side, every `large` card stays clearly bigger than the others. On phones, order and type size carry that weight. In a `large` card the other stories get more weight and also show their first point.
 - `desktopLayout` at the end of the file sketches the desktop arrangement. Its `key` gives each card's `id` a short mark. Repeat a mark across or down to stretch that card, and keep the cards in reading order. When you add, remove, or reorder cards, update the sketch or leave it: if it no longer fits, the cards flow in rows by themselves. On tablets, `large` cards take a full row and the others pair up in order.
-- Move a highlight from one card's list to another's to regroup, or start a new card with it.
-- Leave `label` off a lead figure when the title finishes the phrase, as in "12 pieces played".
-- `stage: true` shows a card with a single video highlight as an open stage. `inset` adds a second, smaller picture beside the main one there.
-- Pictures fill their frame, and `"screenshot"` is dimmed to suit the night sky. `focus` keeps the subject in frame, `credit` is listed under "Image credits", and `cutout` marks a cut-out image on a stage. For a publication, `paper: { journal, title, authors }` sets its heading in live type in place of the first highlight's picture.
+- Move a story from one card's list to another's to regroup, or start a new card with it.
+- Keep figures inside the story. Wrap one in double asterisks, as in `"**12** pieces"`, to set it a little brighter.
+- `stage: true` shows a card with a single video story as an open stage. `inset` adds a second, smaller picture beside the main one there.
+- Pictures fill their frame, and `"screenshot"` is dimmed to suit the night sky. `focus` keeps the subject in frame, `credit` is listed under "Image credits", and `cutout` marks a cut-out image on a stage. For a publication, `paper: { journal, title, authors }` sets its heading in live type in place of the first story's picture.
 - `video` takes a YouTube link and plays in a shared viewer, pausing the site's music. Nothing loads from YouTube until the visitor presses play. Use `link` for videos on other sites.
-- `more` holds extra text, points, a chart, or images behind the card's button. Clicking a secondary highlight opens the viewer at that highlight.
-- Give a highlight an `id` to link straight to it. `quote` opens the card's viewer in the serif, and `serif` sets the card's title in it.
+- `more` holds extra text, points, a chart, or images behind the card's button. Clicking a secondary story opens the viewer at that story.
+- Give a story an `id` to link straight to it. `quote` opens the card's viewer in the serif, and `serif` sets the card's title in it.
 - On phones the first three cards show and a button reveals the rest.
 
 ### Add writing
@@ -97,7 +96,7 @@ Add `{ title, date: "2027-03-14", href, kind: "Essay" }` to `content/writing.ts`
 
 ### Images
 
-Put files in `public/images/`. Use `kind: "screenshot"` for interface captures, which sit inset on a lit stage, or `kind: "artwork"` for full-bleed pictures. Experience images share the highlights' muted grade and brighten on hover. There, square and tall pictures also sit whole on the stage. `focus` takes a CSS `object-position` such as `"50% 20%"`.
+Put files in `public/images/`. Use `kind: "screenshot"` for interface captures, which sit inset on a lit stage, or `kind: "artwork"` for full-bleed pictures. Experience images share the stories' muted grade and brighten on hover. There, square and tall pictures also sit whole on the stage. `focus` takes a CSS `object-position` such as `"50% 20%"`.
 
 ### Change the current role
 

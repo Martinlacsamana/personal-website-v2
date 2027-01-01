@@ -1,5 +1,5 @@
 import { experience } from "@/content/experience";
-import { navLabels } from "@/content/intro";
+import { anchors, navLabels } from "@/content/intro";
 import { accomplishments } from "@/content/accomplishments";
 import { writing } from "@/content/writing";
 
@@ -14,4 +14,4 @@ export const homeSections: NavItem[] = (
   ] as const
 )
   .filter(([, count]) => count > 0)
-  .map(([id]) => ({ id, label: navLabels[id] }));
+  .map(([id]) => ({ id: anchors[id], label: navLabels[id] }));

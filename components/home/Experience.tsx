@@ -32,7 +32,7 @@ function Result({ highlight }: { highlight: Highlight }) {
       )}
       {highlight.card && anchors.has(highlight.card) && (
         <a href={`#${highlight.card}`} className="link -mb-2.5 text-small">
-          <span className="link-text">See the highlight</span><Arrow dir="down" />
+          <span className="link-text">More of this story</span><Arrow dir="down" />
         </a>
       )}
     </div>

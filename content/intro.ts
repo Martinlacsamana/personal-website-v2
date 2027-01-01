@@ -22,7 +22,7 @@ export const impact = {
   lead: "Leveraged technology to raise",
   figure: "85,000 meals",
   tail: "for people in need.",
-  action: "Learn how",
+  action: "See how it happened",
   /** `id` of the entry in accomplishments.ts that this links to. */
   accomplishmentId: "meals",
 };
@@ -33,8 +33,8 @@ export const sections: Record<"experience" | "accomplishments" | "writing" | "te
     subtitle: ["Striving to develop ", { text: "impactful", em: "strong" }, " tech."],
   },
   accomplishments: {
-    title: "Things I’m proud of",
-    subtitle: ["On and off the clock."],
+    title: "A look into my life",
+    subtitle: ["A few stories from along the way: tennis courts, a sixth-grade talent show, and some teaching and research."],
   },
   writing: { title: "Writing" },
   technologies: { title: "Technologies used" },
@@ -48,4 +48,7 @@ export const technologies: { group: string; items: string[] }[] = [
 ];
 
 /** Labels in the navigation. */
-export const navLabels = { experience: "Experience", accomplishments: "Highlights", writing: "Writing" };
+export const navLabels = { experience: "Experience", accomplishments: "My life", writing: "Writing" };
+
+/** Where each section sits in a link, as in `/#my-life`. */
+export const anchors = { experience: "experience", accomplishments: "my-life", writing: "writing" };

@@ -17,7 +17,7 @@ export const site = {
   email,
   url: "https://www.martinlacsamana.com",
   title: role ? `${name} | ${role}` : name,
-  description: `${[name, role].filter(Boolean).join(", ")}. Work experience, accomplishments, and background.`,
+  description: `${[name, role].filter(Boolean).join(", ")}. Work experience, a look into my life, and background.`,
   themeColor: "#06080e",
   intro: "Introducing",
   /** Opens the contact block at the end of the home page. */
