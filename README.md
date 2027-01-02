@@ -84,7 +84,7 @@ roles: [
 - Move a story from one card's list to another's to regroup, or start a new card with it.
 - Keep figures inside the story. Wrap one in double asterisks, as in `"**12** pieces"`, to set it a little brighter.
 - `stage: true` shows a card with a single video story as an open stage. `inset` adds a second, smaller picture beside the main one there.
-- Pictures fill their frame, and `"screenshot"` is dimmed to suit the night sky. `focus` keeps the subject in frame, `credit` is listed under "Image credits", and `cutout` marks a cut-out image on a stage. For a publication, `paper: { journal, title, authors }` sets its heading in live type in place of the first story's picture.
+- Pictures fill their frame, and `"screenshot"` is dimmed to suit the night sky. `focus` keeps the subject in frame, `keep: [left, top, right, bottom]` (in percent) holds that part of a large card's photo wholly in frame above the title, `credit` is listed under "Image credits", and `cutout` marks a cut-out image on a stage. For a publication, `paper: { journal, title, authors }` sets its heading in live type in place of the first story's picture.
 - `video` takes a YouTube link and plays in a shared viewer, pausing the site's music. Nothing loads from YouTube until the visitor presses play. Use `link` for videos on other sites.
 - `more` holds extra text, points, a chart, or images behind the card's button. Clicking a secondary story opens the viewer at that story.
 - Give a story an `id` to link straight to it. `quote` opens the card's viewer in the serif, and `serif` sets the card's title in it.

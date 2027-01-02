@@ -330,7 +330,22 @@
   .cover[data-over] .cover-art { mask-image: linear-gradient(#000 60%, rgb(0 0 0 / 0.45) 82%, transparent); }
   .cover-copy { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding: 9rem 1.25rem 0; pointer-events: none; text-shadow: 0 2px 16px rgb(6 8 14 / 0.7); }
   .cover[data-over] + .card-lead { padding: 0 1.25rem; }
-  .card:is(:hover, :focus-within) .cover[data-kind="photo"] .cover-art > img { filter: none; }
+  /* A photo with a `keep` region: the frame is always tall enough to hold that region above the title. */
+  .cover[data-keep] {
+    --room: 4.25rem; --edge: 0.75rem;
+    min-height: max(var(--cover), 100cqi / var(--ratio) * (var(--b) - var(--t)) + var(--room) + var(--edge));
+  }
+  .cover[data-keep] .cover-art { container-type: size; mask-image: linear-gradient(#000 calc(100% - var(--room) - 1.5rem), rgb(0 0 0 / 0.4) calc(100% - var(--room) * 0.55), transparent); }
+  .cover[data-keep] .cover-art::after { content: ""; position: absolute; inset: auto 0 0; height: calc(var(--room) + 3rem); z-index: 1; background: linear-gradient(transparent, rgb(6 8 14 / 0.6) 60%); }
+  .cover-fit {
+    --ih: min(max(100cqh, 100cqw / var(--ratio)), (100cqh - var(--room) - var(--edge)) / (var(--b) - var(--t)), (100cqw - 2 * var(--edge)) / ((var(--r) - var(--l)) * var(--ratio)));
+    --iw: calc(var(--ih) * var(--ratio));
+    position: absolute; width: var(--iw); height: var(--ih);
+    left: clamp(min(0px, 100cqw - var(--iw)), (100cqw - var(--iw) * (var(--l) + var(--r))) / 2, 0px);
+    top: clamp(min(0px, 100cqh - var(--ih)), (100cqh - var(--room) + var(--edge) - var(--ih) * (var(--t) + var(--b))) / 2, 0px);
+  }
+  .cover-fit > img { object-fit: cover; filter: saturate(0.78) brightness(0.86) contrast(1.04) sepia(0.12); transition: filter 500ms; }
+  .card:is(:hover, :focus-within) :is(.cover[data-kind="photo"] .cover-art, .cover-fit) > img { filter: none; }
   .card:is(:hover, :focus-within) .cover:not([data-kind="screenshot"]) .cover-art > img { scale: 1.03; }
   .card:is(:hover, :focus-within) .cover[data-kind="photo"] .cover-art::before { opacity: 0; }
   .card:is(:hover, :focus-within) .cover[data-kind="artwork"] img { filter: saturate(0.5) brightness(0.8) sepia(0.12); }

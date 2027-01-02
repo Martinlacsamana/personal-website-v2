@@ -46,13 +46,18 @@ function Cover({ item, sizes, children }: { item: Highlight; sizes: string; chil
     );
   }
   const video = videoOf(item);
+  const keep = children && image?.keep;
+  const fit = keep && {
+    "--ratio": (image.width / image.height).toFixed(4),
+    "--l": keep[0] / 100, "--t": keep[1] / 100, "--r": keep[2] / 100, "--b": keep[3] / 100,
+  } as CSSProperties;
   const art = image && (
     <span className="cover-art">
-      <Pic image={image} sizes={sizes} />
+      {keep ? <span className="cover-fit"><Pic image={image} sizes={sizes} /></span> : <Pic image={image} sizes={sizes} />}
     </span>
   );
   return (
-    <div className="cover" data-kind={image?.kind ?? "none"} data-over={children ? "" : undefined}>
+    <div className="cover" data-kind={image?.kind ?? "none"} data-over={children ? "" : undefined} data-keep={keep ? "" : undefined} style={fit || undefined}>
       {video ? <PlayButton {...video}>{art}</PlayButton> : art}
       {children}
     </div>

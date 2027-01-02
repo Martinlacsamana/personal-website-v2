@@ -506,6 +506,32 @@ test("the chosen story stays in place while the viewer's images load", async ({ 
   await expect(viewer.locator(`[data-part="${last}"] h4`)).toBeInViewport();
 });
 
+test("the kept part of a cover photo stays in frame and clear of the title", async ({ page }) => {
+  const kept = accomplishments.filter((c) => c.highlights[0]?.image?.keep);
+  test.skip(!kept.length);
+  await openMosaic(page);
+  for (const width of widths()) {
+    await atWidth(page, width);
+    for (const card of kept) {
+      const [l, t, r, b] = card.highlights[0].image!.keep!.map((v) => v / 100);
+      const gaps = await page.locator(`#${card.id}`).evaluate((el, [l, t, r, b]) => {
+        const frame = el.querySelector(".cover-art")!.getBoundingClientRect();
+        const photo = el.querySelector(".cover-art img")!.getBoundingClientRect();
+        const title = el.querySelector(".card-title")!.getBoundingClientRect();
+        return {
+          left: photo.left + l * photo.width - frame.left,
+          top: photo.top + t * photo.height - frame.top,
+          right: frame.right - (photo.left + r * photo.width),
+          title: title.top - (photo.top + b * photo.height),
+          // The photo still fills the frame from side to side.
+          fill: Math.min(frame.left - photo.left, photo.right - frame.right, frame.top - photo.top),
+        };
+      }, [l, t, r, b]);
+      for (const [side, gap] of Object.entries(gaps)) expect(gap, `${card.id} ${side} at ${width}px`).toBeGreaterThanOrEqual(-1);
+    }
+  }
+});
+
 test("card contents fit and covers keep their height", async ({ page }) => {
   await openMosaic(page);
   for (const width of isMobile() ? [320, 390] : [820, 1100, 1440]) {

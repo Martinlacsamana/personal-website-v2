@@ -7,6 +7,11 @@ export type CardImage = WorkImage & {
   credit?: string;
   /** The subject is cut out on a transparent background, so it can stand in open sky. */
   cutout?: boolean;
+  /**
+   * For the photo at the head of a large card: the part that must stay in frame and clear of the title,
+   * as [left, top, right, bottom] in percent of the photo. The frame grows taller where it needs to.
+   */
+  keep?: [left: number, top: number, right: number, bottom: number];
   /** A second, smaller picture shown with this one. */
   inset?: CardImage;
 };
@@ -90,7 +95,7 @@ export const accomplishments: Accomplishment[] = [
       {
         title: "My junior tennis days",
         text: "In June 2016 I reached **#1** in USTA’s New Jersey District for Boys 14 singles, and held that spot through the end of the year.",
-        image: { src: "/images/highlights/tennis-2019.webp", alt: "Hitting a forehand in the 2019 county final", width: 1024, height: 855, kind: "photo", focus: "62% 20%", credit: "Joe Warner / For NJ Advance Media" },
+        image: { src: "/images/highlights/tennis-childhood.webp", alt: "Martin as a young kid hitting a two-handed backhand on a tennis court", width: 1275, height: 979, kind: "photo", keep: [20, 7, 98, 74] },
         link: { label: "See the ranking", href: "https://tennislink.usta.com/Tournaments/Rankings/RankingListsPrint.aspx?id=1761074&e=1&sortby=rank" },
         more: {
           text: "Here’s the 2016 year-end list for USTA’s New Jersey District, Boys 14 singles, where I finished **#1**.",

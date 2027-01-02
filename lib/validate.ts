@@ -34,6 +34,11 @@ export function validateContent() {
     for (const h of a.highlights) {
       if (h.paper && (h !== lead || h.image || h.video)) problems.push(`accomplishments.ts: "${h.title}" uses \`paper\`, which replaces the picture or video of a card's first highlight`);
       if (h.video && !youtubeId(h.video.url)) problems.push(`accomplishments.ts: "${h.title}" needs a YouTube link for \`video\`; use \`link\` for other sites`);
+      if (h.image?.keep) {
+        const [l, t, r, b] = h.image.keep;
+        if (!(l >= 0 && t >= 0 && r <= 100 && b <= 100 && l < r && t < b)) problems.push(`accomplishments.ts: "${h.image.src}" needs \`keep\` as [left, top, right, bottom] in percent`);
+        if (h !== lead || a.size !== "large" || a.stage || h.video || h.image.kind !== "photo") problems.push(`accomplishments.ts: "${h.image.src}" uses \`keep\`, which is for the photo at the head of a large card`);
+      }
       const images: (CardImage | undefined)[] = [h.image, h.image?.inset, ...(h.more?.images ?? [])];
       for (const img of images) {
         if (img?.focus !== undefined && !POSITION.test(img.focus)) problems.push(`accomplishments.ts: "${img.src}" has an invalid focus "${img.focus}" (use something like "50% 20%")`);
