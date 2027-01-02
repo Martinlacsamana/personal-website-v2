@@ -1,40 +1,31 @@
 {
-  "name": "my-app",
-  "version": "0.1.0",
+  "name": "personal-website",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build --webpack",
+    "build": "next build",
     "start": "next start",
-    "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
+    "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "build:e2e": "node e2e/support/build.cjs",
     "test:e2e": "playwright test",
-    "test:docker": "bash e2e/support/docker.sh",
-    "test:perf": "node e2e/perf/check.mjs"
+    "test:perf": "node e2e/perf.mjs",
+    "capture": "node scripts/capture.mjs"
   },
   "dependencies": {
-    "clsx": "^2.1.1",
-    "framer-motion": "^11.18.2",
-    "lucide-react": "^0.408.0",
     "next": "^16.5.3",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-use-measure": "^2.1.1",
-    "scrollreveal": "^4.0.9"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.10.0",
     "@playwright/test": "1.66.1",
-    "@tailwindcss/node": "^4.3.5",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@types/scrollreveal": "^0.0.11",
-    "daisyui": "^5.8.3",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
-    "postcss": "^8",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3"
   },
