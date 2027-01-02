@@ -419,9 +419,7 @@ test("in a single column large cards keep their natural height and lead with big
     await atWidth(page, width);
     const { stretched, large, other } = await page.locator("#mosaic").evaluate((grid) => {
       const cards = [...grid.querySelectorAll<HTMLElement>(".card")];
-      // Serif titles are set larger to match the sans optically.
       const biggest = (big: boolean) => Math.max(0, ...cards.filter((c) => (c.dataset.size === "large") === big)
-        .filter((c) => !("serif" in c.dataset))
         .flatMap((c) => [...c.querySelectorAll(".card-title")]).map((f) => parseFloat(getComputedStyle(f).fontSize)));
       return { stretched: cards.filter((c) => c.style.getPropertyValue("--floor")).length, large: biggest(true), other: biggest(false) };
     });
@@ -517,14 +515,14 @@ test("the kept part of a cover photo stays in frame and clear of the title", asy
       const gaps = await page.locator(`#${card.id}`).evaluate((el, [l, t, r, b]) => {
         const frame = el.querySelector(".cover-art")!.getBoundingClientRect();
         const photo = el.querySelector(".cover-art img")!.getBoundingClientRect();
-        const title = el.querySelector(".card-title")!.getBoundingClientRect();
+        const title = el.querySelector(".cover-copy .card-title")?.getBoundingClientRect();
         return {
           left: photo.left + l * photo.width - frame.left,
           top: photo.top + t * photo.height - frame.top,
           right: frame.right - (photo.left + r * photo.width),
-          title: title.top - (photo.top + b * photo.height),
-          // The photo still fills the frame from side to side.
-          fill: Math.min(frame.left - photo.left, photo.right - frame.right, frame.top - photo.top),
+          bottom: (title?.top ?? frame.bottom) - (photo.top + b * photo.height),
+          // The photo still fills the frame.
+          fill: Math.min(frame.left - photo.left, photo.right - frame.right, frame.top - photo.top, title ? 0 : photo.bottom - frame.bottom),
         };
       }, [l, t, r, b]);
       for (const [side, gap] of Object.entries(gaps)) expect(gap, `${card.id} ${side} at ${width}px`).toBeGreaterThanOrEqual(-1);
@@ -567,6 +565,10 @@ test("a video's caption opens the video", async ({ page }) => {
 
 test("the mosaic fills its area in order for any number of cards", () => {
   test.skip(isMobile());
+  // The hand-drawn layout covers exactly the cards on the page.
+  const own = sketch(desktopLayout, accomplishments.map((a) => a.id));
+  expect(own).not.toBeNull();
+  expect(mosaic(accomplishments, desktopLayout)).toEqual(own);
   const sizes: CardSize[] = ["large", "medium", "medium", "small", "large", "small", "medium", "large", "large", "large", "small", "small"];
   for (const n of [1, 5, 7, 11, 16, 24]) {
     const list = Array.from({ length: n }, (_, i) => sizes[i % sizes.length]);

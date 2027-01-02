@@ -37,7 +37,7 @@ export function validateContent() {
       if (h.image?.keep) {
         const [l, t, r, b] = h.image.keep;
         if (!(l >= 0 && t >= 0 && r <= 100 && b <= 100 && l < r && t < b)) problems.push(`accomplishments.ts: "${h.image.src}" needs \`keep\` as [left, top, right, bottom] in percent`);
-        if (h !== lead || a.size !== "large" || a.stage || h.video || h.image.kind !== "photo") problems.push(`accomplishments.ts: "${h.image.src}" uses \`keep\`, which is for the photo at the head of a large card`);
+        if (h !== lead || a.stage || h.video || h.image.kind !== "photo") problems.push(`accomplishments.ts: "${h.image.src}" uses \`keep\`, which is for the photo at the head of a card`);
       }
       const images: (CardImage | undefined)[] = [h.image, h.image?.inset, ...(h.more?.images ?? [])];
       for (const img of images) {

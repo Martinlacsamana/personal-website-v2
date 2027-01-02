@@ -46,14 +46,15 @@ function Cover({ item, sizes, children }: { item: Highlight; sizes: string; chil
     );
   }
   const video = videoOf(item);
-  const keep = children && image?.keep;
+  const keep = !video && image?.keep;
   const fit = keep && {
     "--ratio": (image.width / image.height).toFixed(4),
     "--l": keep[0] / 100, "--t": keep[1] / 100, "--r": keep[2] / 100, "--b": keep[3] / 100,
   } as CSSProperties;
   const art = image && (
     <span className="cover-art">
-      {keep ? <span className="cover-fit"><Pic image={image} sizes={sizes} /></span> : <Pic image={image} sizes={sizes} />}
+      {/* Without a title over it, a kept photo is drawn up to twice as wide as its frame. */}
+      {keep ? <span className="cover-fit"><Pic image={image} sizes={children ? sizes : "(min-width: 1100px) 50vw, 200vw"} /></span> : <Pic image={image} sizes={sizes} />}
     </span>
   );
   return (
@@ -138,7 +139,7 @@ function Card({ card, sizes }: { card: Accomplishment; sizes: string }) {
     );
   }
   return (
-    <article id={lead.id} className="card" data-size={card.size} data-featured={big || undefined} data-serif={card.serif || undefined} data-bare={covered ? undefined : ""} aria-labelledby={`${card.id}-theme`}>
+    <article id={lead.id} className="card" data-size={card.size} data-featured={big || undefined} data-bare={covered ? undefined : ""} aria-labelledby={`${card.id}-theme`}>
       {theme}
       <div className="card-inner">
         <div className="card-head">

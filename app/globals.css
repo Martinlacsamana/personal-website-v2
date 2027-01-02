@@ -330,13 +330,16 @@
   .cover[data-over] .cover-art { mask-image: linear-gradient(#000 60%, rgb(0 0 0 / 0.45) 82%, transparent); }
   .cover-copy { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding: 9rem 1.25rem 0; pointer-events: none; text-shadow: 0 2px 16px rgb(6 8 14 / 0.7); }
   .cover[data-over] + .card-lead { padding: 0 1.25rem; }
-  /* A photo with a `keep` region: the frame is always tall enough to hold that region above the title. */
-  .cover[data-keep] {
+  /* A photo with a `keep` region is cropped only as far as that region allows. */
+  .cover[data-keep] { --room: 3rem; --edge: 1.5rem; }
+  .cover[data-keep] .cover-art { container-type: size; }
+  /* Under a title, the frame is always tall enough to hold that region above it. */
+  .cover[data-keep][data-over] {
     --room: 4.25rem; --edge: 0.75rem;
     min-height: max(var(--cover), 100cqi / var(--ratio) * (var(--b) - var(--t)) + var(--room) + var(--edge));
   }
-  .cover[data-keep] .cover-art { container-type: size; mask-image: linear-gradient(#000 calc(100% - var(--room) - 1.5rem), rgb(0 0 0 / 0.4) calc(100% - var(--room) * 0.55), transparent); }
-  .cover[data-keep] .cover-art::after { content: ""; position: absolute; inset: auto 0 0; height: calc(var(--room) + 3rem); z-index: 1; background: linear-gradient(transparent, rgb(6 8 14 / 0.6) 60%); }
+  .cover[data-keep][data-over] .cover-art { mask-image: linear-gradient(#000 calc(100% - var(--room) - 1.5rem), rgb(0 0 0 / 0.4) calc(100% - var(--room) * 0.55), transparent); }
+  .cover[data-keep][data-over] .cover-art::after { content: ""; position: absolute; inset: auto 0 0; height: calc(var(--room) + 3rem); z-index: 1; background: linear-gradient(transparent, rgb(6 8 14 / 0.6) 60%); }
   .cover-fit {
     --ih: min(max(100cqh, 100cqw / var(--ratio)), (100cqh - var(--room) - var(--edge)) / (var(--b) - var(--t)), (100cqw - 2 * var(--edge)) / ((var(--r) - var(--l)) * var(--ratio)));
     --iw: calc(var(--ih) * var(--ratio));
@@ -388,7 +391,6 @@
 
   .card-title { font-size: clamp(1.125rem, 5cqi, 1.5rem); line-height: 1.22; font-weight: 450; letter-spacing: -0.012em; text-wrap: balance; }
   .card[data-size="large"] .card-title { font-size: clamp(1.375rem, 5.6cqi, 1.875rem); }
-  .card[data-serif] .card-title { font-family: var(--font-serif); font-weight: 350; font-size: clamp(1.375rem, 5cqi, 1.625rem); line-height: 1.2; }
   .card-sub { font-size: 1rem; line-height: 1.3; font-weight: 500; text-wrap: balance; }
   .card-text { margin-top: 0.5rem; max-width: 56ch; font-size: var(--text-small); line-height: 1.5; color: var(--color-ink-2); }
   .card[data-size="large"] .card-lead .card-text { font-size: 1rem; }
@@ -459,7 +461,7 @@
   }
 
   /* Wide cards set their parts side by side. */
-  @container (width >= 23rem) {
+  @container (23rem <= width < 34rem) {
     .card[data-size="small"]:not([data-bare]) .card-head { flex-direction: row; gap: 1.5rem; }
     .card[data-size="small"] .cover { flex: 0 0 40%; min-height: 11rem; }
     .card[data-size="small"] .cover:not([data-over]) + .card-lead { flex: 1; align-self: center; min-width: 0; margin: 0; }
@@ -481,6 +483,23 @@
     .card:not([data-size="large"]) .cover:not([data-over]) + .card-lead { grid-area: 2 / 2; align-self: start; min-width: 0; margin: 0; }
     .card:not([data-size="large"], [data-bare]) .card-rest { grid-area: 3 / 2; }
     .card:not([data-size="large"], [data-bare]) .entries:has(> :nth-child(2)) { grid-template-columns: minmax(0, 1fr); }
+  }
+  /* Half-width cards keep a landscape picture beside the lead and run the rest beneath both. */
+  @container (34rem <= width < 50rem) {
+    .card:not([data-size="large"], [data-bare]) .card-inner { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 1fr auto; }
+    .card:not([data-size="large"]) .cover { grid-area: 1 / 1; min-height: 12rem; }
+    .card[data-size="medium"] .cover { min-height: 13rem; }
+    .card:not([data-size="large"]) .cover:not([data-over]) + .card-lead { grid-area: 1 / 2; align-self: center; }
+    .card:not([data-size="large"], [data-bare]) .card-rest { grid-area: 2 / 1 / 3 / -1; padding-top: 1rem; }
+    .card:not([data-size="large"], [data-bare]) .entries:has(> :nth-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  /* Beside a taller neighbour, a small card stacks like the rest. */
+  @container mosaic (width >= 40rem) {
+    @container (23rem <= width < 34rem) {
+      .card[data-size="small"]:not([data-bare]) .card-head { flex-direction: column; gap: 0; }
+      .card[data-size="small"] .cover { flex: 1 0 auto; }
+      .card[data-size="small"] .cover:not([data-over]) + .card-lead { flex: none; align-self: stretch; margin-top: -1rem; }
+    }
   }
   @container mosaic (40rem <= width < 62rem) {
     [data-featured] .card-inner { --cover: 24rem; }

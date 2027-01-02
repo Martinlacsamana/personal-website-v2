@@ -8,8 +8,9 @@ export type CardImage = WorkImage & {
   /** The subject is cut out on a transparent background, so it can stand in open sky. */
   cutout?: boolean;
   /**
-   * For the photo at the head of a large card: the part that must stay in frame and clear of the title,
-   * as [left, top, right, bottom] in percent of the photo. The frame grows taller where it needs to.
+   * For the photo at the head of a card: the part that must stay in frame and clear of the title,
+   * as [left, top, right, bottom] in percent of the photo. On a large card the frame grows taller where
+   * it needs to. Elsewhere, leave enough background around that part to fill frames of other shapes.
    */
   keep?: [left: number, top: number, right: number, bottom: number];
   /** A second, smaller picture shown with this one. */
@@ -60,8 +61,6 @@ export type Accomplishment = {
   stage?: boolean;
   /** Text of the button that opens the viewer. Defaults to "More of the story". */
   moreLabel?: string;
-  /** Sets the card's title in the serif, for a personal moment. */
-  serif?: boolean;
 };
 
 const honors = "https://www.nj.com/highschoolsports/2021/06/south-jersey-times-boys-tennis-postseason-honors-2021.html";
@@ -163,7 +162,7 @@ export const accomplishments: Accomplishment[] = [
       {
         title: "Selling streetwear with Tumalon",
         text: "I helped run this streetwear brand, which had **20K+** Instagram followers. We sold in school and online, and our designs spread awareness of climate change and the harm of CO2 emissions.",
-        image: { src: "/images/highlights/tumalon-tee.webp", alt: "Tumalon wordmark printed on a burgundy shirt", width: 1280, height: 800, kind: "photo", focus: "50% 40%", credit: "Tumalon, video by Tyler Ajamian" },
+        image: { src: "/images/highlights/tumalon-mark.webp", alt: "Tumalon wordmark printed on a burgundy shirt", width: 1600, height: 1400, kind: "photo", keep: [27, 42, 73, 57], credit: "Tumalon, video by Tyler Ajamian" },
         link: { label: "Watch behind the scenes", href: "https://x.com/tumalonusa/status/775006354897571840" },
         more: {
           text: "Here are some Tumalon shirts on the shelf. The video takes you behind the scenes.",
@@ -224,19 +223,6 @@ export const accomplishments: Accomplishment[] = [
       },
     ],
   },
-  {
-    id: "family-helpers",
-    theme: "Family",
-    size: "small",
-    serif: true,
-    highlights: [
-      {
-        title: "My parents hired two Grok Bot interns",
-        text: "I built one for each of them. Mom’s gathers real estate listings and drafts client emails, and Dad’s builds stock research spreadsheets.",
-        link: { label: "Meet the interns", href: "https://x.com/martinlacsamana/status/2108050804137656624" },
-      },
-    ],
-  },
 ];
 
 /**
@@ -245,11 +231,10 @@ export const accomplishments: Accomplishment[] = [
  * If you add, remove, or reorder cards without updating this, the cards flow in rows by themselves.
  */
 export const desktopLayout: Sketch = {
-  key: { T: "grok-bot-101", N: "tennis", C: "community", E: "entrepreneurship", R: "research", D: "dance-and-video", F: "family-helpers" },
+  key: { T: "grok-bot-101", N: "tennis", C: "community", E: "entrepreneurship", R: "research", D: "dance-and-video" },
   grid: [
     "T T T T T N N N N N N N",
-    "C C C C E E E E E E E E",
-    "C C C C R R R R R R R R",
-    "D D D D D D D F F F F F",
+    "C C C C C C E E E E E E",
+    "R R R R R R D D D D D D",
   ],
 };
